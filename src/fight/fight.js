@@ -102,6 +102,8 @@ export class Fight {
     W.marks.press(hero.pos.x, hero.pos.z, hero.pos.x + 0.05, hero.pos.z, 0.62, 0.55); for (const f of Object.values(K.feet)) if (f.p.y - this.heightAt(f.p.x, f.p.z) < 0.4) W.marks.press(f.p.x, f.p.z, f.p.x + 0.05, f.p.z, 1.9, 1);
     this.steel.update(this.t); this.slab.update(this.t); this.fx.update(this.t); this.dt = dt; return dt;
   }
+  /** What the eye must not have between itself and the warrior: his legs, his arms, his sword. */
+  solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }
   top() { return this.king.pose.rig.point('head', 0, 15.6, 1, a).y; }
 }
 void angle; void LAYER;

@@ -7,7 +7,8 @@ import { LAYER } from '../lib/globals.js';
 export const KIND = { dust: 0, chip: 1, grass: 2, drop: 3, mist: 4, soil: 5, spark: 6, ember: 7, petal: 8 };
 const N = 3600, V = () => new THREE.Vector3(), R = Math.random;
 const move = wgslFn(/* wgsl */`
-fn fxPos(a: vec4f, b: vec4f, c: vec4f, d: vec4f, q: vec2f, t: f32, cam: vec3f) -> vec3f {
+fn fxPos(a: vec4f, b: vec4f, c: vec4f, d: vec4f, q0: vec2f, t: f32, cam: vec3f) -> vec3f {
+  var q = q0;
   // a: place, born; b: speed, life; c: size, kind, seed, ground; d: drag, weight, growth, spin
   let age = t - a.w; let u = age / b.w;
   if (age < 0.0 || u >= 1.0) { return vec3f(0.0, -999.0, 0.0); }
@@ -17,7 +18,7 @@ fn fxPos(a: vec4f, b: vec4f, c: vec4f, d: vec4f, q: vec2f, t: f32, cam: vec3f) -
   var p = a.xyz + (b.xyz - vec3f(0.0, vt, 0.0)) * e1 + vec3f(0.0, vt, 0.0) * age;
   let kind = c.y; var size = c.x * (1.0 + d.z * (1.0 - exp(-2.4 * u)));
   let soft = kind < 0.5 || abs(kind - 4.0) < 0.5;
-  if (soft) { p += vec3f(0.86, 0.10, 0.51) * age * 0.8 + vec3f(sin(c.z * 40.0 + age * 1.3), 0.0, cos(c.z * 57.0 + age * 1.1)) * 0.14 * age; p.y = max(p.y, c.w + size * 0.22); }
+  if (soft) { q *= vec2f(1.25 + 0.5 * fract(c.z * 17.0), 1.0); size *= 1.15; p += vec3f(0.86, 0.10, 0.51) * age * 0.8 + vec3f(sin(c.z * 40.0 + age * 1.3), 0.0, cos(c.z * 57.0 + age * 1.1)) * 0.14 * age; p.y = max(p.y, c.w + size * 0.22); }
   else if (abs(kind - 2.0) < 0.5 || abs(kind - 8.0) < 0.5) { p += vec3f(0.86, 0.0, 0.51) * age * 1.1 + vec3f(sin(age * 5.0 + c.z * 30.0), 0.0, cos(age * 4.3 + c.z * 50.0)) * 0.12; p.y = max(p.y, c.w + 0.05); }
   else { p.y = max(p.y, c.w + 0.02); }
   if (!soft) { size *= smoothstep(1.4, 3.2, length(p - cam)); }
@@ -42,11 +43,14 @@ fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: tex
   let sun = clamp(dot(nrm, SUN) * 0.6 + 0.42, 0.0, 1.0); let through = pow(max(dot(d, SUN), 0.0), 5.0);
   if (kind < 0.5 || (kind > 3.5 && kind < 4.5)) {
     let mist = step(3.5, kind);
-    let body = (n1.g * 0.6 + n2.b * 0.4) - l * 0.62 - u * 0.34 + 0.16;
-    let a = smoothstep(0.0, 0.34, body) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.35, 1.0, u)) * smoothstep(0.0, 0.5, h);
-    let tone = mix(mix(vec3f(0.40, 0.315, 0.215), vec3f(0.55, 0.47, 0.355), n1.r), vec3f(0.86, 0.92, 0.98), mist);
+    // torn by the wind: space is bent first, so no edge is a circle, and what is thin goes first
+    let w0 = textureSampleLevel(noi, s, q * 0.055 + vec2f(seed * 5.3, seed * 8.9 - u * 0.05), 1.0).rg - 0.5; let qq = q + w0 * 1.9; let lq = length(qq * vec2f(0.86 + 0.5 * seed, 1.15 - 0.35 * seed));
+    let t0 = textureSampleLevel(noi, s, qq * 0.095 + vec2f(seed * 7.1 + u * 0.03, seed * 3.7), 1.5).g; let t1 = textureSampleLevel(noi, s, qq * 0.24 + vec2f(seed * 2.3, seed * 9.1 - u * 0.06), 2.0).b;
+    let body = t0 * 0.95 + t1 * 0.35 - lq * lq * 0.52 - 0.22 - u * 0.36;
+    let a = smoothstep(0.0, 0.60, body) * (1.0 - smoothstep(0.45, 0.98, l)) * smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.30, 1.0, u)) * smoothstep(-0.1, 1.1, h) * 1.35;
+    let tone = mix(mix(vec3f(0.43, 0.35, 0.25), vec3f(0.56, 0.485, 0.375), n1.r), vec3f(0.86, 0.92, 0.98), mist);
     let c = tone * (SUNCOL * (sun * 0.25 + through * 0.32) + vec3f(0.25, 0.36, 0.52) * 0.62);
-    return vec4f(c, a * mix(0.60, 0.42, mist) * smoothstep(1.2, 5.0, length(wp - cam)));
+    return vec4f(c, min(a, 1.0) * mix(0.62, 0.42, mist) * smoothstep(1.2, 5.0, length(wp - cam)));
   }
   if (kind < 1.5) { let e = max(abs(q.x + q.y * 0.3), abs(q.y - q.x * 0.2)); return vec4f(mix(vec3f(0.20, 0.18, 0.16), vec3f(0.42, 0.37, 0.31), seed) * (SUNCOL * sun * 0.30 + vec3f(0.14, 0.20, 0.30)), step(e, 0.72)); }
   if (kind < 2.5) { return vec4f(mix(vec3f(0.09, 0.15, 0.03), vec3f(0.26, 0.26, 0.07), seed) * (SUNCOL * (sun * 0.3 + through * 0.3) + vec3f(0.12, 0.18, 0.24)), step(abs(q.x), 0.16 * (1.0 - abs(q.y)))); }
@@ -67,7 +71,7 @@ export class Fx {
       for (let k = 0; k < n; k++) data[k * 16 + 3] = -99, data[k * 16 + 7] = 0.01;
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }), q = attribute('position', 'vec3').xy, a = buf.element(i), b = buf.element(i.add(1)), c = buf.element(i.add(2)), d = buf.element(i.add(3));
-      const P = move({ a, b, c, d, q, t: this.now, cam: cameraPosition }); m.positionNode = P;
+      const P = move({ a, b, c, d, q0: q, t: this.now, cam: cameraPosition }); m.positionNode = P;
       const noi = texture(noise), h = varying(P.y.sub(c.w).div(c.x.mul(0.8).add(0.05))), col = paint({ q: varying(q), u: varying(this.now.sub(a.w).div(b.w)), kind: varying(c.y), seed: varying(c.z), wp: positionWorld, cam: cameraPosition, noi, s: sampler(noi), h }).toVar();
       m.colorNode = col.xyz; m.opacityNode = col.w; if (add) m.fog = false;
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 21 : 20; mesh.layers.set(LAYER.NO_REFLECT); mesh.name = 'fx-' + name; this.group.add(mesh); this.pools[name] = { n, data, attr, i: 0, last: -9, mesh };

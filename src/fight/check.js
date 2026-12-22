@@ -36,7 +36,7 @@ export class Check {
     if (S === 'valley' || (S === 'wake' && t < 0.75)) { const s = f.t; this.p.set(h.x + 0.9 - s * 0.05, h.y + 1.15 + s * 0.02, h.z + 4.6); this.q.set(0.2, 5.2, -14); E.shot(dt, this.p, this.q, 50); this.cut = 0; return; }
     if (S === 'wake' && t < 3.35) { const u = (t - 0.75) / 2.6; K.pose.rig.point('head', 0, 13.1, 1.6, this.q); this.p.set(this.q.x + 2.5 - u * 0.5, this.q.y - 0.7 - u * 0.3, this.q.z + 7.2 - u * 1.2); E.shot(dt, this.p, this.q, 38); this.cut = 1; return; }
     if (S === 'wake' && t < 9.9) { const u = (t - 3.35) / 6.5; this.p.set(h.x + 3.3 - u * 0.8, h.y + 0.85, h.z + 5.2 - u * 0.6); this.o.set(lerp(P0(h.x, K.pose.x), K.pose.x, 0.3), 0, K.pose.z); const top = f.top(); this.top = this.cut === 1 ? top : lerp(this.top, top, 1 - Math.exp(-dt * 2)); this.q.set(this.o.x, Math.max(3.8, this.top * 0.50), this.o.z); E.shot(dt, this.p, this.q, 52); this.cut = 2; return; }
-    if (this.cut !== 3) { this.cut = 3; E.first = true; E.side = 1; } this.high = lerp(this.high ?? 15, Math.max(8, f.top()), 1 - Math.exp(-dt * 1.5)); E.follow(dt, h, { x: K.pose.x, z: K.pose.z, top: this.high }, f.world.columns); void b; void c; void ss; void angle;
+    if (this.cut !== 3) { this.cut = 3; E.first = true; E.side = 1; } this.high = lerp(this.high ?? 15, Math.max(8, f.top()), 1 - Math.exp(-dt * 1.5)); E.follow(dt, h, { x: K.pose.x, z: K.pose.z, top: this.high }, f.world.columns, null, f.solids()); void b; void c; void ss; void angle;
   }
 }
 const P0 = (x, y) => (x + y) / 2;

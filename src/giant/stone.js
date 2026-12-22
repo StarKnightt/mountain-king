@@ -78,7 +78,7 @@ fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1:
   let mc = mix(vec3f(0.050, 0.082, 0.016), vec3f(0.155, 0.195, 0.036), smoothstep(0.25, 0.75, s2.g * 0.6 + d2.w * 0.4)) * (0.55 + 0.9 * d2.w);
   c = mix(c, mc, moss);
   c *= mix(0.62, 1.0, smoothstep(0.0, 0.7, sky));
-  c *= 1.0 - 0.72 * smoothstep(0.2, 0.9, seam);
+  c *= 1.0 - 0.52 * smoothstep(0.2, 0.9, seam);
   return vec4f(c, moss);
 }
 `);
@@ -90,17 +90,18 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
   let vein = smoothstep(0.62 - near * 0.36 - heat * 0.34, 0.86 - near * 0.30 - heat * 0.34, s1.g * 0.62 + s1.r * 0.38);
   let deep = smoothstep(0.45, 1.0, info.y);
   let pulse = 0.82 + 0.18 * sin(time * 1.7 - length(p - vec3f(0.0, 10.0, 0.0)) * 0.9);
-  var e = deep * deep * vein * (0.25 + heat * 2.2) * pulse;
+  var e = deep * deep * vein * (0.10 + heat * 1.9) * pulse;
   // where armour has gone, the light shows through the raw rock itself
   let raw1 = smoothstep(0.50, 0.64, s2.g * 0.55 + s1.b * 0.45);
   e += broke * (raw1 * 0.7 + deep * 1.2) * (0.35 + heat * 1.3) * pulse;
   // inside him: dark rock with fine burning veins
   let v1 = 1.0 - smoothstep(0.0, 0.085, abs(s1.g - 0.5 + (s2.g - 0.5) * 0.22)); let v2 = 1.0 - smoothstep(0.0, 0.05, abs(s2.r - 0.47));
   let patch1 = smoothstep(0.46, 0.66, s1.g * 0.6 + s1.b * 0.4 + near * 0.10 + heat * 0.16);
-  e = mix(e, (v1 * v1 * 0.8 + v2 * 0.3 * heat) * patch1 * (0.3 + near * 0.6 + heat * 1.6) * pulse, inner);
+  e = mix(e, (v1 * v1 * 0.7 + v2 * 0.3 * heat) * patch1 * (0.10 + near * 0.35 + heat * 1.6) * pulse, inner);
   let core = exp(-dot(p - heart, p - heart) * 3.0) * heat;
   e += core * 2.0;
-  return mix(vec3f(1.0, 0.21, 0.018), vec3f(1.0, 0.46, 0.085), clamp(e * 0.7 - 0.1, 0.0, 1.0)) * min(e, 1.6) * 4.6;
+  // old light, the colour of a low sun through honey
+  return mix(vec3f(0.86, 0.43, 0.125), vec3f(1.0, 0.70, 0.33), clamp(e * 0.75, 0.0, 1.0)) * min(e, 1.6) * mix(1.5, 3.4, clamp(heat, 0.0, 1.0));
 }
 `);
 
@@ -143,11 +144,11 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
     const a = cross(dFdx(positionWorld), dFdy(positionWorld)).length(), b = cross(dFdx(vRest), dFdy(vRest)).length();
     Discard(a.greaterThan(b.mul(2.4)));
     return L.xyz;
-  })() : core ? L.xyz.mul(0.22) : L.xyz;
+  })() : core ? L.xyz.mul(vec3(0.60, 0.55, 0.48)) : L.xyz;
   m.normalNode = transformNormalToView(world(normalize(bent.add(n0.mul(L.w.mul(1.4))))));
   m.roughnessNode = float(0.94).sub(d1.w.mul(0.14)).add(L.w.mul(0.06));
   m.aoNode = vInfo.x.mul(0.85).add(0.15).mul(float(1).sub(vInfo.y.mul(0.55)));
-  m.emissiveNode = gold({ p: vRest, info: vInfo, s1, s2, heat: u.heat, broke: rigid ? vBroke.mul(glow) : vBroke, time, heart: vec3(...heart), inner: float(core ? 1 : 0) }).mul(u.life).add(vec3(1, 0.62, 0.25).mul(u.flash)).add(vec3(1, 0.24, 0.03).mul(glow).mul(s2.x.mul(1.55).pow(9)).mul(3.4));
+  m.emissiveNode = gold({ p: vRest, info: vInfo, s1, s2, heat: u.heat, broke: rigid ? vBroke.mul(glow).mul(0.45) : vBroke.mul(0.7), time, heart: vec3(...heart), inner: float(core ? 1 : 0) }).mul(u.life).add(vec3(1, 0.62, 0.25).mul(u.flash)).add(vec3(1, 0.50, 0.17).mul(glow).mul(s2.x.mul(1.5).pow(10)).mul(1.1));
   m.userData.u = u;
   return m;
 }

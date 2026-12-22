@@ -19,7 +19,7 @@ import { Hero } from './hero/hero.js';
 import { createLighting } from './world/lighting.js';
 import { makeRockTexture } from './core/rocktex.js';
 import { sculpt } from './sdf/build.js';
-import { SOLIDS, BONES, STYLE, BOX, HEART, SWORD, EYES } from './giant/body.js';
+import { SOLIDS, SOCKETS, BONES, STYLE, BOX, HEART, SWORD, EYES } from './giant/body.js';
 import { Skin, stoneMaterial } from './giant/stone.js';
 import { KingPose, REST } from './giant/pose.js';
 import { CLIPS } from './giant/clips.js';
@@ -75,6 +75,9 @@ export class World {
     this.core = new THREE.Mesh(inner.geometry, stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time, core: true }));
     this.core.frustumCulled = false; this.core.receiveShadow = true; scene.add(this.core);
     scene.add(this.king);
+    const joint = await sculpt({ name: 'sockets', solids: SOCKETS, bones: BONES, style: { ...STYLE, spacing: 1.0, soft: 0.02, stiff: 1, plate: 0.45, groove: 0.10, chisel: 0.12, joints: [], fine: [], keep: undefined }, box: BOX, voxel: Math.max(0.085, config.voxel * 1.5) });
+    const whole = new Skin(1, joint.seeds.length / 4); this.sockets = new THREE.Mesh(joint.geometry, stoneMaterial({ skin: { matrix: (b, w) => this.skin.matrix(b, w), plateState: whole.plateState }, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time, tone: [0.80, 0.78, 0.76], turf: false }));
+    this.sockets.frustumCulled = false; this.sockets.castShadow = this.sockets.receiveShadow = true; scene.add(this.sockets);
     this.growth = new Growth({ geometry: king.geometry, skin: this.skin, time: this.time, wind: this.wind, amount: config.grass });
     this.growth.paintFall(this.textures.noise); scene.add(this.growth.group);
     this.eyes = new Eyes({ places: EYES, time: this.time, lid: stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, mossy: 0, tone: [0.42, 0.40, 0.38], scale: 2.2, time: this.time, skinned: false, moving: true, bare: true }) });

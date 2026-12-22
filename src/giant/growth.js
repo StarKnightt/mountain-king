@@ -66,7 +66,7 @@ export class Growth {
     for (let k = 0; k < 3; k++) { const { trunk, leaves } = grow(spec, 41 + k * 7, 1), list = this.pines.filter((_, i) => i % 3 === k); for (const [geo, mat] of [[trunk, bark], [leaves, leaf]]) { const im = new THREE.InstancedMesh(geo, mat, list.length); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.userData.list = list; this.trees.push(im); this.group.add(im); } }
 
     // the waterfall: water keeps the speed it had when it left him
-    this.n = 40; this.life = 1.75; const wp = new Float32Array((this.n + 1) * 2 * 3), wu = new Float32Array((this.n + 1) * 2 * 2), wi = [];
+    this.n = 44; this.life = 1.95; const wp = new Float32Array((this.n + 1) * 2 * 3), wu = new Float32Array((this.n + 1) * 2 * 2), wi = [];
     for (let i = 0; i <= this.n; i++) { wu.set([0, i / this.n, 1, i / this.n], i * 4); if (i < this.n) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     const wg = new THREE.BufferGeometry(); this.wa = new THREE.BufferAttribute(wp, 3); this.wa.setUsage(THREE.DynamicDrawUsage); wg.setAttribute('position', this.wa); wg.setAttribute('uv', new THREE.BufferAttribute(wu, 2)); wg.setIndex(wi);
     const wm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.flow = uniform(1); this.wt = time;
@@ -78,12 +78,12 @@ export class Growth {
 fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f {
   // threads that pull apart as they fall
   let y = uv.y; let v = pow(y, 0.6) * 1.6 - t * 1.05;
-  let a = textureSample(noi, s, vec2f(uv.x * 0.16 + 0.1, v * 0.42)).g; let b = textureSample(noi, s, vec2f(uv.x * 0.42 + 0.6, v * 0.95)).b; let c = textureSample(noi, s, vec2f(uv.x * 0.9, v * 0.22)).b;
+  let a = textureSample(noi, s, vec2f(uv.x * 0.30 + 0.1, v * 0.42)).g; let b = textureSample(noi, s, vec2f(uv.x * 0.80 + 0.6, v * 0.95)).b; let c = textureSample(noi, s, vec2f(uv.x * 0.9, v * 0.22)).b;
   let edge = 1.0 - pow(abs(uv.x * 2.0 - 1.0), 2.2);
-  let th = mix(0.30, 0.56, y);
+  let th = mix(0.20, 0.47, y);
   let k = smoothstep(th, th + 0.24, a * 0.4 + b * 0.3 + c * 0.3 + (edge - 0.7) * 0.22) * edge;
   let col = vec3f(0.62, 0.80, 0.98) * 0.62 + vec3f(6.3, 5.15, 3.75) * 0.13 * (0.4 + b);
-  return vec4f(col, clamp(k * mix(0.95, 0.5, y) * flow, 0.0, 1.0) * smoothstep(0.0, 0.04, y) * smoothstep(1.0, 0.86, y));
+  return vec4f(col, clamp(k * mix(1.0, 0.72, y) * flow, 0.0, 1.0) * smoothstep(0.0, 0.04, y) * smoothstep(1.0, 0.86, y));
 }`)({ uv: attribute('uv', 'vec2'), t: this.wt, noi, s: sampler(noi), flow: this.flow });
     this.wm.colorNode = f.xyz; this.wm.opacityNode = f.w;
   }
@@ -108,7 +108,7 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
     for (let i = 0; i <= this.n; i++) {
       const age = (i / this.n) * this.life; while (k < h.length - 1 && now - h[k].t < age) k++;
       const e = h[k], tt = age; a.copy(e.p).addScaledVector(e.v, tt); a.y -= 4.4 * tt * tt; const g = heightAt(a.x, a.z) + 0.05; if (a.y < g) { a.y = g; floor = true; }
-      b.copy(camera.position).sub(a).cross(_y).normalize(); const w = 0.16 + 0.42 * Math.sqrt(i / this.n);
+      b.copy(camera.position).sub(a).cross(_y).normalize(); const w = 0.34 + 0.78 * Math.sqrt(i / this.n);
       arr.set([a.x - b.x * w, a.y, a.z - b.z * w, a.x + b.x * w, a.y, a.z + b.z * w], i * 6);
     }
     this.foot = floor ? a.clone() : null; this.wa.needsUpdate = true;
@@ -129,8 +129,8 @@ fn iris(p: vec3f, t: f32, fire: f32) -> vec3f {
   let rays = 0.62 + 0.22 * sin(a * 17.0 + sin(a * 5.0) * 2.0) + 0.16 * sin(a * 37.0 + r * 9.0);
   let pupil = smoothstep(0.05, 0.13, length(p.xy * vec2f(1.0, 0.34)));
   let body = smoothstep(0.66, 0.22, r);
-  let hot = mix(vec3f(1.0, 0.13, 0.006), vec3f(1.0, 0.42, 0.06), smoothstep(0.55, 0.15, r));
-  return hot * (0.15 + rays) * mix(0.10, 1.0, pupil) * body * (4.6 + 0.6 * sin(t * 2.3)) * fire + vec3f(0.016, 0.006, 0.002);
+  let hot = mix(vec3f(0.95, 0.36, 0.07), vec3f(1.0, 0.66, 0.24), smoothstep(0.55, 0.15, r));
+  return hot * (0.15 + rays) * mix(0.10, 1.0, pupil) * body * (3.6 + 0.4 * sin(t * 2.3)) * fire + vec3f(0.016, 0.006, 0.002);
 }`)({ p: varying(p), t: time, fire: this.fire });
     for (const c of places) {
       const o = new THREE.Group(); const ball = new THREE.Mesh(g, m); ball.scale.setScalar(0.33); o.add(ball);
