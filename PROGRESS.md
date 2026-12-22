@@ -53,6 +53,29 @@ Side by side: `stills/check/hero-side-by-side.jpg` (sheet left, game right). Not
 `node tools/sim.mjs` lets the machine fight without pictures. Before the new look, 9 fights each: skill 0.3 won 2, 0.45 won 5,
 0.65 won 7, 1.0 won 9. Lengths 112 to 208 seconds. Skill is a guess at people, not measured on people.
 
+### Three ways (23 Dec 2026, DIFFICULTY.md)
+
+The machine against the final build, `node tools/sim.mjs --way ...`. Skill 0.45 stands for a first evening, 0.7 for a good player, 1 for somebody with years of it. A guess at people, not measured on people.
+
+| way | skill 0.3 | 0.45 | 0.7 | 1 | seconds |
+|---|---|---|---|---|---|
+| calm | 6 of 6 | 5 of 5 | | 6 of 6 | 151 to 242 |
+| knight | | 2 of 8 | 8 of 8 | 8 of 8 | 131 to 234 |
+| mountain | | 0 of 12 | 2 of 8 | 8 of 8 | 87 to 224 |
+
+Earlier builds of the same day gave knight 0.45: 6 of 12, 3 of 5 and 3 of 8, so call it one win in three. (calm at 0.45 and 1 and mountain at 0.45 were measured before round 3.)
+
+| | calm | knight | mountain |
+|---|---|---|---|
+| his speed, first and second half | 0.82, 0.94 | 1, 1.15 | 1.10, 1.24 |
+| pause between blows, s | 1.5, 0.9 | 1.0, 0.55 | 0.55, 0.20 |
+| weight of his blows | 0.6 | 1 | 1.15 |
+| time in which a parry counts, s | 0.36 | 0.25 | 0.16 |
+| heals, and what one gives | 5 of 55 | 3 of 42 | 2 of 34 |
+| a cut while he stands firm / is open | 1.1 / 1.35 | 1 / 1.35 | 0.42 / 1.5 |
+| blows held back / feints / chained | none | none | 38 % / 22 % of overhead blows / 50 % |
+| a rage near the end | no | no | once, 15 s |
+
 ## Sound (22 Dec 2026)
 
 `node tools/audio-check.mjs` renders a whole fight's sound and measures it: -18.7 LUFS over all, loudest peak -1.3 dBFS, the valley about
@@ -93,6 +116,21 @@ Verdict: "a strong indie game: the wide shots come close to a good console game.
 - smeared slopes: a clean edge between rock and turf, bushes, small stones
 - the face like clay: see below, partly
 - not changed: flowers, menus and the sword-red cape, which Prasen likes as they are
+
+### Round 3, a critic who played it with real keys (23 Dec 2026)
+
+Verdict: "a beautiful, readable boss fight with a superb ending, but not ready to show until points 1 and 2 are fixed." It played nine fights
+(knight careful: lost three, won one; masher: stuck; calm masher: lost one, won one; mountain: lost one, one unfinished). Answers:
+
+- hammering on him at half strength started the armour burst again and again, for ever: it comes once now, nothing interrupts it, and a new rule in the hunt watches for it
+- in the mountain way his feet drifted apart (up to 16 m) until he floated, and the stomp landed in odd places: his feet come back under him while he winds up (8.5 m at most in 85 minutes of fights, in a stride)
+- the stomp hint named the key 1.5 s too early: now "wait for the ring", "get away from his foot", and the key only when it is time
+- standing at his feet and hammering was the best way to win: after the second stomp in a row he takes two long steps back and swings
+- a heal asked for on the ground was lost: it is given as soon as he is up, and a cut no longer pushes it out; the hint comes only when he can heal
+- a double click in the menu could pick the hardest way: the first third of a second does not count
+- close to him the warrior sank behind the bars, and after a death near him he was out of sight: both fixed
+- his own bar was thin: wider and thicker, still quiet
+- not changed: what a parry is worth
 
 ## Starknight's helm (HERO-HELM.md, replaces every face note)
 

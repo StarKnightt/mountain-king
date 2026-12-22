@@ -56,7 +56,7 @@ fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: tex
     let top = 0.82 + 0.40 * smoothstep(-0.3, 0.9, q.y + (n1.g - 0.5) * 0.8);   // lit from above, warm and darker below
     return vec4f(c * top, min(a, 1.0) * mix(0.62, 0.42, mist) * smoothstep(1.5, mix(5.0, 9.0, to.w), length(wp - cam)) * (1.0 - 0.80 * clear1));
   }
-  if (kind < 1.5) { let e = max(abs(q.x + q.y * 0.3), abs(q.y - q.x * 0.2)); return vec4f(mix(vec3f(0.20, 0.18, 0.16), vec3f(0.42, 0.37, 0.31), seed) * (SUNCOL * sun * 0.30 + vec3f(0.14, 0.20, 0.30)), step(e, 0.72)); }
+  if (kind < 1.5) { let e = max(abs(q.x * (1.1 + seed) + q.y * 0.5), abs(q.y - q.x * 0.35)) + (n1.g - 0.5) * 0.7; return vec4f(mix(vec3f(0.15, 0.135, 0.12), vec3f(0.31, 0.275, 0.23), seed) * (0.6 + 0.8 * n2.b) * (SUNCOL * sun * 0.26 + vec3f(0.14, 0.20, 0.30)), step(e, 0.72)); }
   if (kind < 2.5) { return vec4f(mix(vec3f(0.09, 0.15, 0.03), vec3f(0.26, 0.26, 0.07), seed) * (SUNCOL * (sun * 0.3 + through * 0.3) + vec3f(0.12, 0.18, 0.24)), step(abs(q.x), 0.16 * (1.0 - abs(q.y)))); }
   if (kind < 3.5) { return vec4f((vec3f(0.50, 0.66, 0.80) * 0.55 + SUNCOL * (0.08 + through * 0.4)), smoothstep(1.0, 0.2, l) * 0.8 * (1.0 - u * u)); }
   if (kind < 5.5) { let e = length(q * vec2f(1.0, 1.25 + 0.3 * seed)) + (n1.g - 0.5) * 0.55 + (n2.g - 0.5) * 0.22; return vec4f(mix(vec3f(0.105, 0.066, 0.038), vec3f(0.215, 0.145, 0.088), seed) * (0.75 + 0.5 * n2.b) * (SUNCOL * sun * 0.30 + vec3f(0.12, 0.17, 0.25)), smoothstep(0.86, 0.58, e)); }

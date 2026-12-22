@@ -16,7 +16,7 @@ export const REST = {
   bp: 24, by: 16, er: 20, sl: 0,                          // sl: the blade turns with the chest and not with the ground plan
   lx: 0.13, ly: 0, lz: 0.24, lw: 6, lp: 0, rx: -0.15, ry: 0, rz: -0.24, rw: -42, rp: 0, knL: 0, knR: 0,
   fL: 0.42, fR: 1,                                        // fingers: 0 open, 1 closed round a grip
-  tuck: 0,                                                // feet carried by the hips (a roll, a jump)
+  tuck: 0, knees: 0,                                      // feet carried by the hips (a roll, a jump), and how high the knees come with it
 };
 /** At rest: tall, weight on one leg, the blade hanging along the thigh. Nothing to prove. */
 export const CALM = { ...REST, hx: -0.036, hy: -0.010, hz: 0, hp: -1, hw: 6, hr: 3.4, sp: -4, sw: -4, sr: -4.2, np: 1, nw: 0, nr: 0, luL: -2, luR: -2, fwL: -2, fwR: -2, azL: 15, elL: -80, rL: 0.955, ebL: 6, azR: 17, elR: -79, rR: 0.955, ebR: 4, wcL: -6, bp: -58, by: -9, er: 10, lx: 0.150, lz: 0.085, lw: 20, rx: -0.100, rz: -0.035, rw: -12, fL: 0.30 };
@@ -55,7 +55,7 @@ export class HeroPose {
       const f = feet[s], g = s === 'L' ? 1 : -1, id = r.id['foot' + s];
       qa.setFromAxisAngle(b.set(0, 1, 0), f.yaw); qb.setFromAxisAngle(b.set(1, 0, 0), f.pitch); q0.copy(qa).multiply(qb);
       const pivot = c.set(0, 0, f.pitch > 0 ? 0.115 : -0.065); t.set(0, 0.09, -0.02).sub(pivot).applyQuaternion(qb).add(pivot).applyQuaternion(qa).add(f.p);
-      if (p.tuck > 0) { d.set(0.1 * g, -0.50, 0.24 + g * 0.05).applyQuaternion(r.turn('pelvis')).add(r.joint('pelvis')); t.lerp(d, p.tuck); q0.slerp(qb.copy(r.turn('pelvis')).multiply(qa.setFromAxisAngle(b.set(1, 0, 0), 0.7)), p.tuck); }
+      if (p.tuck > 0) { d.set(0.1 * g, -0.50 + p.knees * (0.20 + g * 0.05), 0.24 + g * 0.05 + p.knees * 0.10).applyQuaternion(r.turn('pelvis')).add(r.joint('pelvis')); t.lerp(d, p.tuck); q0.slerp(qb.copy(r.turn('pelvis')).multiply(qa.setFromAxisAngle(b.set(1, 0, 0), 0.7)), p.tuck); }
       const kn = f.yaw + (p['kn' + s] ?? 0) * D; a.set(Math.sin(kn), 0.05, Math.cos(kn)); a.addScaledVector(b.set(0, 0, 1).applyQuaternion(r.turn('pelvis')), 0.8 * (1 - Math.min(1, p.tuck))); if (p.tuck > 0) a.lerp(b.set(0, 0.2, 1).applyQuaternion(r.turn('pelvis')), Math.min(1, p.tuck));
       r.reach('thigh' + s, 'shin' + s, 'foot' + s, t, a.clone(), 0.05); r.wq[id].copy(q0); r.free[id] = 1;
       r.q[r.id['toe' + s]].setFromAxisAngle(b.set(1, 0, 0), f.pitch > 0 ? -f.pitch * 0.8 * back : 0);

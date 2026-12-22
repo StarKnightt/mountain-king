@@ -99,9 +99,9 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
   let vb = abs(s2.g * 0.55 + s1.b * 0.45 - 0.5); let raw1 = (1.0 - smoothstep(0.0, 0.022, vb)) + 0.12 * (1.0 - smoothstep(0.0, 0.080, vb));
   let where1 = smoothstep(0.50, 0.64, s1.g * 0.6 + s1.r * 0.4 + near * 0.10); e += broke * (raw1 * where1 * 0.50 + deep * deep * vein * 0.55) * (0.35 + heat * 0.95) * pulse * limb;
   // inside him: dark rock with fine burning veins
-  let v1 = 1.0 - smoothstep(0.0, 0.085, abs(s1.g - 0.5 + (s2.g - 0.5) * 0.22)); let v2 = 1.0 - smoothstep(0.0, 0.05, abs(s2.r - 0.47));
+  let v1 = 1.0 - smoothstep(0.0, 0.050, abs(s1.g - 0.5 + (s2.g - 0.5) * 0.22)); let v2 = 1.0 - smoothstep(0.0, 0.032, abs(s2.r - 0.47));
   let patch1 = smoothstep(0.46, 0.66, s1.g * 0.6 + s1.b * 0.4 + near * 0.10 + heat * 0.16);
-  e = mix(e, (v1 * v1 * 0.7 + v2 * 0.2 * heat) * patch1 * (0.10 + near * 0.35 + heat * 1.1) * pulse, inner);
+  e = mix(e, (v1 * v1 * 0.7 + v2 * 0.2 * heat) * patch1 * (0.10 + near * 0.35 + heat * 1.25 * (0.35 + 0.65 * limb)) * pulse, inner);
   // between two plates pulled apart: the light he keeps, dim and even, brightest along the veins
   e += torn * (0.05 + (v1 * v1 * 0.8 + v2 * 0.2) * patch1) * (0.12 + heat * 0.30 * limb) * pulse;
   let core = exp(-dot(p - heart, p - heart) * 3.0) * heat;
@@ -149,8 +149,8 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
   const L = look({ p: P, n: n0, up: dot(n0, vec3(...grew)), info: vInfo, d1, d2, s1, s2, mossy: float(mossy), broke: vBroke, tone: vec3(...tone), turf: float(turf ? 1 : 0), green: green ?? float(0) }).toVar();
   const seen = close ? L.xyz.mul(mix(float(1), d3.w.mul(1.1).add(0.46), close.mul(0.85))) : L.xyz;
   // where two plates have been pulled apart one sees into him: dark rock and the light it keeps. torn right open, the skin is gone
-  const pull = skinned && !core ? cross(dFdx(positionWorld), dFdy(positionWorld)).length().div(cross(dFdx(vRest), dFdy(vRest)).length().max(1e-9)) : float(1), bare1 = smoothstep(0.0, 0.02, vBroke), torn = skinned && !core ? smoothstep(mix(float(1.35), float(5.0), bare1), mix(float(1.9), float(7.0), bare1), pull) : float(0);
-  m.colorNode = skinned && !core ? Fn(() => { Discard(pull.greaterThan(mix(float(2.1), float(7), bare1)));   // where a plate has gone, the step down to the raw rock is no gap
+  const pull = skinned && !core ? cross(dFdx(positionWorld), dFdy(positionWorld)).length().div(cross(dFdx(vRest), dFdy(vRest)).length().max(1e-9)) : float(1), bare1 = smoothstep(0.0, 0.02, vBroke), torn = skinned && !core ? smoothstep(mix(float(1.35), float(2.0), bare1), mix(float(1.9), float(2.8), bare1), pull) : float(0);
+  m.colorNode = skinned && !core ? Fn(() => { Discard(pull.greaterThan(2.1).or(vBroke.greaterThan(0.5)));   // where a plate has gone one sees what was inside him
      return mix(seen, vec3(0.060, 0.047, 0.036).mul(d1.w.mul(0.9).add(0.5)), torn); })() : core ? seen.mul(vec3(0.60, 0.55, 0.48)) : seen;
   m.normalNode = transformNormalToView(world(normalize(bent.add(n0.mul(L.w.mul(1.4))))));
   m.roughnessNode = float(0.94).sub(d1.w.mul(0.14)).add(L.w.mul(0.06));

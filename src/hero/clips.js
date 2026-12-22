@@ -95,9 +95,9 @@ export const CLIPS = {
     [0, { hy: -0.16, sp: 12 }],
     [0.085, { hy: -0.42, sp: 32, hp: 8, np: -14, azL: 118, elL: -44, rL: 0.9, azR: 92, elR: -48, bp: -20, by: -64 }],
     [0.15, { hy: 0.02, lift: 0.20, sp: -4, hp: 2, np: 0, azL: 40, elL: 4, azR: 44, elR: -14, lp: 40, rp: 46, mz: 0.26 }],
-    [0.21, { hy: 0, lift: 0.45, sp: 6, tuck: 0.35, azL: 46, elL: 18, elR: -6, mz: 0.48 }],
+    [0.21, { hy: 0, lift: 0.45, sp: 6, tuck: 0.35, knees: 1, azL: 46, elL: 18, elR: -6, mz: 0.48 }],
     [0.42, { lift: 1.22, tuck: 0.96, sp: 30, hp: 10, np: -12, azL: 62, elL: 6, rL: 0.9, bp: -6, by: -70, mz: 1.45 }],
-    [0.60, { lift: 0.55, tuck: 0.30, sp: 10, hp: 0, elL: 26, elR: 6, lp: 0, rp: 0, mz: 2.18 }],
+    [0.60, { lift: 0.55, tuck: 0.30, knees: 0, sp: 10, hp: 0, elL: 26, elR: 6, lp: 0, rp: 0, mz: 2.18 }],
     [0.72, { lift: 0, tuck: 0, hy: -0.38, sp: 30, np: -8, elL: -20, elR: -30, mz: 2.6 }],
     [0.96, { ...REST, mz: 2.75 }],
   ], [[0.1, 'jump'], [0.72, 'land']], { local: true, next: 0.80 }),
@@ -154,9 +154,9 @@ export const CLIPS = {
   // off the shoulder, over the peaks of the crown, and down with both hands
   finish: clip([
     [0, { hy: -0.26, sp: 22, two: 1, azR: 10, elR: 10, rR: 0.7, bp: 90, by: 0 }],
-    [0.26, { hy: -0.05, tuck: 0.85, sp: -12, hp: 6, elR: 58, rR: 0.72, bp: 128, two: 1, np: -14 }],
+    [0.26, { hy: -0.05, tuck: 0.85, knees: 1, sp: -12, hp: 6, elR: 58, rR: 0.72, bp: 128, two: 1, np: -14 }],
     [0.62, { tuck: 1, sp: -24, hp: 12, elR: 74, rR: 0.78, bp: 150, np: -10 }],
-    [0.86, { tuck: 0.1, hy: -0.42, sp: 40, hp: 14, elR: -26, rR: 0.72, bp: -86, by: 0, np: -10 }],
+    [0.86, { tuck: 0.1, knees: 0, hy: -0.42, sp: 40, hp: 14, elR: -26, rR: 0.72, bp: -86, by: 0, np: -10 }],
     [1.02, { tuck: 0, hy: -0.52, sp: 46, elR: -34, rR: 0.68 }],
     [2.6, { hy: -0.50, sp: 42 }],
   ], [[0.05, 'jump'], [0.56, 'whoosh', 1.6], [0.88, 'plunge']], { local: true, stay: true, safe: [0, 99], arc: 0.88 }),

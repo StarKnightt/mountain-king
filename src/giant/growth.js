@@ -111,7 +111,7 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
     for (const im of this.trees) { im.userData.list.forEach((t, i) => im.setMatrixAt(i, t.m)); im.instanceMatrix.needsUpdate = true; }
     // water
     const S = rig.point(this.src.bone, this.src.p.x, this.src.p.y, this.src.p.z, _c.clone()), h = this.hist, back = _d.set(0.12, 0.1, -1).applyQuaternion(rig.turn(this.src.bone));
-    const was = h[0], rush = was && dt > 0 ? S.distanceTo(was.p) / Math.max(now - was.t, 1e-3) : 0; this.thin += ((rush > 3.4 ? 0 : 1) - this.thin) * (1 - Math.exp(-Math.min(dt, 0.1) * (rush > 3.4 ? 16 : 1.4)));   // while he moves fast it is only spray
+    const was = h[0], rush = was && dt > 0 ? S.distanceTo(was.p) / Math.max(now - was.t, 1e-3) : 0; this.fast = rush > 2.3 ? 0.35 : (this.fast ?? 0) - dt; this.thin += ((this.fast > 0 ? 0 : 1) - this.thin) * (1 - Math.exp(-Math.min(dt, 0.1) * (this.fast > 0 ? 18 : 1.6))); if (this.thin < 0.06) h.length = 0;   // while he moves fast it is only spray
     if (this.wm.userData.thin) this.wm.userData.thin.value = this.thin; const prev = h[0]; if (prev && Math.abs(now - prev.t) > 0.25) h.length = 0;
     const vel = h.length && dt > 0 ? a.copy(S).sub(h[0].p).divideScalar(Math.max(now - h[0].t, 1e-3)).clampLength(0, 9).clone() : new THREE.Vector3();
     h.unshift({ t: now, p: S.clone(), v: vel.multiplyScalar(0.22).addScaledVector(back, 1.0) }); while (h.length > 2 && now - h[h.length - 1].t > this.life + 0.2) h.pop();

@@ -27,6 +27,12 @@ import { Fight } from './fight/fight.js';
 
 const ONE = new THREE.Vector3(1, 1, 1), V0 = new THREE.Vector3();
 
+/** Every stone of him follows one bone and keeps its shape. What has to give is the seam between two stones, and behind it lies the core. */
+function eachStoneWhole({ geometry, plateW }, nb) {
+  const n = plateW.length / nb, best = new Uint8Array(n); for (let p = 0; p < n; p++) { let b = 0; for (let j = 1; j < nb; j++) if (plateW[p * nb + j] > plateW[p * nb + b]) b = j; best[p] = b; for (let j = 0; j < nb; j++) plateW[p * nb + j] = j === b ? 1 : 0; }
+  const B = geometry.getAttribute('aBone').array, W = geometry.getAttribute('aWeight').array, I = geometry.getAttribute('aInfo').array, full = geometry.getAttribute('aWeight').normalized ? 255 : 1; for (let i = 0; i < I.length / 4; i++) { const p = Math.round(I[i * 4 + 2]); if (p < 0 || p >= n) continue; B[i * 4] = best[p]; W[i * 4] = full; for (let k = 1; k < 4; k++) { B[i * 4 + k] = best[p]; W[i * 4 + k] = 0; } }
+}
+
 export class World {
   constructor(renderer, camera) { this.renderer = renderer; this.camera = camera; this.scene = new THREE.Scene(); this.time = uniform(0); this.life = uniform(0); this.green = uniform(0); }
 
@@ -67,7 +73,7 @@ export class World {
     scene.add(this.river.mesh);
     say(0.40, 'king');
     const king = await sculpt({ name: 'king', solids: SOLIDS, bones: BONES, style: STYLE, box: BOX, voxel: config.voxel }, (f) => say(0.40 + 0.26 * f, 'king'));
-    this.skin = new Skin(BONES.length, king.seeds.length / 4);
+    eachStoneWhole(king, BONES.length); this.skin = new Skin(BONES.length, king.seeds.length / 4);
     const mat = stoneMaterial({ green: this.green, skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time });
     this.king = new THREE.Mesh(king.geometry, mat);
     this.kingSeeds = king.seeds; this.kingPlateW = king.plateW; this.king.castShadow = this.king.receiveShadow = true; this.king.frustumCulled = false;

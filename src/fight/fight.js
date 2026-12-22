@@ -210,10 +210,10 @@ export class Fight {
   /** Loose stone big enough to stand between the eye and the warrior, as short thick lines. */
   boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; L.v = B.awake ? B.v : null; out.push(L); } return out; }
   /** The blade while it is a threat: whatever it covers, it is never drawn see-through then. */
-  striking() { const A = this.king.act, a = A?.c.active; return a && /smash|sweep|combo|leap/.test(A.name) && A.t > a[0] - 0.45 && A.t < a[1] + 0.35 ? this.lines?.[this.lines.length - 1] ?? null : null; }
+  striking() { const A = this.king.act, a = A?.c.active; if (A?.name === 'reel' && A.t < 0.7) return this.lines?.[this.lines.length - 1] ?? null; return a && /smash|sweep|combo|leap/.test(A.name) && A.t > a[0] - 0.45 && A.t < a[1] + 0.35 ? this.lines?.[this.lines.length - 1] ?? null : null; }
   /** The same without the arm that holds him. */
   trunk() { return (this.core ??= this.king.limbs.filter((L) => !/^(hand|fore|arm)L/.test(L.bone))); }
-  solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }
+  solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75, wide: 1.35 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }
   top() { return this.king.pose.rig.point('head', 0, 15.6, 1, a).y; }
 }
 void angle; void LAYER;
