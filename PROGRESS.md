@@ -61,3 +61,14 @@ Side by side: `stills/check/hero-side-by-side.jpg` (sheet left, game right). Not
 ## Critic rounds (at most 4)
 
 None yet. They start after the full build.
+
+## Starknight's helm (HERO-HELM.md, replaces every face note)
+
+- The face is gone. A closed helm sculpted to the proportions measured on sheet-3 (width 0.17 m, height 0.245 m, one slit that falls 18 mm to
+  the sides, lower edge y = -0.109 + 0.288 |x| - 0.247 z): round skull with crest, riveted band, flared tail, keeled plate in four flat faces,
+  five breathing holes low on his left, one old cut across the keel. The dark inside is dark; a wet eye far back can catch the sun, nothing glows.
+- Closed gloves, a shoulder of a dome over two loose plates, striped sleeves, no patches on the leather, more wool in the scarf, hair only at the back.
+- He acts with the body: head up at the king, breath in the shoulders, a slump when it is over.
+- Found on the way: the hero's mesh had hairline cracks where sculpting blocks meet (570 open edges on the body). Flat solids look nearer than
+  they are, so neighbours disagreed about what melts there. Now culled by real distance: 24 left on the body, 0 on helm, hands, skirt, shoulder.
+- New comparison: stills/check/hero-side-by-side.jpg (not committed).

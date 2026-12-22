@@ -59,7 +59,7 @@ export class Duel {
     else if (M === 'kneel') { const I = this.pilot?.intent(f, this, dt) ?? {}; this.drive({ ...I, light: false, heavy: false }, f, dt, face); const t = K.act?.name === 'kneel' ? K.act.t : 0; this.may = t > 1.7 && t < K.act?.c.until && this.near(f) < 5.5; if (this.may && (I.light || I.heavy || I.act)) this.climb(f); }
     else if (M === 'climb') this.climbing(f, W, dt);
     else if (M === 'finish') { W.heroLook = null; W.fierce = 1; }
-    else if (M === 'rest' || M === 'won') { W.target = null; W.look = null; W.calm = 1; W.fierce = 0; W.glad = ss(3, 9, this.at + (M === 'won' ? 9 : 0)); W.face = face; W.heroLook = this.hlook; const u = this.at + (M === 'won' ? 12 : 0); f.world.growth.bloom.value = ss(6.5, 14, u); f.world.green.value = ss(5.5, 13, u) * 0.95; f.world.growth.flow.value = 1 - ss(2.0, 4.2, u); f.lifeTo = u > 1.5 ? 0 : 0.8; f.heatTo = 0; f.openTo = u > 4.5 ? 0 : 1; if (M === 'rest' && s > 12) this.go('won'); }
+    else if (M === 'rest' || M === 'won') { W.target = null; W.look = null; W.calm = 1; W.fierce = 0; W.spent = 1 - 0.75 * ss(7, 12, this.at + (M === 'won' ? 12 : 0)); W.glad = ss(3, 9, this.at + (M === 'won' ? 9 : 0)); W.face = face; W.heroLook = this.hlook; const u = this.at + (M === 'won' ? 12 : 0); f.world.growth.bloom.value = ss(6.5, 14, u); f.world.green.value = ss(5.5, 13, u) * 0.95; f.world.growth.flow.value = 1 - ss(2.0, 4.2, u); f.lifeTo = u > 1.5 ? 0 : 0.8; f.heatTo = 0; f.openTo = u > 4.5 ? 0 : 1; if (M === 'rest' && s > 12) this.go('won'); }
     else if (M === 'lost') { W.fierce = 0; W.look = this.look; if (s > 3.4 && !this.told) { this.told = true; this.onMode?.('over'); } }
     return W;
   }

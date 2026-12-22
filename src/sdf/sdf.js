@@ -158,6 +158,9 @@ export function cull(S, x, y, z, r, band, list) {
   return n;
 }
 
+/** The same for flat and squashed solids, whose distance runs short: asked at the middle of the ball, it can fall by little more than r inside it. */
+export function cullNear(S, x, y, z, r, band, list) { let n = 0; for (let i = 0; i < S.n; i++) if (dist1(S, i, x, y, z) < r * 1.5 + band) list[n++] = i; return n; }
+
 /** How much each bone holds this point: solids share it by how near they are. Fills acc (length nb). */
 export function weigh(S, list, n, X, Y, Z, soft, acc) {
   acc.fill(0);

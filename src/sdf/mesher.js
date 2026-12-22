@@ -2,7 +2,7 @@
 //
 // style.kind 'rock': the smooth body is broken into plates along seeds (one seed, one plate). Every plate hangs on the
 // skeleton as one stiff piece, the deep seams between them stretch, so the stone moves like armour and not like rubber.
-import { compile, dist, dist1, cull, weigh, noise3, facets, hash, sstep, last } from './sdf.js';
+import { compile, dist, dist1, cull, cullNear, weigh, noise3, facets, hash, sstep, last } from './sdf.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -86,7 +86,7 @@ export class Mesher {
     const st = this.style; if (st.pleat && y < st.pleat.y0 && y > st.pleat.y2) { const w = this.warp(x, y, z); x = w[0]; z = w[2]; } const d = dist(this.S, this.list, n, x, y, z);
     if (st.kind === 'rock') { if (d > st.reach || d < -st.reach) return d; const h = this.rock(x, y, z, sn); return Math.max(d - h, this.info.cut + this.info.groove * st.groove) * 0.8; }
     if (st.wrinkle) return d - st.wrinkle * (noise3(x * 9, y * 5, z * 9) + 0.5 * noise3(x * 22, y * 12, z * 22));
-    if (st.folds && d < 0.03 && d > -0.03 && last.id >= 0) { const w = st.folds[this.S.mat[last.id]]; if (w) { const q = noise3(x * w[1], y * w[2], z * w[1]) + 0.55 * noise3(x * w[1] * 2.1 + 7, y * w[2] * 1.9, z * w[1] * 2.1); return d - w[0] * (1 - Math.abs(q) * 2.6); } }
+    if (st.folds && d < 0.03 && d > -0.03 && last.id >= 0) { const w = st.folds[this.S.mat[last.id]]; if (w) { const q = noise3(x * w[1], y * w[2], z * w[1]) + 0.55 * noise3(x * w[1] * 2.1 + 7, y * w[2] * 1.9, z * w[1] * 2.1); return d - w[0] * Math.max(-0.45, 1 - Math.abs(q) * 2.6); } }
     return d + (st.inset ?? 0);
   }
 
@@ -101,8 +101,8 @@ export class Mesher {
   /** One block: origin (corner), cells per side N, cell size v. Returns arrays or null. */
   block(ox, oy, oz, N, v) {
     const S = this.S, st = this.style, half = (N * v) / 2, R = half * 1.7321, cx = ox + half, cy = oy + half, cz = oz + half;
-    const reach = st.kind === 'rock' ? st.reach : 0.035;
-    let n = cull(S, cx, cy, cz, R, reach + (st.inset ?? 0) + v * 2 + (st.kind === 'cloth' ? (this.kmax ??= Math.max(...Array.from({ length: S.n }, (_, i) => S.f[i * 24]))) : 0), this.list); // a solid melts as far as the softest of its neighbours: blocks must agree on that
+    const cloth = st.kind === 'cloth', reach = st.kind === 'rock' ? st.reach : 0.035, melt = cloth ? (this.kmax ??= Math.max(...Array.from({ length: S.n }, (_, i) => S.f[i * 24]))) : 0;
+    const n = cloth ? cullNear(S, cx, cy, cz, R, reach + v * 2 + melt * 2, this.list) : cull(S, cx, cy, cz, R, reach + (st.inset ?? 0) + v * 2, this.list); // blocks that share a border must agree on what melts there
     if (!n) return null;
     const mid = dist(S, this.list, n, cx, cy, cz);
     if (mid > R * 1.05 + reach + v || mid < -(R * 1.6 + reach + v)) return null;
@@ -150,7 +150,7 @@ export class Mesher {
     const used = new Int32Array(count).fill(-1); let m = 0;
     for (const t of tri) if (used[t] < 0) used[t] = m++;
     const P = new Float32Array(m * 3), Nn = new Float32Array(m * 3), W = new Uint8Array(m * 4), B = new Uint8Array(m * 4), A = new Float32Array(m * 4), M = new Uint8Array(m), K = st.kind === 'cloth' ? new Uint8Array(m * 12) : null;
-    const e = v * (st.normalEps ?? 0.75), occ = st.occ ?? 1, far = cull(S, cx, cy, cz, R, 2.6 * occ, this.near), nb = S.nb;
+    const e = v * (st.normalEps ?? 0.75), occ = st.occ ?? 1, far = st.kind === 'cloth' ? cullNear(S, cx, cy, cz, R, 2.6 * occ, this.near) : cull(S, cx, cy, cz, R, 2.6 * occ, this.near), nb = S.nb;
     for (let i = 0; i < count; i++) {
       const o = used[i];
       if (o < 0) continue;
@@ -169,7 +169,7 @@ export class Mesher {
       this.at(x, y, z, n, sn);
       const own = this.info, mat = last.id >= 0 ? S.mat[last.id] : 0;
       M[o] = mat;
-      weigh(S, this.list, n, x, y, z, st.soft, this.acc);
+      if (st.kind === 'cloth') weigh(S, this.near, far, x, y, z, st.soft, this.acc); else weigh(S, this.list, n, x, y, z, st.soft, this.acc);   // the wide list: neighbouring blocks must name the same bones, or the seam between them opens
       let gro = 0;
       if (st.kind === 'rock') {
         this.rock(x, y, z, sn);

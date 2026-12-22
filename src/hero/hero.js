@@ -98,6 +98,8 @@ export class Hero {
     if (this.guard > 0) { const G = CLIPS.guarded.sample(0, GUARD), g = this.guard * this.guard * (3 - 2 * this.guard); for (const n of UPPER) ch[n] = lerp(ch[n], G[n], g); ch.hy = lerp(ch.hy, -0.15, g); }
     // breathing, and the running body
     const pant = this.mood?.tired ?? 0, br = Math.sin((this.breath = (this.breath ?? 0) + dt * (1.75 + pant * 2.6))), w = this.ph * Math.PI * 2; ch.sp += br * (1.1 + pant * 1.6) + pant * 6; ch.np -= pant * 5 + br * 0.6; ch.hy += br * 0.0035 - pant * 0.02; ch.luL += br * (0.8 + pant); ch.luR += br * (0.8 + pant); ch.elR += br * 0.9; ch.elL += br * 1.1; ch.bp += br * 0.8;
+    // when it is over the weight comes off him: shoulders down, head down, one long breath after another
+    const sag = this.sag = lerp(this.sag ?? 0, this.mood?.spent ?? 0, 1 - Math.exp(-dt * 0.9)); if (sag > 0.01) { const deep = Math.sin(this.breath * 0.55); ch.sp += sag * (10 + deep * 3.4); ch.np += sag * (15 - deep * 2.2); ch.hy -= sag * 0.030; ch.luL += sag * (-5 + deep * 3); ch.luR += sag * (-5 + deep * 3); ch.elL += sag * 8; ch.elR += sag * 8; }
     if (this.calm > 0.3) { ch.hx += Math.sin(this.t * 0.43) * 0.008 * this.calm; ch.nw += Math.sin(this.t * 0.31) * 5 * this.calm; }
     if (k > 0.01) {
       const sn = Math.sin(w), cs = Math.cos(w), arm = lerp(16, 44, r) + sp * 10, R = {
@@ -113,10 +115,9 @@ export class Hero {
     const r = this.pose.rig; this.feel(dt, r); r.skin(this.skin.data); this.skin.attr.needsUpdate = true; this.blade.matrix.compose(this.pose.sword.p, this.pose.sword.q, ONE); this.blade.matrixWorldNeedsUpdate = true;
     for (const B of this.bodies) { B.a.copy(r.joint(B.x)); B.b.copy(r.joint(B.y)); } const c = this.cape; c.ground = this.heightAt(this.pos.x, this.pos.z); c.update(dt, r, this.bodies, wind, time, this.heightAt); this.hair.update(dt, r, wind, time);
   }
-  /** What shows in his face: brows, lids, where he looks. */
+  /** Where his eyes go, and his star. */
   feel(dt, r) {
-    const M = this.mood, k = 1 - Math.exp(-dt * 7), u = this.u.mood.value, down = clamp(M.fierce * 0.75 + M.hurt * 1.1 - M.glad * 0.6, -0.3, 1.2), worry = clamp(M.tired * 0.9 + M.hurt * 0.5 + M.glad * 0.15, 0, 1), cheek = clamp(M.hurt * 1.0 + M.glad * 0.9 + M.fierce * 0.35, 0, 1.2);
-    u.x += (down - u.x) * k; u.y += (worry - u.y) * k; u.z += (cheek - u.z) * k; u.w += (clamp(M.glad * 0.6 - M.fierce * 0.2, 0, 1) - u.w) * k; this.features.update(dt, r, this.eyesAt, { lid: clamp(0.74 - M.hurt * 0.62 - M.tired * 0.30 - M.glad * 0.12 - M.fierce * 0.10, 0.12, 1), low: cheek });
+    const M = this.mood; this.features.update(dt, r, this.eyesAt);
     M.hurt = Math.max(0, M.hurt - dt * 1.3); this.glint = Math.max(0, this.glint - dt * 2.6); this.u.glint.value = this.glint * this.glint;
   }
   /** Point of the blade, share 0 (guard) .. 1 (tip). */

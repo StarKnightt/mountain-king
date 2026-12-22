@@ -14,11 +14,14 @@ const arg = (name, def) => { const i = process.argv.indexOf('--' + name); if (i 
 const [width, height] = String(arg('size', '1920x1080')).split('x').map(Number), name = arg('name', 'film'), out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true });
 if (!arg('nobuild', false)) await build({ logLevel: 'error' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), errors = watchPage(page, { echo: !!arg('log', false) });
+// the same seed always gives the same fight
+await page.addInitScript((s0) => { let s = s0; window.__seed = (n) => { s = (Math.imul(s0 * 7919 + n, 2654435761) ^ 0x5bd1e995) | 0; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('seed', 1)));
 await page.goto(`${base}/?hud=0&hold=1&check=1&${arg('query', '')}`); await assertGPU(page);
 await page.waitForFunction(() => window.__mk?.ready || window.__mkError, null, { timeout: 240000 }); const fail = await page.evaluate(() => window.__mkError); if (fail) await bye(1, fail);
+await page.evaluate(() => { window.__seed(-1); window.__mk.begin(); });
 let js = arg('js', null); if (js && fs.existsSync(String(js))) js = fs.readFileSync(String(js), 'utf8'); if (js) console.log('[js]', JSON.stringify(await page.evaluate(`(async () => { ${js} })()`)));
 const F = 60; let at = 0;
-const to = async (t) => { const n = Math.round(t * F) - at; if (n > 0) { await page.evaluate(async (n) => { const m = window.__mk; for (let i = 0; i < n; i++) { m.step(1 / 60, i > n - 4); if (i % 20 === 0) await m.done(); } await m.done(); }, n); at += n; } if (errors.length) { console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 4).join('\n---\n').slice(0, 4000)); await bye(1); } };
+const to = async (t) => { const n = Math.round(t * F) - at; if (n > 0) { await page.evaluate(async ({ n, at }) => { const m = window.__mk; for (let i = 0; i < n; i++) { window.__seed(at + i); m.step(1 / 60, i > n - 4); if (i % 20 === 0) await m.done(); } await m.done(); }, { n, at }); at += n; } if (errors.length) { console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 4).join('\n---\n').slice(0, 4000)); await bye(1); } };
 if (arg('fps', null)) {
   const secs = Number(arg('fps')) || 30, from = Number(arg('from', 0)); await to(from);
   const r = await page.evaluate(async (secs) => { const m = window.__mk, ms = [], cpu = [], fl = []; let last = performance.now(); for (let i = 0; i < secs * 60; i++) { const c0 = performance.now(); m.step(1 / 60); cpu.push(performance.now() - c0); fl.push(m.done()); if (fl.length > 2) await fl.shift(); const n = performance.now(); ms.push(n - last); last = n; } return { ms, cpu }; }, secs);
@@ -28,7 +31,7 @@ if (arg('fps', null)) {
 if (arg('video', null)) {
   const file = path.resolve(String(arg('out', path.join(out, name + '.mp4')))); fs.mkdirSync(path.dirname(file), { recursive: true });
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'h264_nvenc', '-preset', 'p6', '-rc', 'vbr', '-cq', '19', '-b:v', '0', '-maxrate', '45M', '-bufsize', '90M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] }); onExit(() => ff.kill()); const done = new Promise((r) => ff.on('close', r));
-  for (const seg of String(arg('video')).split(',')) { const [f0, f1] = seg.split(':').map(Number); await to(f0); while (at < Math.round(f1 * F)) { await page.evaluate(async () => { window.__mk.step(1 / 60); await window.__mk.done(); }); at++; const buf = await page.screenshot({ type: 'jpeg', quality: 96 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); } await to(at / F); console.log('[video]', seg); }
+  for (const seg of String(arg('video')).split(',')) { const [f0, f1] = seg.split(':').map(Number); await to(f0); while (at < Math.round(f1 * F)) { await page.evaluate(async (n) => { window.__seed(n); window.__mk.step(1 / 60); await window.__mk.done(); }, at); at++; const buf = await page.screenshot({ type: 'jpeg', quality: 96 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); } await to(at / F); console.log('[video]', seg); }
   ff.stdin.end(); console.log('[video] ffmpeg exit', await done, file);
 }
 let times = arg('at', null) ? String(arg('at')).split(',').map(Number) : []; if (arg('strip', null)) { const [a, b, n] = String(arg('strip')).split(':').map(Number); times = Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1)); }
