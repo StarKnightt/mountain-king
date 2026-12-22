@@ -31,7 +31,7 @@ async function main() {
   let gone = false; onLost = (i) => { if (gone || i?.reason === 'destroyed') return; gone = true; const n = before && Date.now() - before.at < 180000 ? before.n + 1 : 1; session.set({ at: Date.now(), n, fight: window.__mk?.game?.keep() ?? null }); console.warn('[gpu] lost:', i?.message ?? i?.reason ?? ''); if (bare) { window.__mkError = 'device lost'; return; } showFallback(n > 2 ? 'lostagain' : 'lost'); if (n <= 2) setTimeout(() => location.reload(), 1400); };
   // how strong is this card? the answer decides which world is built
   const ms = config.forced ? null : await strength(renderer.backend.device); if (ms !== null) { console.log(`[pace] ${card}: the sum took ${ms.toFixed(2)} ms`); }
-  if (config.picture === 'auto') { let tier = ms < 3.4 ? 'high' : ms < 9 ? 'medium' : 'low'; const k = config.kept; if (k.card === card && k.tier && k.step >= 9) tier = k.tier === 'high' ? 'medium' : 'low'; config.use(tier); }
+  if (config.picture === 'auto') { const k = config.kept, mine = k.card === card, was = (t) => (mine && k.tier === t && !(k.step > 4) ? 1.4 : 1); let tier = ms < 12.5 * was('high') ? 'high' : ms < 24 * was('medium') ? 'medium' : 'low';   /* what went well last time is kept when the card is only a little busier today */ if (mine && k.tier && k.step >= 9) tier = k.tier === 'high' ? 'medium' : 'low'; config.use(tier); }
   const world = new World(renderer, camera);
   await world.build((f, label) => { ui?.loading(f * 0.90, label); if (bare) console.log(`[load] ${Math.round(f * 100)}% ${label} ${Math.round(performance.now())}`); });
   const post = createPost({ renderer, scene: world.scene, camera, samples: config.samples, bloom: { strength: 0.16, radius: 0.6, threshold: 1.6 }, grade: { saturation: 0.95, contrast: 1.10 } });
@@ -84,7 +84,7 @@ async function main() {
   /** A fight without pictures, as fast as the machine can think: how hard is he? */
   const sim = ({ skill = 0.7, max = 420, pilot = null, once } = {}) => { begin({ intro: false, pilot: pilot ?? new Auto({ skill }), once }); const F = play.fight, C = play.check; let t = 0; while (t < max && !['lost', 'climb'].includes(C.mode)) { tick(false); t += STEP; } return { end: C.mode, t: +F.t.toFixed(0), hp: Math.round(F.hp), stone: Math.round(F.stone), ...C.count, by: C.log.filter((l) => /HURT/.test(l[1])).map((l) => l[1].slice(5)).join(' '), moves: C.log.map((l) => l[1]).filter((n) => /^(smash|sweep|combo|stomp|grab|throw|leap)$/.test(n)).length }; };
   Object.assign(window.__mk, { play, step, tick, begin, sim, listen, pace, config, STEPS, strength, ...(import.meta.env.MODE === 'test' ? { again, row, seed, aside, Player, Auto, between: () => play.between } : {}) }); if (config.params.has('check')) begin();
-  else if (!config.params.has('hold')) { ui?.loading(0.91, 'warm'); await warm(); if (auto) await trial(); }
+  else if (!config.params.has('hold')) { ui?.loading(0.91, 'warm'); await warm(); if (ui) await ui.rehearse(); if (auto) await trial(); }
   place([0, 1.8, 34, 0, 6, -20, 50]);
   // fixed cameras for the world-check tool
   const looks = { valley: [[2.1, 1.4, 17.1, 0.2, 5.2, -14, 50], 0], river: [[20, 2.2, 14, 34, 1.2, -16, 50], 0], gate: [[-1, 1.7, 22, -4, 3.4, 40, 50], 0], awake: [[3.2, 1.0, 13.5, 0.5, 6.6, -14, 52], 13.2], fight: [null, 20.55] };

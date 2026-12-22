@@ -7,6 +7,7 @@ import { smoothstep as ss, lerp } from '../lib/core.js';
 import { nearHeight, growth, riverDist } from './ground.js';
 import { SUN } from './sun.js';
 import { meadowTint } from './meadow.js';
+import { config } from '../config.js';
 
 const SIZE = 18000, N = 1024;
 export const NEAR = 220;               // metres covered by the near map
@@ -17,7 +18,6 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   let r = length(xz);
   let dist = length(wp - cam);
   let inf = textureSampleLevel(far, s, xz / 18000.0 + 0.5, 0.0);
-  let n256 = textureSample(noi, s, xz / 256.0);
   let n32 = textureSample(noi, s, xz / 37.0);
   let n8 = textureSample(noi, s, xz / 9.0);
   let n2 = textureSample(noi, s, xz / 2.3);
@@ -37,14 +37,16 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   let under = vec3f(0.070, 0.082, 0.026) * (0.55 + n2.g * 0.9);
   g = mix(under, g, smoothstep(9.0, 60.0, dist));
 
-  // bare earth and the stones of the river
+  // bare earth and the stones of the river, where the turf leaves them open
+  let shut = smoothstep(0.12, 0.6, grow + (n2.b - 0.5) * 0.4); var c = g;
+  if (shut < 0.999) {
   var soil = mix(vec3f(0.155, 0.108, 0.066), vec3f(0.235, 0.180, 0.118), n2.r) * (0.62 + 0.7 * n8.b);
   let peb = textureSample(noi, s, xz / 5.1).a;
   let peb2 = textureSample(noi, s, xz / 2.05 + 0.3).a;
   let stone = mix(vec3f(0.26, 0.245, 0.22), vec3f(0.40, 0.37, 0.32), fract(n8.r * 7.0)) * (0.45 + 0.9 * smoothstep(0.75, 0.15, min(peb, peb2)));
   soil = mix(soil, stone, clamp(wet * 1.3 + smoothstep(0.6, 0.8, n8.r) * 0.35, 0.0, 1.0));
   soil *= 1.0 - 0.38 * smoothstep(0.45, 0.95, wet);
-  var c = mix(soil, g, smoothstep(0.12, 0.6, grow + (n2.b - 0.5) * 0.4));
+  c = mix(soil, g, shut); }
 
   // the mountains: turf, then forest in the lower folds, bare rock where it is steep, snow on what holds it
   let h = wp.y;
@@ -73,8 +75,8 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   }
 
   // what the fight has done to it
-  let sc = scarSoft(scar, s, xz + (vec2f(n2.g, n2.b) - 0.5) * 0.16);
-  let inside = step(max(abs(xz.x), abs(xz.y)), 63.5);
+  let inside = step(max(abs(xz.x), abs(xz.y)), 63.5); if (inside < 0.5) { return vec4f(c, grow); }
+  let sc = scarSoft(scar, s, xz + (vec2f(n2.g, n2.b) - 0.5) * 0.16); if (max(sc.r, sc.g) < 0.004) { return vec4f(c, grow); }
   let crumb = textureSample(noi, s, xz / 0.61); let torn0 = sc.r * inside; let torn = smoothstep(0.20, 0.66, torn0 + ((n2.b - 0.5) * 0.45 + (crumb.g - 0.5) * 0.22) * smoothstep(0.02, 0.2, torn0));
   var fresh = mix(vec3f(0.150, 0.094, 0.052), vec3f(0.262, 0.178, 0.104), n2.g * 0.6 + crumb.g * 0.4) * (0.74 + 0.60 * n8.b);
   // turned over: small stones, and pale roots torn out of the turf
@@ -101,23 +103,20 @@ fn groundNor(wp: vec3f, cam: vec3f, n0: vec3f, far: texture_2d<f32>, slo: textur
   let r = length(xz);
   let dist = length(wp - cam);
   let inf = textureSample(far, s, xz / 18000.0 + 0.5);
-  let a = textureSample(slo, s, xz / 6.0).xy - 0.5;
-  let b = textureSample(slo, s, xz / 1.4).xy - 0.5;
-  let m1 = textureSample(slo, s, vec2f(xz.x + xz.y, xz.y - xz.x) / 700.0).xy - 0.5;
-  let m2 = textureSample(slo, s, xz / 160.0).xy - 0.5;
   let mt = smoothstep(250.0, 700.0, r);
   var n = n0;
   let fn3 = vec3f(inf.x * 2.0 - 1.0, 0.0, inf.y * 2.0 - 1.0);
   let mn = vec3f(fn3.x, sqrt(max(1.0 - fn3.x * fn3.x - fn3.z * fn3.z, 0.02)), fn3.z);
   n = normalize(mix(n, mn, mt));
   let near = 1.0 - smoothstep(20.0, 120.0, dist);
-  n += vec3f(a.x, 0.0, a.y) * 0.7 * near + vec3f(b.x, 0.0, b.y) * 0.8 * near * (1.0 - smoothstep(6.0, 30.0, dist));
+  if (near > 0.0) { let a = textureSample(slo, s, xz / 6.0).xy - 0.5; let b = textureSample(slo, s, xz / 1.4).xy - 0.5; n += vec3f(a.x, 0.0, a.y) * 0.7 * near + vec3f(b.x, 0.0, b.y) * 0.8 * near * (1.0 - smoothstep(6.0, 30.0, dist)); }
   let rough = mt * (0.5 + 1.6 * smoothstep(0.08, 0.35, 1.0 - n.y));
-  n += (vec3f(m1.x, 0.0, m1.y) * 1.1 + vec3f(m2.x, 0.0, m2.y) * 0.8 * (1.0 - smoothstep(1500.0, 5000.0, dist))) * rough;
+  if (mt > 0.0) { let m1 = textureSample(slo, s, vec2f(xz.x + xz.y, xz.y - xz.x) / 700.0).xy - 0.5; let m2 = textureSample(slo, s, xz / 160.0).xy - 0.5; n += (vec3f(m1.x, 0.0, m1.y) * 1.1 + vec3f(m2.x, 0.0, m2.y) * 0.8 * (1.0 - smoothstep(1500.0, 5000.0, dist))) * rough; }
   // edges of cracks and gouges
   let e = 0.07 / 128.0;
   let uv = xz / 128.0 + 0.5;
   let inside = step(max(abs(xz.x), abs(xz.y)), 63.0) * (1.0 - smoothstep(20.0, 60.0, dist));
+  if (inside < 0.001) { return normalize(n); }
   let h0 = textureSampleLevel(scar, s, uv, 0.0);
   let hx = textureSampleLevel(scar, s, uv + vec2f(e, 0.0), 0.0);
   let hz = textureSampleLevel(scar, s, uv + vec2f(0.0, e), 0.0);
@@ -133,7 +132,7 @@ export class Land {
     w.terminate();
     this.H = H;
     const t = new THREE.DataTexture(info, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
-    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = config.lite ? 2 : 8; t.needsUpdate = true;
     this.farMap = t;
     // near map: height, growth, how wet; read by grass, water and dust
     const M = 640, near = new Uint16Array(M * M * 4), hf = THREE.DataUtils.toHalfFloat;
@@ -160,8 +159,8 @@ export class Land {
   }
 
   mesh({ textures, scar }) {
-    const seg = 1152, radii = [0];
-    for (let r = 0.3; r < 8800; ) { radii.push(r); r += r < 58 ? 0.34 : 0.34 + (r - 58) * 0.0165; }
+    const seg = config.lite ? 576 : 1152, fine = config.lite ? 0.6 : 0.34, wider = config.lite ? 0.028 : 0.0165, radii = [0];
+    for (let r = 0.3; r < 8800; ) { radii.push(r); r += r < 58 ? fine : fine + (r - 58) * wider; }
     const rows = radii.length, pos = new Float32Array(rows * (seg + 1) * 3), nor = new Float32Array(pos.length), idx = new Uint32Array((rows - 1) * seg * 6);
     const v = new THREE.Vector3();
     for (let j = 0, o = 0; j < rows; j++) for (let i = 0; i <= seg; i++, o += 3) {

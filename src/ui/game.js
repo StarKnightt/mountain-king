@@ -14,7 +14,7 @@ export function runGame({ ui, canvas, api }) {
   // ---- sound
   const wakeSound = () => { if (actx && actx.state !== 'running' && actx.state !== 'closed' && !document.hidden) actx.resume().catch(() => {}); };
   // a page without sound (none allowed, no device) is still a fight
-  const audio = () => { if (!actx) try { actx = new AudioContext({ latencyHint: 'interactive' }); out = actx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(actx.destination); ears = new Ears(new Sound(actx, out), api.camera); } catch (e) { console.warn('[sound] none:', e?.message); ears = null; actx = null; out = null; } wakeSound(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, wakeSound, true);
+  const audio = (wake = true) => { if (!actx) try { actx = new AudioContext({ latencyHint: 'interactive' }); out = actx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(actx.destination); ears = new Ears(new Sound(actx, out), api.camera); } catch (e) { console.warn('[sound] none:', e?.message); ears = null; actx = null; out = null; } if (wake) wakeSound(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, wakeSound, true);
   const hush = (q, glide = 0.12) => ears?.sound.master.gain.setTargetAtTime(q ? 0 : 0.9, actx.currentTime, glide), mute = () => { muted = !muted; out?.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.04); ui.muted(muted); };
   // ---- the mouse belongs to the fight while it lasts; Esc gives it back
   const locked = () => document.pointerLockElement === canvas, free = () => { if (locked()) document.exitPointerLock(); }, grab = (again = true) => { const missed = () => { if (again) setTimeout(() => { if (mode === 'play' && !locked()) grab(false); }, 1400); }; try { canvas.requestPointerLock()?.catch?.(missed); } catch { missed(); } };
@@ -68,5 +68,6 @@ export function runGame({ ui, canvas, api }) {
     else if (stop) { stop = false; api.step(0); }                                                                                       // behind the pause nothing is drawn: the last picture stands
     if (ears && shown !== 'paused') ears.update(F(), D(), api.play.t, actx.currentTime + 0.01); skipped = 0;
   };
+  audio(false);   // built while the loader still stands, silent until the first click
   void skipped; addEventListener('resize', () => { stop = true; }); home(); return { keep, back: carryOn, frame, fight, watch, again, home, pause, resume, hands, get mode() { return mode; }, get ears() { return ears; } };
 }

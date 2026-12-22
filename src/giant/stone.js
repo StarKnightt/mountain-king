@@ -1,5 +1,6 @@
 // How living stone looks: layered rock, lichen, moss on what faces the sky, and gold light deep in the seams.
 import { yields } from '../core/view.js';
+import { config } from '../config.js';
 import * as THREE from 'three/webgpu';
 import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3, modelWorldMatrix, cross, dFdx, dFdy, Discard, positionWorld, dot, smoothstep, mix } from 'three/tsl';
 
@@ -22,7 +23,8 @@ export class Skin {
   }
 }
 
-const detail = wgslFn(/* wgsl */`
+// on a small chip the sides that hardly count are not looked up
+const detail = wgslFn(((code) => (config.lite ? code.replace(/pow\(abs\(n\), vec3f\([45]\.0\)\)/g, 'max(pow(abs(n), vec3f(5.0)) - 0.06, vec3f(0.0))').replace(/let (a|b|c) = (textureSample\([^;]+\));/g, (_, v, look) => `var ${v} = vec4f(0.5); if (w.${{ a: 'x', b: 'y', c: 'z' }[v]} > 0.0) { ${v} = ${look}; }`).replace(/return (textureSample\([^;]+?\)) \* w\.x \+ (textureSample\([^;]+?\)) \* w\.y \+ (textureSample\([^;]+?\)) \* w\.z;/, (_, a, b, c) => `var o = vec4f(0.0); if (w.x > 0.0) { o += ${a} * w.x; } if (w.y > 0.0) { o += ${b} * w.y; } if (w.z > 0.0) { o += ${c} * w.z; } return o;`) : code))(/* wgsl */`
 fn triRock(p: vec3f, n: vec3f, tex: texture_2d<f32>, s: sampler, scale: f32) -> vec4f {
   // returns the bent normal and the height
   var w = pow(abs(n), vec3f(5.0)); w /= (w.x + w.y + w.z);
@@ -36,7 +38,7 @@ fn triSoft(p: vec3f, n: vec3f, tex: texture_2d<f32>, s: sampler, scale: f32) -> 
   let q = p / scale;
   return textureSample(tex, s, q.zy) * w.x + textureSample(tex, s, q.xz + 0.37) * w.y + textureSample(tex, s, q.xy + 0.71) * w.z;
 }
-`);
+`));
 
 const look = wgslFn(/* wgsl */`
 fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1: vec4f, s2: vec4f, mossy: f32, broke: f32, tone: vec3f, turf: f32, green: f32) -> vec4f {

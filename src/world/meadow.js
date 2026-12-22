@@ -216,8 +216,8 @@ export class Meadow {
     lot(bladeGeo(5), 3, Math.round(37 * q), 15, 0.0125, 0.62);
     lot(bladeGeo(3), 5, Math.round(30 * q), 44, 0.018, 0.60);
     lot(bladeGeo(2), 12, Math.round(25 * q), 135, 0.045, 0.62);
-    lot(flowerGeo(true), 4, 11, 20, 1.5, 1, true);
-    lot(flowerGeo(false), 10, 13, 110, 2.6, 1, true);
+    lot(flowerGeo(true), 4, amount < 0.6 ? 10 : 11, amount < 0.6 ? 16 : 20, 1.5, 1, true);
+    lot(flowerGeo(false), 10, amount < 0.6 ? 10 : 13, amount < 0.6 ? 80 : 110, amount < 0.6 ? 3.0 : 2.6, 1, true);
     this.box = new THREE.Box3(); this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
   }
   /** Share of the blades that is drawn. The rest grow a little broader, so the field stays closed. */

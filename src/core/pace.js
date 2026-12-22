@@ -14,11 +14,11 @@ export const at = (n) => Object.assign({}, ALL, ...STEPS.slice(0, n + 1));
 
 const SUM = `@group(0) @binding(0) var<storage, read_write> o: array<f32>;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) { var v = vec4f(f32(id.x) * 0.001, 0.3, 0.7, 1.1); for (var i = 0; i < 220; i++) { v = fract(v.yzwx * 1.37 + v * vec4f(0.71, 1.13, 0.37, 0.91) + 0.1) + sqrt(abs(v)) * 0.01; } o[id.x & 1023u] = v.x + v.y; }`;
-/** Milliseconds this card needs for a fixed sum. An RTX 4060 takes about one, a laptop's small chip twenty and more. */
+/** Milliseconds this card needs for a fixed sum. An RTX 4060 takes seven to nine, the small chip inside a Ryzen 7600X ninety-six. */
 export async function strength(device) {
   const buf = device.createBuffer({ size: 4096, usage: 128 }), pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module: device.createShaderModule({ code: SUM }), entryPoint: 'main' } }), bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: buf } }] });
   const go = async (n) => { const e = device.createCommandEncoder(), p = e.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bind); if (n) p.dispatchWorkgroups(n); p.end(); const t = performance.now(); device.queue.submit([e.finish()]); await device.queue.onSubmittedWorkDone(); return performance.now() - t; };
-  let best = 1e9, idle = 1e9; const t0 = performance.now(); for (let i = 0; i < 40 && (i < 4 || performance.now() - t0 < 160); i++) { best = Math.min(best, await go(60000)); if (i < 8) idle = Math.min(idle, await go(0)); }   // a card at rest needs a moment to wake
+  let best = 1e9, idle = 1e9, same = 0; const t0 = performance.now(); for (let i = 0; i < 60 && (i < 4 || (performance.now() - t0 < 700 && same < 12)); i++) { const x = await go(60000); same = x < best * 0.97 ? 0 : same + 1; best = Math.min(best, x); if (i < 8) idle = Math.min(idle, await go(0)); }   // a card at rest needs a moment to wake, and another program may hold it for a while
   buf.destroy(); return Math.max(0.05, best - idle);
 }
 

@@ -33,6 +33,7 @@ export class World {
   async build(say) {
     const { renderer, scene, camera } = this;
     say(0, 'light');
+    if (config.lite) createNoiseTextures.fine = createTrees.fine = 2;   // a small chip pays dearly for looking along the ground
     this.textures = createNoiseTextures();
     this.rock = makeRockTexture(renderer);
     this.sky = new Sky(renderer, scene, await makeCloudNoise(renderer)); say(0.04, 'clouds');
@@ -40,7 +41,7 @@ export class World {
     const raise = this.land.raise();
     await this.sky.bake((f) => say(0.04 + 0.08 * f, 'clouds'));
     this.sky.environment();
-    this.lighting = createLighting({ scene, camera, renderer, mapSize: config.shadow });
+    this.lighting = createLighting({ scene, camera, renderer, mapSize: config.shadow, ...(config.lite ? { splits: [14, 46, 150], plain: true } : {}) });
     this.lighting.apply({ sunColor: ENV.sunCol, sky: [0.42, 0.62, 1.0], ground: [0.30, 0.34, 0.13], fill: 0.55, env: 0.8 });
     say(0.12, 'mountains'); await raise;
     say(0.27, 'ground');

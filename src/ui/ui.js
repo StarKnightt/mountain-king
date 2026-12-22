@@ -58,6 +58,11 @@ export function createUI() {
     move(by) { const all = items(); if (all.length) all[(Math.max(0, all.indexOf(document.activeElement)) + by + all.length) % all.length].focus({ preventScroll: true }); },
     get chosen() { return items().includes(document.activeElement); },
     choose() { const all = items(); (all.includes(document.activeElement) ? document.activeElement : all[0])?.click(); },
+    /** Every screen is shown once behind the loader: the browser builds what it needs to draw it now, and not in the middle of the fight. */
+    async rehearse() {
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms)), over = $('loading'), was = hint.innerHTML; over.style.zIndex = 60; hud.hidden = false; $('king').style.opacity = me.style.opacity = 1; king.set(0.6); life.style.transform = 'scaleX(0.6)'; me.classList.add('low'); hint.innerHTML = '<kbd>F</kbd> jump over the ring'; hint.classList.remove('gone'); $('skip').innerHTML = '<kbd>enter</kbd> skip'; $('skip').classList.remove('gone'); hurt.classList.add('on'); await pause(140);
+      for (const s of SCREENS) { $(s).hidden = false; await pause(70); $(s).hidden = true; } hurt.classList.remove('on'); me.classList.remove('low'); hint.classList.add('gone'); hint.innerHTML = was; $('skip').classList.add('gone'); king.set(1); hp = -1; hud.hidden = true; over.style.zIndex = '';
+    },
     muted(m) { for (const b of mutes) b.textContent = m ? 'sound: off' : 'sound: on'; },
     /** Test builds: G marks a moment, and the marks can be taken home. */
     noted() { let n = $('noted'); if (!n) { n = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'noted', textContent: 'noted' })); n.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;font:600 14px/1 inherit;color:#fff;text-shadow:0 1px 6px #000a;transition:opacity .4s;pointer-events:none'; } n.style.opacity = 1; clearTimeout(this.nt); this.nt = setTimeout(() => { n.style.opacity = 0; }, 900); for (const b of document.querySelectorAll('.save-notes')) b.hidden = false; },

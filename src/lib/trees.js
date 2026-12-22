@@ -62,7 +62,7 @@ export function leafTexture(kind, seed) {
   tex.colorSpace = THREE.NoColorSpace;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.anisotropy = 8;
+  tex.anisotropy = createTrees.fine ?? 8;
   return tex;
 }
 

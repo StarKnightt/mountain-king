@@ -84,7 +84,7 @@ function makeTexture(channels) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 8;
+  tex.anisotropy = createNoiseTextures.fine ?? 8;
   tex.needsUpdate = true;
   return tex;
 }
