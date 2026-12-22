@@ -79,9 +79,11 @@ export class Mesher {
     return h;
   }
 
+  /** Hanging cloth: space itself is pressed into folds, so a thin skirt stays as thick as it was. */
+  warp(x, y, z) { const q = this.style.pleat, g = x < 0 ? -1 : 1, lx = x - g * q.x, lz = z - q.z, r = Math.hypot(lx, lz), an = Math.atan2(lx * g, lz), k = sstep(q.y0, q.y1, y) * sstep(0.080, 0.110, r) * sstep(q.y2, q.y2 + 0.03, y), s = q.a * k * (0.5 - 0.5 * Math.cos(an * q.n + noise3(an * 1.3 + g * 5, y * 3.5, g * 3) * 3.0)) / Math.max(r, 0.02); return [x + lx * s, y, z + lz * s]; }
   /** Full distance at a point. */
   at(x, y, z, n, sn) {
-    const d = dist(this.S, this.list, n, x, y, z), st = this.style;
+    const st = this.style; if (st.pleat && y < st.pleat.y0 && y > st.pleat.y2) { const w = this.warp(x, y, z); x = w[0]; z = w[2]; } const d = dist(this.S, this.list, n, x, y, z);
     if (st.kind === 'rock') { if (d > st.reach || d < -st.reach) return d; const h = this.rock(x, y, z, sn); return Math.max(d - h, this.info.cut + this.info.groove * st.groove) * 0.8; }
     if (st.wrinkle) return d - st.wrinkle * (noise3(x * 9, y * 5, z * 9) + 0.5 * noise3(x * 22, y * 12, z * 22));
     if (st.folds && d < 0.03 && d > -0.03 && last.id >= 0) { const w = st.folds[this.S.mat[last.id]]; if (w) { const q = noise3(x * w[1], y * w[2], z * w[1]) + 0.55 * noise3(x * w[1] * 2.1 + 7, y * w[2] * 1.9, z * w[1] * 2.1); return d - w[0] * (1 - Math.abs(q) * 2.6); } }
@@ -99,8 +101,8 @@ export class Mesher {
   /** One block: origin (corner), cells per side N, cell size v. Returns arrays or null. */
   block(ox, oy, oz, N, v) {
     const S = this.S, st = this.style, half = (N * v) / 2, R = half * 1.7321, cx = ox + half, cy = oy + half, cz = oz + half;
-    const reach = st.kind === 'rock' ? st.reach : 0.02;
-    let n = cull(S, cx, cy, cz, R, reach + (st.inset ?? 0) + v * 2, this.list);
+    const reach = st.kind === 'rock' ? st.reach : 0.035;
+    let n = cull(S, cx, cy, cz, R, reach + (st.inset ?? 0) + v * 2 + (st.kind === 'cloth' ? (this.kmax ??= Math.max(...Array.from({ length: S.n }, (_, i) => S.f[i * 24]))) : 0), this.list); // a solid melts as far as the softest of its neighbours: blocks must agree on that
     if (!n) return null;
     const mid = dist(S, this.list, n, cx, cy, cz);
     if (mid > R * 1.05 + reach + v || mid < -(R * 1.6 + reach + v)) return null;
@@ -191,8 +193,8 @@ export class Mesher {
       A[o * 4 + 2] = own.plate;
       A[o * 4 + 3] = mat;
       if (st.kind === 'cloth') { // which two materials meet here and how far off the border is, so borders are drawn clean between vertices
-        const best = this.best ??= new Float32Array(16); best.fill(9);
-        for (let q = 0; q < n; q++) { const s = this.list[q], dd = dist1(S, s, x, y, z); if (S.carve[s]) { for (let e2 = 0; e2 < 12; e2++) if (best[e2] < -dd) best[e2] = -dd; continue; } if (dd < best[S.mat[s]]) best[S.mat[s]] = dd; }
+        const best = this.best ??= new Float32Array(16); best.fill(9); const wp = st.pleat && y < st.pleat.y0 && y > st.pleat.y2 ? this.warp(x, y, z) : [x, y, z];
+        for (let q = 0; q < n; q++) { const s = this.list[q], dd = dist1(S, s, wp[0], wp[1], wp[2]); if (S.carve[s]) { for (let e2 = 0; e2 < 12; e2++) if (best[e2] < -dd) best[e2] = -dd; continue; } if (dd < best[S.mat[s]]) best[S.mat[s]] = dd; }
         for (let q = 0; q < 12; q++) K[o * 12 + q] = Math.round(Math.min(1, Math.max(0, (best[q] + 0.006) / 0.036)) * 255);
       }
     }

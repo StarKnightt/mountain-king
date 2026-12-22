@@ -82,8 +82,8 @@ export const CLIPS = {
     [0.5, { hy: -1.1, hx: -0.4, hw: -26, sw: -26, sp: 20, azR: 56, elR: -16, rR: 0.82, tip: 0.2, bp: 4, by: -72, er: 70, np: 6, nw: 26 }],
     [1.05, { hy: -1.35, hx: -0.75, hw: -40, sw: -40, sp: 24, sr: 6, azR: 74, elR: -8, rR: 0.86, tip: 0, bp: 10, by: -150, er: 90, nw: 40, azL: 10, elL: -40, luR: 4 }],
     [1.32, { hy: -1.42, hw: -43, sw: -43, azR: 78, rR: 0.87, by: -158, bp: 11 }],
-    [1.58, { hy: -1.6, hx: -0.1, hw: -8, sw: -18, sp: 28, azR: 56, elR: -22, rR: 0.95, by: -92, bp: -14, tip: 0.85, ty: 1.3, nw: 14 }],
-    [1.74, { hw: 14, sw: 14, sp: 32, azR: 24, elR: -30, rR: 0.97, by: -14, hx: 0.5, nw: 0, tip: 1, ty: 1.1 }],
+    [1.58, { hy: -2.1, hx: -0.1, hw: -8, sw: -18, sp: 36, azR: 56, elR: -28, rR: 0.95, by: -92, bp: -14, tip: 0.85, ty: 0.9, nw: 14 }],
+    [1.74, { hw: 14, sw: 14, hy: -2.3, sp: 41, azR: 24, elR: -37, rR: 0.97, by: -14, hx: 0.5, nw: 0, tip: 1, ty: 0.75 }],
     [1.92, { hw: 28, sw: 34, azR: -16, elR: -24, rR: 0.92, by: 62, tip: 0.8, ty: 1.4, bp: -4, hx: 0.85, hy: -1.5, azL: 64, elL: -46 }],
     [2.25, { hw: 36, sw: 42, azR: -30, elR: -14, rR: 0.82, by: 118, tip: 0, bp: 12, sp: 22, sr: -4 }],
     [2.75, { hw: 32, sw: 36, sp: 20, by: 114, bp: 8, er: 90 }],
@@ -116,5 +116,128 @@ export const CLIPS = {
     [3.4, { hy: -1.5, sp: 20, jaw: 0, hz: -0.9 }],
     [4.2, { ...REST, lz: -1.8, lx: 2.9, hz: -0.5 }],
   ], [[0, 'hurt'], [1.15, 'step', { foot: 'L', power: 1.2 }], [1.4, 'groan']]),
+
+  // ------------------------------------------------------------ two steps, two cuts: down from the right, then back flat from the left
+  combo: clip([
+    [0, { ...HOLD }],
+    [0.45, { hy: -0.95, hx: 0.3, hw: -22, sw: -26, sp: 10, azR: 52, elR: 6, rR: 0.78, tip: 0, bp: 62, by: -60, er: 40, np: 6, nw: 18 }],
+    [0.84, { hy: -0.6, hx: 0.6, hz: -0.4, hw: -30, sw: -34, sp: -4, azR: 50, elR: 36, rR: 0.8, bp: 106, by: -62, er: 35, ry: 0.5, rz: -0.6, rp: 14, azL: 50, elL: -40 }],
+    [1.06, { ry: 1.0, rz: 1.5, rp: 0, hz: 0.3 }],
+    [1.20, { hy: -2.1, hx: 0.1, hz: 1.2, hw: 2, sw: 4, sp: 38, azR: 18, elR: -26, rR: 0.96, bp: -4, by: -14, er: 55, ry: 0, rz: 2.9, tip: 0.9, ty: 0.8, nw: 0 }],
+    [1.34, { hy: -2.2, hz: 1.5, hw: 20, sw: 26, sp: 39, azR: -18, elR: -34, rR: 0.9, bp: -8, by: 58, er: 70, tip: 1, ty: 0.8 }],
+    [1.62, { hx: -0.4, hz: 1.8, hw: 30, sw: 38, azR: -30, elR: -16, rR: 0.8, by: 112, er: 80, tip: 0.4, ty: 1.8, bp: 8, sp: 22, ly: 0, lz: 0.9, lp: 14 }],
+    [1.90, { hx: -0.5, hz: 2.2, hw: 34, sw: 42, by: 124, er: 84, ly: 1.0, lz: 2.6, lp: 0, hy: -1.2 }],
+    [2.08, { ly: 0, lz: 4.9, hx: 0, hz: 3.3, hw: 8, sw: 12, azR: 4, elR: -33, rR: 0.95, by: 36, tip: 1, ty: 0.8, hy: -2.2, sp: 39 }],
+    [2.26, { hw: -18, sw: -22, azR: 44, elR: -18, rR: 0.95, by: -50, tip: 0.8, ty: 1.4 }],
+    [2.56, { hw: -28, sw: -32, azR: 62, by: -104, tip: 0, bp: 8, hy: -1.4, sp: 22 }],
+    [3.1, { hw: -24, sw: -27, by: -96, hy: -1.3 }],
+    [4.0, { ...REST, lz: 4.9, rz: 2.9, hz: 3.7 }],
+  ], [[0.1, 'heave', 0.6], [0.98, 'swing'], [1.20, 'step', { foot: 'R', power: 1.0 }], [1.94, 'swing'], [2.08, 'step', { foot: 'L', power: 1.0 }]], { active: [1.04, 2.40], hits: [[1.04, 1.38], [1.94, 2.40]] }),
+
+  // ------------------------------------------------------------ the foot comes up, waits, and the ground rings
+  stomp: clip([
+    [0, { ...HOLD }],
+    [0.5, { hx: 0.7, hy: -0.6, hr: 4, sr: -6, ry: 0.6, rz: -0.6, rp: 16, azL: 60, elL: -30, tip: 1 }],
+    [1.02, { hx: 1.05, hy: -0.15, hz: -0.35, hp: -6, sp: -8, sr: -9, ry: 3.3, rz: 1.5, rx: -2.1, rp: -10, np: 24, azL: 76, elL: -8, rL: 0.95, fL: 0.1, azR: 48, elR: -44 }],
+    [1.30, { ry: 3.7, hy: -0.08, hz: -0.4 }],
+    [1.46, { ry: 0, rz: 1.9, rp: 0, hy: -1.8, hz: 0.55, hx: -0.15, sp: 28, hp: 15, hr: -3, sr: 4, np: 4, azL: 54, elL: -36 }],
+    [1.72, { hy: -2.15, sp: 33 }],
+    [2.3, { hy: -1.6, sp: 26 }],
+    [3.1, { ...REST, rz: 1.9, hz: 0.6 }],
+  ], [[0.1, 'heave', 0.5], [1.32, 'swing'], [1.46, 'stomp', { foot: 'R', power: 1.7 }]], { active: [1.40, 1.50], hits: [] }),
+
+  // ------------------------------------------------------------ an open hand, low over the grass
+  grab: clip([
+    [0, { ...HOLD }],
+    [0.5, { hy: -1.0, hz: -0.3, hw: 14, sw: 18, sp: 8, azL: 70, elL: -6, rL: 0.9, fL: 0, np: 10, wcL: -20 }],
+    [0.95, { hy: -0.9, hz: -0.65, hw: 20, sw: 27, sp: 0, azL: 80, elL: 14, rL: 0.96 }],
+    [1.18, { hy: -0.95, hw: 21, sw: 28 }],
+    [1.44, { hy: -2.6, hz: 1.0, hp: 26, hw: -10, sw: -16, sp: 44, gL: 1, gxL: 0.6, gyL: 1.5, gzL: 7.2, fL: 0.05, wcL: -30, np: -22 }],
+    [1.62, { fL: 0.85, hy: -2.7 }],
+    [2.0, { hy: -2.5, fL: 1 }],
+    [2.6, { gL: 0, azL: 40, elL: -40, rL: 0.86, hy: -1.3, sp: 22, hp: 10, hw: 0, sw: 0, fL: 0.6, wcL: 0, np: 4 }],
+    [3.3, { ...REST }],
+  ], [[0.1, 'heave', 0.5], [1.24, 'swing']], { active: [1.30, 1.66], hits: [], aims: 1.16 }),
+  // caught: up to his eyes, a long look, and away with you
+  squeeze: clip([
+    [0, { hy: -2.6, hz: 1.0, hp: 26, hw: -10, sw: -16, sp: 44, gL: 1, gxL: 0.6, gyL: 1.5, gzL: 7.2, fL: 0.85, np: -22 }],
+    [0.7, { gL: 0, azL: 6, elL: 2, rL: 0.80, hy: -1.0, hz: 0, hp: 6, sp: 12, hw: 4, sw: 4, fL: 1, np: 8 }],
+    [1.5, { azL: 4, elL: 4, rL: 0.76, sp: 10, np: 12 }],
+    [1.95, { hw: 22, sw: 28, azL: 66, elL: 18, rL: 0.9, sp: 2, hz: -0.5 }],
+    [2.20, { hw: -10, sw: -16, azL: 4, elL: 0, rL: 1, fL: 0.1, sp: 26, hz: 0.6 }],
+    [2.5, { sw: -26, azL: -14, elL: -34, sp: 30 }],
+    [3.4, { ...REST }],
+  ], [[1.0, 'crush'], [2.12, 'fling']], { hits: [] }),
+
+  // ------------------------------------------------------------ a rock out of the meadow
+  throw: clip([
+    [0, { ...HOLD }],
+    [0.62, { hy: -2.7, hz: 0.5, hp: 26, sp: 46, hw: 10, sw: 6, gL: 1, gxL: 3.7, gyL: 1.2, gzL: 4.0, fL: 0.1, np: -10 }],
+    [0.92, { fL: 0.75, hy: -2.75 }],
+    [1.5, { gL: 0, hy: -0.7, hz: -0.5, hp: 0, sp: -4, hw: 26, sw: 30, azL: 66, elL: 40, rL: 0.62, np: 16, nw: -20 }],
+    [1.88, { hw: 30, sw: 35, hz: -0.85, elL: 50, sp: -8, ry: 0, rz: -0.9 }],
+    [2.02, { ry: 0.8, rz: 0.6, sw: 12, hw: 8 }],
+    [2.12, { ry: 0, rz: 1.8, hw: -8, sw: -14, sp: 26, hp: 10, hz: 0.95, hy: -1.3, azL: 8, elL: 24, rL: 1, fL: 0.05, nw: 0 }],
+    [2.36, { sw: -26, elL: -34, azL: -12, sp: 34, hy: -1.6 }],
+    [3.2, { ...REST, rz: 1.8, hz: 0.6 }],
+  ], [[0.1, 'heave', 0.4], [0.80, 'lift'], [2.05, 'throw'], [2.12, 'step', { foot: 'R', power: 0.8 }]], { active: [2.0, 2.1], hits: [] }),
+
+  // ------------------------------------------------------------ the mountain leaves the ground
+  leap: clip([
+    [0, { ...HOLD }],
+    [0.55, { hy: -2.6, hz: -0.3, hp: 18, sp: 36, np: 8, azL: 60, elL: -64, azR: 56, elR: -50, tip: 0, bp: 14, by: -56 }],
+    [0.90, { hy: -3.0, sp: 40, np: 4 }],
+    [1.10, { hy: 0.5, hz: 0.5, sp: 6, hp: 8, lp: 34, rp: 34, ly: 0.4, ry: 0.4, azL: 40, elL: 10, elR: 30, azR: 12, bp: 84, by: -10, np: 6 }],
+    [1.48, { hy: 4.6, hz: 0, ly: 4.1, ry: 4.5, lz: 1.6, rz: -1.8, lp: 22, rp: 26, sp: -10, hp: -4, azL: 6, elL: 40, two: 1, azR: 0, elR: 62, rR: 0.74, bp: 140, by: 0, np: 20 }],
+    [1.80, { hy: 2.9, ly: 3.0, ry: 2.9, sp: -14, elR: 68, bp: 146 }],
+    [2.00, { hy: -1.2, ly: 0, ry: 0, lz: 1.8, rz: -0.6, lp: 0, rp: 0, sp: 24, hp: 14, elR: 14, rR: 0.93, bp: 64, lx: 2.7, rx: -2.7 }],
+    [2.13, { hy: -2.7, hz: 0.7, sp: 46, hp: 24, elR: -22, bp: -18, tip: 1, ty: -0.2, np: -12 }],
+    [2.35, { hy: -2.95, sp: 50, ty: -0.5 }],
+    [3.0, { hy: -2.6, sp: 46, two: 1 }],
+    [3.45, { hy: -1.6, two: 0.8, sp: 34, ty: -0.1 }],
+    [3.9, { hy: -0.9, sp: 20, hp: 10, np: 0, two: 0, azR: 28, elR: -46, rR: 0.82, ty: 1.4, by: -14 }],
+    [4.6, { ...REST, lz: 1.8, rz: -0.6, hz: 0.5 }],
+  ], [[0.1, 'heave', 1], [1.04, 'jump'], [1.95, 'swing'], [2.00, 'land', { power: 2 }], [2.13, 'slam', {}], [3.45, 'pull']], { active: [1.94, 2.17], hits: [[1.98, 2.17]], fly: [1.04, 2.00] }),
+
+  // ------------------------------------------------------------ half of him is gone: the armour bursts and what was inside comes out
+  burst: clip([
+    [0, { ...HOLD }],
+    [0.35, { hy: -1.9, hz: -0.4, sp: 40, np: 20, azL: 12, elL: -36, rL: 0.66, hw: 8, hr: 4, sr: -6, fL: 0.6 }],
+    [1.1, { hy: -2.5, sp: 52, np: 26, azL: 2, elL: -44, rL: 0.56, hr: 0, sr: 0 }],
+    [2.1, { hy: -2.6, sp: 54, np: 28 }],
+    [2.50, { hy: 0.05, hz: -0.6, hp: -8, sp: -20, np: -18, jaw: 28, azL: 82, elL: 14, rL: 1, fL: 0.05, azR: 80, elR: 10, rR: 0.92, bp: 34, by: -92, tip: 0, luL: 12, luR: 12 }],
+    [3.6, { jaw: 24, np: -14, sp: -17 }],
+    [4.6, { ...REST }],
+  ], [[0, 'hurt'], [1.1, 'rumble2'], [2.46, 'burst'], [2.6, 'roar']], { hits: [] }),
+
+  // ------------------------------------------------------------ the last one: a knee, a fist, the long stone laid on the grass before you
+  kneel: clip([
+    [0, { ...HOLD }],
+    [0.4, { hy: -1.4, hz: -0.4, hr: 5, sr: -8, sp: 24, np: 16, azL: 66, elL: -30, jaw: 10 }],
+    [0.75, { ry: 0.8, rz: -2.4, hy: -1.9 }],
+    [1.05, { ry: 0, rz: -3.3, rp: 50, hy: -3.0, hz: 0.1, hp: 24, hr: 0, sr: 0, sp: 40, np: 8, lz: 1.9, lx: 2.4 }],
+    [1.5, { gR: 1, gxR: -2.0, gyR: 1.75, gzR: 6.0, bp: -4, by: 8, er: 90, tip: 1, ty: 0.32, gL: 1, gxL: 4.1, gyL: 0.95, gzL: 3.6, fL: 0.9, hy: -3.15, sp: 46, rR: 1 }],
+    [2.4, { hy: -3.05, sp: 45, np: 4, jaw: 6 }],
+    [4.4, { hy: -3.15, sp: 47 }],
+    [6.4, { hy: -3.05, sp: 45 }],
+    [8.4, { hy: -3.15, sp: 47 }],
+    [9.6, { hy: -3.0, sp: 44, gR: 1, gL: 1 }],
+    [10.6, { hy: -1.6, sp: 22, gR: 0, gL: 0, ty: 0.8, rz: -3.3 }],
+    [11.6, { ...REST, rz: -2.2, lz: 1.9 }],
+  ], [[0, 'hurt'], [1.05, 'step', { foot: 'R', power: 1.6 }], [1.5, 'groan'], [10.0, 'heave', 1]], { hits: [], until: 9.6 }),
+
+  // ------------------------------------------------------------ the light goes out of the crown. He puts the sword down, lies down, and is a hill
+  rest: clip([
+    [0, { hy: -3.1, hz: 0.1, hp: 24, sp: 46, np: 4, gR: 1, gxR: -2.0, gyR: 1.75, gzR: 6.0, bp: -4, by: 8, er: 90, tip: 1, ty: 0.32, gL: 1, gxL: 4.1, gyL: 0.95, gzL: 3.6, fL: 0.9, ry: 0, rz: -3.3, rp: 50, lz: 1.9, lx: 2.4, fR: 1 }],
+    [0.35, { np: -24, sp: 38, jaw: 16, hy: -2.95 }],
+    [1.9, { np: 6, sp: 46, jaw: 0, hy: -3.1 }],
+    [3.2, { fR: 0.05, np: 14 }],
+    [4.6, { gxR: -3.4, gzR: 5.2, gyR: 0.8, hy: -3.4, sp: 50 }],
+    [5.6, { ly: 0.3, lz: -1.0, lp: 40, hy: -3.7, hz: 0.6 }],
+    [6.8, { ly: 0, lz: -3.2, lp: 58, hy: -4.5, hz: 0.6, hp: 46, sp: 56, np: 18, gyL: 0.7, gzL: 5.4, gxL: 3.2, fL: 0.3, gzR: 5.6, gxR: -3.2, gyR: 0.6 }],
+    [8.6, { hy: -5.15, hp: 56, sp: 60, np: 26, nw: 14, hr: 3 }],
+    [11, { hy: -5.2 }],
+  ], [[0, 'wound'], [3.1, 'laydown'], [6.8, 'step', { foot: 'L', power: 1.2 }], [8.2, 'settle']], { hits: [], stay: true }),
 };
+CLIPS.smash.side = 1.7; /* the slab comes down over his right shoulder, not over his nose */ CLIPS.smash.hits = [[1.66, 1.92]]; CLIPS.sweep.hits = [[1.5, 1.98]];
 for (const [n, c] of Object.entries(CLIPS)) c.name = n;

@@ -29,7 +29,7 @@ export class King {
   }
   spot(x, z, out = new THREE.Vector3()) { this.pose.toWorld(x, 0, z, out); out.y = this.heightAt(out.x, out.z); return out; }
   play(name, { cut = false, aim = null, rate = 1 } = {}) {
-    const C = CLIPS[name]; Object.assign(this.from, this.ch); this.mix = cut ? 1 : 0; this.blendTime = name === 'reel' || name === 'stagger' ? 0.12 : 0.4;
+    const C = CLIPS[name]; Object.assign(this.from, this.ch); this.mix = cut ? 1 : 0; this.blendTime = name === 'reel' || name === 'stagger' || name === 'squeeze' ? 0.12 : name === 'rest' ? 0.3 : 0.4;
     this.act = { c: C, name, t: 0, rate, first: C.sample(0, {}), aim, plant: { L: { p: this.feet.L.p.clone(), yaw: this.feet.L.yaw }, R: { p: this.feet.R.p.clone(), yaw: this.feet.R.yaw } } };
     // where the key poses expect the feet against where they are: his hips stay over his real feet
     this.gait = 0; this.speed = 0; for (const f of Object.values(this.feet)) f.on = true;
@@ -40,7 +40,7 @@ export class King {
     for (const k in this.jolt) { this.joltV[k] += (-this.jolt[k] * 95 - this.joltV[k] * 9) * dt; this.jolt[k] += this.joltV[k] * dt; }
     if (this.act) this.acting(dt, target, events); else this.standing(dt, target, walk, events);
     if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / this.blendTime); const k = this.mix * this.mix * (3 - 2 * this.mix); for (const n of KEYS) { let f = this.from[n]; if (n === 'by') { while (f - ch[n] > 180) f -= 360; while (f - ch[n] < -180) f += 360; } this.ch[n] = lerp(f, ch[n], k); } } else Object.assign(this.ch, ch);
-    P.look = look; const want = look ? (this.act ? (this.act.name === 'wake' ? ss(11, 12.2, this.act.t) : this.act.name === 'reel' || this.act.name === 'stagger' ? 0.15 : 0.55) : 1) : 0; P.lookShare = this.lookShare = lerp(this.lookShare, want, 1 - Math.exp(-dt * 2.5));
+    P.look = look; const want = look ? (this.act ? (this.act.name === 'wake' ? ss(11, 12.2, this.act.t) : /reel|stagger|burst|kneel/.test(this.act.name) ? 0.15 : this.act.name === 'rest' ? 0 : 0.55) : 1) : 0; P.lookShare = this.lookShare = lerp(this.lookShare, want, 1 - Math.exp(-dt * 2.5));
     this.solve(dt);
   }
   solve() {
@@ -51,10 +51,12 @@ export class King {
   acting(dt, target, events) {
     const A = this.act, P = this.pose, t0 = A.t; A.t += dt * A.rate; const ch = A.c.sample(Math.min(A.t, A.c.length), this.out);
     // he follows you while he raises it, then he is committed
-    if (target && A.c.active && A.t < A.c.active[0] - 0.18) { const d = angle(Math.atan2(target.x - P.x, target.z - P.z) - P.yaw), rate = 0.9 * ss(0, 0.4, A.t); P.yaw += clamp(d, -rate * dt, rate * dt); }
+    if (target && A.c.active && A.t < A.c.active[0] - 0.18) { const D0 = Math.hypot(target.x - P.x, target.z - P.z), d = angle(Math.atan2(target.x - P.x, target.z - P.z) + Math.asin(clamp((A.c.side ?? 0) / Math.max(D0, 4), -0.5, 0.5)) - P.yaw), rate = 0.9 * ss(0, 0.4, A.t); P.yaw += clamp(d, -rate * dt, rate * dt); }
+    if (A.c.aims && target) { const dx = target.x - P.x, dz = target.z - P.z, s0 = Math.sin(P.yaw), k0 = Math.cos(P.yaw), lx = dx * k0 - dz * s0, lz = dx * s0 + dz * k0, l = Math.hypot(lx, lz) || 1, r = clamp(l, 4.6, 8.6); if (A.t < A.c.aims || !A.hand) A.hand = [clamp((lx / l) * r, -3.4, 4.6), Math.max(3.2, (lz / l) * r)]; ch.gxL = A.hand[0]; ch.gzL = A.hand[1]; }
+    if (A.c.fly && A.goal) { const [f1, f2] = A.c.fly, u = clamp((A.t - f1) / (f2 - f1), 0, 1), w = clamp((t0 - f1) / (f2 - f1), 0, 1), e = u - w, dx = (A.goal.x) * e, dz = (A.goal.z) * e; P.x += dx; P.z += dz; for (const f of ['L', 'R']) { A.plant[f].p.x += dx; A.plant[f].p.z += dz; } }
     const s = Math.sin(P.yaw), k = Math.cos(P.yaw);
     for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y']; f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = ch[g + 'p'] * D; }
-    A.c.between(t0, A.t, (n, v) => events(n, v, this)); if (A.t >= A.c.length) this.finish(events);
+    A.c.between(t0, A.t, (n, v) => events(n, v, this)); if (A.t >= A.c.length && !A.c.stay) this.finish(events);
   }
   finish(events) {
     // his place is now over his feet. what the hips were told is carried over and let go slowly

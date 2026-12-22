@@ -28,7 +28,7 @@ import { Fight } from './fight/fight.js';
 const ONE = new THREE.Vector3(1, 1, 1), V0 = new THREE.Vector3();
 
 export class World {
-  constructor(renderer, camera) { this.renderer = renderer; this.camera = camera; this.scene = new THREE.Scene(); this.time = uniform(0); this.life = uniform(0); }
+  constructor(renderer, camera) { this.renderer = renderer; this.camera = camera; this.scene = new THREE.Scene(); this.time = uniform(0); this.life = uniform(0); this.green = uniform(0); }
 
   async build(say) {
     const { renderer, scene, camera } = this;
@@ -67,7 +67,7 @@ export class World {
     say(0.6, 'river');
     const king = await sculpt({ name: 'king', solids: SOLIDS, bones: BONES, style: STYLE, box: BOX, voxel: config.voxel });
     this.skin = new Skin(BONES.length, king.seeds.length / 4);
-    const mat = stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time });
+    const mat = stoneMaterial({ green: this.green, skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time });
     this.king = new THREE.Mesh(king.geometry, mat);
     this.kingSeeds = king.seeds; this.kingPlateW = king.plateW; this.king.castShadow = this.king.receiveShadow = true; this.king.frustumCulled = false;
     this.pose = new KingPose(this.land.heightAt);
@@ -76,7 +76,7 @@ export class World {
     this.core.frustumCulled = false; this.core.receiveShadow = true; scene.add(this.core);
     scene.add(this.king);
     const joint = await sculpt({ name: 'sockets', solids: SOCKETS, bones: BONES, style: { ...STYLE, spacing: 1.0, soft: 0.02, stiff: 1, plate: 0.45, groove: 0.10, chisel: 0.12, joints: [], fine: [], keep: undefined }, box: BOX, voxel: Math.max(0.085, config.voxel * 1.5) });
-    const whole = new Skin(1, joint.seeds.length / 4); this.sockets = new THREE.Mesh(joint.geometry, stoneMaterial({ skin: { matrix: (b, w) => this.skin.matrix(b, w), plateState: whole.plateState }, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time, tone: [0.80, 0.78, 0.76], turf: false }));
+    const whole = new Skin(1, joint.seeds.length / 4); this.sockets = new THREE.Mesh(joint.geometry, stoneMaterial({ skin: { matrix: (b, w) => this.skin.matrix(b, w), plateState: whole.plateState }, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time, green: this.green, tone: [0.80, 0.78, 0.76], turf: false }));
     this.sockets.frustumCulled = false; this.sockets.castShadow = this.sockets.receiveShadow = true; scene.add(this.sockets);
     this.growth = new Growth({ geometry: king.geometry, skin: this.skin, time: this.time, wind: this.wind, amount: config.grass });
     this.growth.paintFall(this.textures.noise); scene.add(this.growth.group);

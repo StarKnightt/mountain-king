@@ -40,7 +40,7 @@ export const CLIPS = {
     [0.07, { hy: -0.17, hw: 4, sw: 4, hz: 0.02, sp: 6, azR: 34, elR: 10, rR: 0.62, bp: 14, by: 82, er: 0, brace: 1, azL: 24, elL: 14, rL: 0.7, nw: 0, np: -10 }],
     [0.32, { hy: -0.19, brace: 1, elR: 12, bp: 15 }],
     [0.62, { ...REST }],
-  ], [], { window: [0.0, 0.25] }),
+  ], [], { window: [0.0, 0.25], next: 0.30 }),
   // it worked: the weight goes through him into the ground and back out along the blade
   turned: clip([
     [0, { hy: -0.20, hw: 4, sw: 4, sp: 8, azR: 34, elR: 12, rR: 0.60, bp: 14, by: 82, er: 0, brace: 1, azL: 24, elL: 14, rL: 0.7, nw: 0, np: -10 }],
@@ -57,6 +57,93 @@ export const CLIPS = {
     [0.43, { hy: -0.44, hp: 345, sp: 40, np: 0, tuck: 0.6, mz: 3.45, hz: 0 }],
     [0.52, { hy: -0.26, hp: 372, sp: 22, np: -6, tuck: 0, mz: 3.85, sl: 0.2, by: 30, bp: 10, azR: 20, elR: -46, rR: 0.74 }],
     [0.68, { ...REST, hp: 365, mz: 4.05 }],
-  ], [[0.12, 'roll'], [0.46, 'step']], { safe: [0.02, 0.40], next: 0.50 }),
+  ], [[0.12, 'roll'], [0.46, 'step']], { local: true, safe: [0.02, 0.42], next: 0.50 }),
+
+  // everything from the ground up: a long wind, both hands, half a turn of the hips
+  heavy: clip([
+    [0, {}],
+    [0.20, { hw: -44, sw: -38, hz: -0.16, hx: -0.05, hy: -0.18, sp: 8, azR: 64, elR: -4, rR: 0.70, bp: 152, by: -52, er: 58, azL: 20, elL: -30, nw: 54, lz: 0.30 }],
+    [0.36, { hw: -46, sw: -30, hz: -0.14, hy: -0.27, sp: -10, sr: -6, azR: 12, elR: 64, rR: 0.72, two: 1, bp: 158, by: -40, er: 20, np: 6, nw: 44, lx: 0.24, lz: 0.42, lw: 10, rx: -0.26, rz: -0.36, rw: -58, mz: 0.06 }],
+    [0.43, { sp: -13, elR: 68, bp: 164 }],
+    [0.545, { two: 0.9, sr: 0, lx: 0.16, rx: -0.18, hw: 10, sw: 14, hz: 0.18, hy: -0.22, sp: 24, azR: 10, elR: -10, rR: 0.98, bp: 2, by: 2, er: 62, lz: 0.92, ly: 0, rp: 28, nw: 0, mz: 0.72 }],
+    [0.65, { two: 0, hw: 36, sw: 44, hz: 0.22, hy: -0.25, sp: 26, azR: -38, elR: -30, rR: 0.86, bp: -16, by: 92, er: 66, azL: 66, elL: -46, rL: 0.8, rp: 38, nw: -40, mz: 0.92 }],
+    [0.90, { hw: 40, sw: 48, by: 108, hy: -0.24, mz: 0.98 }],
+    [1.30, { ...REST, mz: 1.0, lz: 1.22, rz: 0.76 }],
+  ], [[0.43, 'whoosh', 1.7], [0.53, 'step', 1]], { active: [0.45, 0.65], next: 0.92, power: 2.3 }),
+  // a blow taken on the steel
+  guarded: clip([
+    [0, { hy: -0.18, sp: 7, azR: 34, elR: 10, rR: 0.62, bp: 14, by: 82, er: 0, brace: 1, azL: 24, elL: 14, rL: 0.7, nw: 0, np: -8, hw: 4, sw: 4 }],
+    [0.07, { hy: -0.38, hz: -0.08, sp: 24, elR: -14, azR: 16, rR: 0.56, bp: 4, by: 86, brace: 0, two: 1, mz: -0.45, np: -8, rx: -0.15, rz: 0.24, rw: -8, lx: 0.14, lz: -0.40, lw: 14, lp: 48 }],
+    [0.34, { hy: -0.50, hz: -0.02, sp: 26, elR: -18, bp: 5, np: -14, lp: 58, mz: -1.0 }],
+    [0.66, { hy: -0.18, sp: 7, azR: 34, elR: 10, rR: 0.62, bp: 14, two: 0, brace: 1, mz: -1.08, rz: -0.24, lz: 0.24, lp: 0 }],
+  ], [[0.05, 'step']], { local: true, next: 0.34 }),
+  // the left hand goes to the clasp at his throat; one long breath, and he stands up straight again
+  heal: clip([
+    [0, {}],
+    [0.26, { azL: -14, elL: -12, rL: 0.50, ebL: 10, fL: 0.7, np: 14, sp: 12, hy: -0.10, bp: -34, by: -6, azR: 22, elR: -66, rR: 0.9, hw: -4, sw: -4 }],
+    [0.62, { azL: -14, elL: -10, rL: 0.49, np: -16, sp: -6, hy: -0.02 }],
+    [0.92, { np: -10, sp: -6, elL: -12 }],
+    [1.15, { ...REST }],
+  ], [[0.24, 'breathe'], [0.66, 'heal']], { next: 1.0 }),
+  jump: clip([
+    [0, { hy: -0.16, sp: 12 }],
+    [0.09, { hy: -0.30, sp: 22, azL: 40, elL: -60, azR: 40, elR: -60, bp: -20, by: -40 }],
+    [0.20, { hy: 0, lift: 0.42, sp: 8, tuck: 0.35, azL: 58, elL: -14, elR: -20, mz: 0.45 }],
+    [0.42, { lift: 1.22, tuck: 0.72, sp: 18, elL: 4, rL: 0.9, bp: -6, by: -70, mz: 1.45 }],
+    [0.62, { lift: 0.48, tuck: 0.35, sp: 12, mz: 2.25 }],
+    [0.72, { lift: 0, tuck: 0, hy: -0.30, sp: 26, mz: 2.6 }],
+    [0.96, { ...REST, mz: 2.75 }],
+  ], [[0.1, 'jump'], [0.72, 'land']], { local: true, next: 0.80 }),
+  hit: clip([
+    [0, {}],
+    [0.07, { hy: -0.20, hz: -0.14, hw: 26, sw: 24, sp: -14, np: 18, nw: 10, azR: 50, elR: -20, azL: 60, elL: -20, bp: 10, by: -40, mz: -0.3 }],
+    [0.22, { hy: -0.26, sp: 16, np: 6, mz: -0.85 }],
+    [0.55, { ...REST, mz: -1.05 }],
+  ], [[0.2, 'step']], { local: true, next: 0.42, safe: [0, 0.55] }),
+  // off his feet, onto his back, and up again
+  knock: clip([
+    [0, { hy: -0.1, sp: 10 }],
+    [0.12, { lift: 0.55, hp: -34, sp: 14, tuck: 0.4, azL: 74, elL: 10, azR: 70, elR: 6, bp: 10, by: -60, sl: 1, np: 20, mz: -1.3 }],
+    [0.34, { lift: 0.75, hp: -74, sp: 20, mz: -3.4 }],
+    [0.54, { lift: 0, hy: -0.80, hp: -88, sp: 10, tuck: 0.35, np: 24, mz: -4.7 }],
+    [0.72, { hy: -0.83, hp: -90, sp: 6, elL: -10, elR: -14, mz: -5.3 }],
+    [1.12, { hy: -0.82, hp: -84, sp: 14, tuck: 0.5, mz: -5.4 }],
+    [1.45, { hy: -0.58, hp: -14, sp: 44, tuck: 0.55, np: 0, azL: 26, elL: -70, azR: 30, elR: -60, sl: 0.3 }],
+    [1.70, { hy: -0.36, hp: 14, sp: 30, tuck: 0 }],
+    [2.0, { ...REST, mz: -5.4 }],
+  ], [[0.52, 'fall'], [1.66, 'step']], { local: true, next: 1.78, safe: [0, 2.0] }),
+  held: clip([
+    [0, { tuck: 0.45, hy: 0, sp: 6, azL: 66, elL: -6, azR: 70, elR: -10, bp: -40, by: -50, sl: 1, np: -12, hp: -8 }],
+    [0.35, { sp: 16, sw: 14, elL: -30, elR: 8, np: 10, hp: 4 }], [0.7, { sp: 2, sw: -14, elL: 6, elR: -28, np: -8, hp: -10 }],
+    [1.05, { sp: 18, sw: 10, elL: -26, elR: 6, np: 12, hp: 4 }], [1.4, { sp: -4, sw: -10, np: -16, hp: -12 }], [3, { sp: 0 }],
+  ], [], { local: true, stay: true, safe: [0, 9] }),
+  flung: clip([
+    [0, { tuck: 0.5, hp: -10, sp: 20, azL: 70, elL: 0, azR: 70, elR: 0, bp: 0, by: -60, sl: 1 }],
+    [0.40, { hp: 160, sp: 40, tuck: 0.8 }],
+    [0.78, { hp: 268, hy: -0.80, sp: 10, tuck: 0.35, np: 20 }],
+    [1.3, { hp: 276, hy: -0.82, sp: 14, tuck: 0.5 }],
+    [1.62, { hy: -0.58, hp: 346, sp: 44, tuck: 0.55, np: 0, azL: 26, elL: -70, azR: 30, elR: -60, sl: 0.3 }],
+    [1.86, { hy: -0.36, hp: 374, sp: 30, tuck: 0 }],
+    [2.15, { ...REST, hp: 363 }],
+  ], [[0.76, 'fall'], [1.8, 'step']], { local: true, next: 1.95, safe: [0, 2.2] }),
+  // the knees first, then the hand on the sword, then the grass
+  fall: clip([
+    [0, {}],
+    [0.18, { hy: -0.24, sp: -8, np: 16, azR: 46, elR: -40, azL: 50, elL: -40, bp: -20 }],
+    [0.62, { hy: -0.50, hz: -0.02, sp: 16, hp: 6, np: 10, rp: 56, rz: -0.42, lz: 0.22, bp: -62, by: 6, azR: 10, elR: -34, rR: 0.72, azL: 12, elL: -50, rL: 0.8 }],
+    [1.35, { hy: -0.52, sp: 22, np: 22, elR: -36 }],
+    [1.75, { hy: -0.56, sp: 30, hw: 14, hr: 12, bp: -30, by: 40, azR: 50, elR: -50, rR: 0.9 }],
+    [2.15, { hy: -0.80, hp: 72, sp: 12, np: -6, hr: 6, hz: 0.34, azR: 70, elR: -4, rR: 0.95, bp: -4, by: 40, azL: 60, elL: 10, sl: 0, fR: 0.4, fL: 0.2, lz: -0.30, lp: 60, rp: 62, rz: -0.55 }],
+    [2.45, { hy: -0.84, hp: 80, sp: 8 }],
+  ], [[0.55, 'knee'], [2.12, 'fall']], { stay: true, safe: [0, 99] }),
+  // off the shoulder, over the peaks of the crown, and down with both hands
+  finish: clip([
+    [0, { hy: -0.26, sp: 22, two: 1, azR: 10, elR: 10, rR: 0.7, bp: 90, by: 0 }],
+    [0.30, { hy: -0.05, tuck: 0.6, sp: -10, elR: 58, rR: 0.72, bp: 128, two: 1, np: -20 }],
+    [0.62, { tuck: 0.75, sp: -18, elR: 70, rR: 0.76, bp: 142, np: -26 }],
+    [0.86, { tuck: 0.1, hy: -0.42, sp: 40, hp: 14, elR: -26, rR: 0.72, bp: -86, by: 0, np: -10 }],
+    [1.02, { tuck: 0, hy: -0.52, sp: 46, elR: -34, rR: 0.68 }],
+    [2.6, { hy: -0.50, sp: 42 }],
+  ], [[0.05, 'jump'], [0.56, 'whoosh', 1.6], [0.88, 'plunge']], { local: true, stay: true, safe: [0, 99], arc: 0.88 }),
 };
 for (const [n, c] of Object.entries(CLIPS)) c.name = n;

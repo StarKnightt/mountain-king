@@ -6,8 +6,8 @@ import { ThinMaterial } from '../lib/shading.js';
 const a = new THREE.Vector3(), b = new THREE.Vector3();
 export class Cloth {
   /** cols x rows points; pin(i, u) gives the resting place of the top row, bone it hangs on; size: width top, width bottom, length */
-  constructor({ cols, rows, pins, bone, width, length, drag = 1.1, heavy = 1, tail = false }) {
-    Object.assign(this, { cols, rows, pins, bone, drag, heavy, tail, long: length }); const n = this.n = cols * rows;
+  constructor({ cols, rows, pins, bone, width, length, drag = 1.1, heavy = 1, tail = false, holds = [], lay = null }) {
+    Object.assign(this, { cols, rows, pins, bone, drag, heavy, tail, holds, lay, long: length }); const n = this.n = cols * rows;
     this.p = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.c = [];
     const w = (r) => width[0] + (width[1] - width[0]) * (r / (rows - 1)) ** 0.8, id = (i, r) => r * cols + i, L = length / (rows - 1);
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
@@ -16,17 +16,20 @@ export class Cloth {
       if (r < rows - 2) this.c.push(id(i, r), id(i, r + 2), L * 2, 0.10); if (i < cols - 2) this.c.push(id(i, r), id(i + 2, r), (w(r) / (cols - 1)) * 2, 0.05);
     }
     // drawn finer than it is reckoned
-    const S = this.fine = 2, C = this.fc = (cols - 1) * S + 1, R = this.fr = (rows - 1) * S + 1, uv = [], idx = [];
+    const S = this.fine = 3, C = this.fc = (cols - 1) * S + 1, R = this.fr = (rows - 1) * S + 1, uv = [], idx = [];
     for (let r = 0; r < R; r++) for (let i = 0; i < C; i++) uv.push(i / (C - 1), r / (R - 1));
     for (let r = 0; r < R - 1; r++) for (let i = 0; i < C - 1; i++) { const q = r * C + i; idx.push(q, q + C, q + 1, q + 1, q + C, q + C + 1); }
+    // folds pressed into the wool where it is gathered; they run down it and lose themselves
+    this.fold = new Float32Array(C * R); for (let r = 0; r < R; r++) for (let i = 0; i < C; i++) { const u = i / (C - 1), v = r / (R - 1), k = Math.min(1, Math.min(u, 1 - u) * 14); this.fold[r * C + i] = tail ? 0 : k * (Math.sin(u * 61 + Math.sin(v * 3.1 + u * 9) * 1.3) * 0.0165 * (0.55 + 0.45 * Math.sin(u * 17 + 1)) * (1 - 0.35 * v) + Math.sin(u * 127 + v * 4 + Math.sin(u * 23) * 2) * 0.0050 * (1 - 0.6 * v)); }
     this.geo = new THREE.BufferGeometry(); this.pa = new THREE.BufferAttribute(new Float32Array(C * R * 3), 3); this.na = new THREE.BufferAttribute(new Float32Array(C * R * 3), 3); this.pa.setUsage(THREE.DynamicDrawUsage); this.na.setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.pa); this.geo.setAttribute('normal', this.na); this.geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.geo.setIndex(idx); this.ready = false; this.acc = 0; this.air = new THREE.Vector3();
   }
   hang(rig) {
     for (let i = 0; i < this.cols; i++) { const q = this.pins[i]; rig.point(this.bone, q[0], q[1], q[2], a); this.pinned ??= new Float32Array(this.cols * 3); this.pinned.set([a.x, a.y, a.z], i * 3); }
   }
-  /** Puts it straight down his back. */
+  /** Puts it straight down his back, or as laid, and lets it fall into place. */
   settle(rig, heightAt) {
+    if (this.lay) { this.hang(rig); for (let r = 0; r < this.rows; r++) for (let i = 0; i < this.cols; i++) { const q = this.lay(i / (this.cols - 1), r / (this.rows - 1), this.pins[i]); rig.point(this.bone, q[0], q[1], q[2], a); this.p.set([a.x, a.y, a.z], (r * this.cols + i) * 3); } this.o.set(this.p); this.ready = true; this.fresh = 70; return; }
     this.hang(rig); const f = b.set(0, 0, -1).applyQuaternion(rig.rot); let y = 0;
     for (let r = 0; r < this.rows; r++) for (let i = 0; i < this.cols; i++) { const o = (r * this.cols + i) * 3, u = r / (this.rows - 1); y = this.pinned[i * 3 + 1] - u * this.long * 0.97; this.p[o] = this.pinned[i * 3] * 1 + f.x * (0.10 + u * 0.25); this.p[o + 1] = y; this.p[o + 2] = this.pinned[i * 3 + 2] + f.z * (0.10 + u * 0.25); }
     this.o.set(this.p); this.ready = true; void heightAt;
@@ -34,6 +37,8 @@ export class Cloth {
   update(dt, rig, bodies, wind, time, heightAt) {
     if (!this.ready) this.settle(rig, heightAt);
     const old = this.pinned.slice(); this.hang(rig); const far = Math.hypot(this.pinned[0] - old[0], this.pinned[1] - old[1], this.pinned[2] - old[2]); if (far > 1.2) { this.settle(rig, heightAt); }
+    this.at ??= new Float32Array(this.holds.length * 3); this.holds.forEach((h, k) => { rig.point(h.bone, h.p[0], h.p[1], h.p[2], a); this.at.set([a.x, a.y, a.z], k * 3); });
+    if (this.fresh) { const n = this.fresh; this.fresh = 0; for (let k = 0; k < n; k++) { this.step(1 / 120, bodies, wind, time, heightAt); if (k % 3 === 0) for (let q = this.cols * 3; q < this.p.length; q++) this.o[q] = this.p[q] - (this.p[q] - this.o[q]) * 0.6; } }
     this.acc = Math.min(this.acc + dt, 0.05); const h = 1 / 120, steps = Math.floor(this.acc / h); this.acc -= steps * h; const now = this.pinned.slice();
     for (let s = 1; s <= steps; s++) { const k = s / steps; for (let i = 0; i < now.length; i++) this.pinned[i] = old[i] + (now[i] - old[i]) * k; this.carry(old, now, steps); this.step(h, bodies, wind, time + s * h, heightAt); }
     this.pinned.set(now); for (let i = 0; i < this.cols; i++) for (let q = 0; q < 3; q++) this.p[i * 3 + q] = now[i * 3 + q];
@@ -61,6 +66,7 @@ export class Cloth {
         if (c[k + 3] < 0.2 && l > c[k + 2]) continue; const pi = c[k] < cols ? 0 : 1, pj = c[k + 1] < cols ? 0 : 1, w = pi + pj; if (!w) continue; f /= w;
         p[i] += dx * f * pi; p[i + 1] += dy * f * pi; p[i + 2] += dz * f * pi; p[j] -= dx * f * pj; p[j + 1] -= dy * f * pj; p[j + 2] -= dz * f * pj;
       }
+      for (let k = 0; k < this.holds.length; k++) { const h = this.holds[k], q = h.k * 3; for (let e = 0; e < 3; e++) p[q + e] += (this.at[k * 3 + e] - p[q + e]) * h.s; }
       if (it % 3 === 2 || it === 6) for (let k = cols; k < n; k++) {
         const q = k * 3;
         for (const B of bodies) { // capsules: a, b, radius
@@ -73,16 +79,19 @@ export class Cloth {
   }
   draw() {
     const { p, cols, rows, fine: S, fc: C, fr: R } = this, P = this.pa.array, N = this.na.array;
-    const at = (i, r, e) => p[(Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, i))) * 3 + e], cr = (y0, y1, y2, y3) => (-y0 + 9 * y1 + 9 * y2 - y3) / 16;
+    const at = (i, r, e) => p[(Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, i))) * 3 + e], cr = (y0, y1, y2, y3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * y1 + (y2 - y0) * t + (2 * y0 - 5 * y1 + 4 * y2 - y3) * t2 + (3 * y1 - y0 - 3 * y2 + y3) * t3); };
     for (let r = 0; r < R; r++) for (let i = 0; i < C; i++) {
       const gi = Math.floor(i / S), gr = Math.floor(r / S), hi = i % S, hr = r % S, o = (r * C + i) * 3;
-      for (let e = 0; e < 3; e++) { const row = (rr) => (hi ? cr(at(gi - 1, rr, e), at(gi, rr, e), at(gi + 1, rr, e), at(gi + 2, rr, e)) : at(gi, rr, e)); P[o + e] = hr ? cr(row(gr - 1), row(gr), row(gr + 1), row(gr + 2)) : row(gr); }
+      for (let e = 0; e < 3; e++) { const row = (rr) => (hi ? cr(at(gi - 1, rr, e), at(gi, rr, e), at(gi + 1, rr, e), at(gi + 2, rr, e), hi / S) : at(gi, rr, e)); P[o + e] = hr ? cr(row(gr - 1), row(gr), row(gr + 1), row(gr + 2), hr / S) : row(gr); }
     }
+    this.normals(C, R, P, N); if (!this.tail) { for (let k = 0; k < this.fold.length; k++) { const f = this.fold[k], o = k * 3; P[o] += N[o] * f; P[o + 1] += N[o + 1] * f; P[o + 2] += N[o + 2] * f; } this.normals(C, R, P, N); }
+    this.pa.needsUpdate = this.na.needsUpdate = true;
+  }
+  normals(C, R, P, N) {
     for (let r = 0; r < R; r++) for (let i = 0; i < C; i++) {
       const l = (r * C + Math.max(0, i - 1)) * 3, m = (r * C + Math.min(C - 1, i + 1)) * 3, u = (Math.max(0, r - 1) * C + i) * 3, d = (Math.min(R - 1, r + 1) * C + i) * 3, o = (r * C + i) * 3;
       const ax = P[m] - P[l], ay = P[m + 1] - P[l + 1], az = P[m + 2] - P[l + 2], bx = P[d] - P[u], by = P[d + 1] - P[u + 1], bz = P[d + 2] - P[u + 2]; let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const q = Math.hypot(nx, ny, nz) || 1; N[o] = nx / q; N[o + 1] = ny / q; N[o + 2] = nz / q;
     }
-    this.pa.needsUpdate = this.na.needsUpdate = true;
   }
 }
 export function capeMaterial({ noise, sun, trim = 1 }) {
@@ -92,14 +101,17 @@ fn capeCol(uv: vec2f, noi: texture_2d<f32>, s: sampler, trim: f32) -> vec4f {
   let a = textureSample(noi, s, uv * vec2f(0.7, 0.9)); let b = textureSample(noi, s, uv * vec2f(4.0, 5.0)); let c = textureSample(noi, s, uv * vec2f(14.0, 16.0));
   var col = mix(vec3f(0.265, 0.013, 0.009), vec3f(0.135, 0.006, 0.006), a.g);
   col *= 0.80 + 0.36 * b.b + 0.10 * (c.g - 0.5);
-  // a woven border, half worn off
-  let y = uv.y; let band = smoothstep(0.900, 0.905, y) * smoothstep(0.945, 0.940, y); let zig = abs(fract(uv.x * 26.0) - 0.5) * 2.0; let line1 = smoothstep(0.30, 0.18, abs((y - 0.922) / 0.019 - (zig * 1.3 - 0.65)));
-  let edge = smoothstep(0.885, 0.888, y) * smoothstep(0.895, 0.892, y) + smoothstep(0.950, 0.953, y) * smoothstep(0.960, 0.957, y);
-  col = mix(col, vec3f(0.62, 0.42, 0.16), clamp(band * line1 + edge, 0.0, 1.0) * smoothstep(0.30, 0.55, b.g + 0.15) * trim * 0.85);
+  col *= 0.90 + 0.16 * smoothstep(0.35, 0.65, textureSample(noi, s, uv * vec2f(60.0, 1.6)).g);
+  let fo = sin(uv.x * 61.0 + sin(uv.y * 3.1 + uv.x * 9.0) * 1.3) * (0.55 + 0.45 * sin(uv.x * 17.0 + 1.0)); col *= 0.80 + 0.26 * smoothstep(-0.9, 0.7, fo) ;
+  // a woven border, half worn off: along the hem and up both open edges. measured in metres
+  let W = mix(0.80, 1.75, pow(uv.y, 0.8)); let H = 1.24; let eh = (1.0 - uv.y) * H - 0.045; let ex = min(uv.x, 1.0 - uv.x) * W - 0.012; let side = ex < eh; let d = min(ex, eh); let along = select(uv.x * W, uv.y * H, side);
+  let zig = abs(fract(along / 0.052) - 0.5) * 2.0; let z1 = 0.014 + zig * 0.026; let on = smoothstep(0.0036, 0.0018, abs(d - z1)) + smoothstep(0.0024, 0.0010, abs(d - 0.0045)) * 0.9 + smoothstep(0.0022, 0.0008, abs(d - 0.050)) * 0.7; let thr = 0.72 + 0.28 * sin(along * 2600.0);
+  col = mix(col, vec3f(0.560, 0.360, 0.115) * thr, clamp(on, 0.0, 1.0) * smoothstep(0.26, 0.48, b.g + 0.14) * trim * 0.92);
   // mud at the hem
-  col = mix(col, vec3f(0.15, 0.085, 0.05), smoothstep(0.80, 1.05, y + (a.b - 0.5) * 0.3) * 0.55 * trim);
-  // frayed
-  let hem = 1.0 - (0.018 + 0.05 * pow(b.g, 2.0) + 0.02 * c.b) * trim; return vec4f(col, step(y, hem));
+  col = mix(col, vec3f(0.15, 0.085, 0.05), smoothstep(0.82, 1.06, uv.y + (a.b - 0.5) * 0.3) * 0.50 * trim);
+  // torn: long rips from the hem, threads, a few holes
+  let rip = textureSample(noi, s, vec2f(uv.x * 5.0, 0.31)).g; let teeth = textureSample(noi, s, vec2f(uv.x * 34.0, uv.y * 0.6)).b; let hem = 1.0 - (0.006 + 0.16 * pow(smoothstep(0.42, 0.78, rip), 1.5) + 0.060 * teeth * teeth + 0.016 * c.b) * trim; var hole = 0.0; for (var i = 0; i < 6; i++) { let f = f32(i); let hq = vec2f(fract(f * 0.377 + 0.19), 0.66 + 0.22 * fract(f * 0.618)); let hd = (uv - hq) * vec2f(110.0, 34.0) * (0.8 + 0.5 * fract(f * 0.71)); hole = max(hole, step(length(hd) + (c.g - 0.5) * 0.9, 0.42)); } hole *= trim; let sidecut = 0.0015 + 0.004 * c.g;
+  return vec4f(col, step(uv.y, hem) * (1.0 - hole) * step(sidecut, min(uv.x, 1.0 - uv.x)));
 }
 fn capeNor(uv: vec2f, n: vec3f, noi: texture_2d<f32>, s: sampler) -> vec3f { let a = textureSample(noi, s, uv * vec2f(3.0, 2.0)).xyz - 0.5; let c = textureSample(noi, s, uv * vec2f(22.0, 26.0)).xyz - 0.5; return normalize(n + a * 0.30 + c * 0.24); }
 `);

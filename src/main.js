@@ -3,7 +3,8 @@ import { config } from './config.js';
 import { createRenderer, createPost } from './core/renderer.js';
 import { World } from './world.js';
 import { LAYER } from './lib/globals.js';
-import { Check } from './fight/check.js';
+import { Duel } from './fight/duel.js';
+import { Auto } from './fight/auto.js';
 
 const canvas = document.getElementById('view');
 const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.12, 14000);
@@ -41,9 +42,11 @@ async function main() {
   const play = { fight: null, check: null, t: 0 };
   /** One frame of the piece, in fixed or real steps. */
   const step = (dt, show = true) => { const F = play.fight, d = F.update(dt); play.check.film(dt); play.t += d; world.lighting.cameraChanged(); if (show) draw(play.t, d); else world.update(play.t, d); };
-  const begin = () => { if (!play.fight) { play.fight = world.begin(); world.marks.cut(0, 0, 1, 1, 1, 1); world.marks.update(0); }   // the torn-earth pass is built now, not at the first step
-    play.fight.reset(); play.check = new Check(play.fight); play.t = 0; };
-  Object.assign(window.__mk, { play, step, begin }); if (config.params.has('check')) begin();
+  const begin = ({ intro = true, pilot = null } = {}) => { if (!play.fight) { play.fight = world.begin(); world.marks.cut(0, 0, 1, 1, 1, 1); world.marks.update(0); }   // the torn-earth pass is built now, not at the first step
+    play.fight.reset({ awake: !intro }); play.check = new Duel(play.fight, { pilot: pilot ?? new Auto({ skill: 1 }), intro }); play.t = 0; };
+  /** A fight without pictures, as fast as the machine can think: how hard is he? */
+  const sim = ({ skill = 0.7, max = 420 } = {}) => { begin({ intro: false, pilot: new Auto({ skill }) }); const F = play.fight, C = play.check; let t = 0; while (t < max && !['lost', 'climb'].includes(C.mode)) { F.update(1 / 60); world.rubble.update(1 / 60); t += 1 / 60; } return { end: C.mode, t: +F.t.toFixed(0), hp: Math.round(F.hp), stone: Math.round(F.stone), ...C.count, by: C.log.filter((l) => /HURT/.test(l[1])).map((l) => l[1].slice(5)).join(' '), moves: C.log.map((l) => l[1]).filter((n) => /^(smash|sweep|combo|stomp|grab|throw|leap)$/.test(n)).length }; };
+  Object.assign(window.__mk, { play, step, begin, sim }); if (config.params.has('check')) begin();
   place([0, 1.8, 34, 0, 6, -20, 50]);
   // fixed cameras for the world-check tool
   const looks = { valley: [[2.1, 1.4, 17.1, 0.2, 5.2, -14, 50], 0], river: [[20, 2.2, 14, 34, 1.2, -16, 50], 0], gate: [[-1, 1.7, 22, -4, 3.4, 40, 50], 0], awake: [[3.2, 1.0, 13.5, 0.5, 6.6, -14, 52], 13.2], fight: [null, 20.55] };

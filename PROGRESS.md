@@ -33,6 +33,22 @@
 - 22 Dec 2026, first piece: see GIANT-CHECK.md for speed and the list of what looks fake.
 - A 38 ms hitch at the king's first step was the torn-earth shader compiling; it is now built before the piece starts.
 
+## Starknight against his design sheets (22 Dec 2026)
+
+Side by side: `stills/check/hero-side-by-side.jpg` (sheet left, game right). Not in git.
+
+- Close: proportions, order of the layers, strap and belts, steel on the left shoulder, bracers and shins, the cloak from the
+  star over the sword arm with its gold zigzag, fingerless gloves round the grip, guard with the star, bare face with heavy
+  lids. The run, the overhead cut and the low block follow the poses of the second sheet.
+- Not there yet: the face is simpler and a little wider, its skin has no fine wrinkles; the hair is thinner and less wavy;
+  the helm is cleaner and brighter; leather and wool show less fine wear; the hem has rips but few loose threads.
+- On purpose: the red is brighter than on the sheets.
+
+## How hard he is (22 Dec 2026)
+
+`node tools/sim.mjs` lets the machine fight without pictures. Before the new look, 9 fights each: skill 0.3 won 2, 0.45 won 5,
+0.65 won 7, 1.0 won 9. Lengths 112 to 208 seconds. Skill is a guess at people, not measured on people.
+
 ## Critic rounds (at most 4)
 
 None yet. They start after the full build.

@@ -19,7 +19,7 @@ export const REST = {
   tuck: 0,                                                // feet carried by the hips (a roll, a jump)
 };
 /** At rest: tall, weight on one leg, the blade hanging along the thigh. Nothing to prove. */
-export const CALM = { ...REST, hx: -0.022, hy: -0.004, hz: 0, hp: -1, hw: 5, hr: 2.2, sp: -4, sw: -3, sr: -2.4, np: 1, nw: 0, nr: 0, luL: -2, luR: -2, fwL: -2, fwR: -2, azL: 15, elL: -80, rL: 0.955, ebL: 6, azR: 17, elR: -79, rR: 0.955, ebR: 4, wcL: -6, bp: -58, by: -9, er: 10, lx: 0.120, lz: 0.055, lw: 15, rx: -0.105, rz: -0.035, rw: -13, fL: 0.30 };
+export const CALM = { ...REST, hx: -0.036, hy: -0.010, hz: 0, hp: -1, hw: 6, hr: 3.4, sp: -4, sw: -4, sr: -4.2, np: 1, nw: 0, nr: 0, luL: -2, luR: -2, fwL: -2, fwR: -2, azL: 15, elL: -80, rL: 0.955, ebL: 6, azR: 17, elR: -79, rR: 0.955, ebR: 4, wcL: -6, bp: -58, by: -9, er: 10, lx: 0.150, lz: 0.085, lw: 20, rx: -0.100, rz: -0.035, rw: -12, fL: 0.30 };
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), e = new THREE.Euler();
 const a = v(), b = v(), c = v(), d = v(), t = v(), qa = q(), qb = q(), q0 = q(), M4 = new THREE.Matrix4();
 const rot = (out, x, y, z) => out.setFromEuler(e.set(x * D, y * D, z * D, 'YXZ'));
