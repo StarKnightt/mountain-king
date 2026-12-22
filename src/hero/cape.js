@@ -4,17 +4,47 @@ import { attribute, varying, vec3, vec4, float, wgslFn, texture, sampler, normal
 import { ThinMaterial } from '../lib/shading.js';
 
 const a = new THREE.Vector3(), b = new THREE.Vector3();
+// The four loops that cost the time, on plain arrays of numbers and nothing else, so that the browser can keep them fast.
+function fly(p, o, pinned, cols, rows, h, dr, wx0, wy0, wz0, ax0, ay0, az0, time, face) {
+  const g = -9.81 * h * h, hh = h * h, m0 = cols * 3; for (let q = 0; q < m0; q++) { o[q] = p[q]; p[q] = pinned[q]; }
+  for (let r = 1; r < rows; r++) for (let i = 0; i < cols; i++) {
+    const k = r * cols + i, q = k * 3, vx = p[q] - o[q], vy = p[q + 1] - o[q + 1], vz = p[q + 2] - o[q + 2]; o[q] = p[q]; o[q + 1] = p[q + 1]; o[q + 2] = p[q + 2];
+    // air pushes on the face of the cloth, unevenly
+    const l = (i > 0 ? k - 1 : k) * 3, m = (i < cols - 1 ? k + 1 : k) * 3, u = (k - cols) * 3, d = (r < rows - 1 ? k + cols : k) * 3;
+    const ax = p[m] - p[l], ay = p[m + 1] - p[l + 1], az = p[m + 2] - p[l + 2], bx = p[d] - p[u], by = p[d + 1] - p[u + 1], bz = p[d + 2] - p[u + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const tw = 0.55 + 0.45 * Math.sin(time * 2.3 + p[q] * 3.1 + p[q + 1] * 4.0) + 0.35 * Math.sin(time * 5.9 + p[q + 1] * 9 + p[q + 2] * 5);
+    const push = ((wx0 * tw + ax0 - vx / h) * nx + (wy0 * tw + ay0 - vy / h) * ny + (wz0 * tw + az0 - vz / h) * nz) * face * hh; p[q] += vx * dr + nx * push; p[q + 1] += vy * dr + g + ny * push; p[q + 2] += vz * dr + nz * push;
+  }
+}
+/** Threads hold their length. ends: two places; pull: length, strength, share of each end, 1 if it only pushes */
+function draws(p, ends, pull) {
+  for (let k = 0, e = 0, q = 0; k < ends.length; k += 2, q += 5) {
+    const i = ends[k], j = ends[k + 1], dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, L = pull[q]; if (pull[q + 4] > 0 && l > L) continue;
+    const f = ((l - L) / l) * pull[q + 1], a0 = f * pull[q + 2], b0 = f * pull[q + 3]; p[i] += dx * a0; p[i + 1] += dy * a0; p[i + 2] += dz * a0; p[j] -= dx * b0; p[j + 1] -= dy * b0; p[j + 2] -= dz * b0; void e;
+  }
+}
+/** Nothing of it inside his body: thick lines, eight numbers each. */
+function keepsOff(p, o, caps, end, from, to) {
+  for (let q = from; q < to; q += 3) for (let b0 = 0; b0 < end; b0 += 8) {
+    const ex = caps[b0 + 3], ey = caps[b0 + 4], ez = caps[b0 + 5], r = caps[b0 + 7], fx = p[q] - caps[b0], fy = p[q + 1] - caps[b0 + 1], fz = p[q + 2] - caps[b0 + 2]; let t = (fx * ex + fy * ey + fz * ez) * caps[b0 + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const gx = fx - ex * t, gy = fy - ey * t, gz = fz - ez * t, l2 = gx * gx + gy * gy + gz * gz; if (l2 >= r * r) continue; const l = Math.sqrt(l2) || 1e-6, m = (r - l) / l; p[q] += gx * m; p[q + 1] += gy * m; p[q + 2] += gz * m; o[q] += (p[q] - o[q]) * 0.12; o[q + 2] += (p[q + 2] - o[q + 2]) * 0.12;
+  }
+}
+function lies(p, o, floor, from, to) { for (let q = from; q < to; q += 3) if (p[q + 1] < floor) { p[q + 1] = floor; o[q] = p[q] - (p[q] - o[q]) * 0.4; o[q + 2] = p[q + 2] - (p[q + 2] - o[q + 2]) * 0.4; } }
+
 export class Cloth {
   /** cols x rows points; pin(i, u) gives the resting place of the top row, bone it hangs on; size: width top, width bottom, length */
   constructor({ cols, rows, pins, bone, width, length, drag = 1.1, heavy = 1, tail = false, holds = [], lay = null }) {
     Object.assign(this, { cols, rows, pins, bone, drag, heavy, tail, holds, lay, long: length }); const n = this.n = cols * rows;
-    this.p = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.p0 = new Float32Array(n * 3); this.shown = new Float32Array(n * 3); this.c = [];
+    this.p = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.p0 = new Float32Array(n * 3); this.shown = new Float32Array(n * 3); this.pinned = new Float32Array(cols * 3); this.hung = new Float32Array(cols * 3); this.hung0 = new Float32Array(cols * 3); this.at = new Float32Array(holds.length * 3); this.caps = new Float64Array(8 * 24); this.fresh = 0; this.laid = false; this.root = null; this.ground = 0; this.floor = -999; this.unseen = false; const c = [];
     const w = (r) => width[0] + (width[1] - width[0]) * (r / (rows - 1)) ** 0.8, id = (i, r) => r * cols + i, L = length / (rows - 1);
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
-      if (i < cols - 1) this.c.push(id(i, r), id(i + 1, r), w(r) / (cols - 1), 1);
-      if (r < rows - 1) { this.c.push(id(i, r), id(i, r + 1), L, 1); if (i < cols - 1) { const dd = Math.hypot(w(r) / (cols - 1), L); this.c.push(id(i, r), id(i + 1, r + 1), dd, 0.45, id(i + 1, r), id(i, r + 1), dd, 0.45); } }
-      if (r < rows - 2) this.c.push(id(i, r), id(i, r + 2), L * 2, 0.10); if (i < cols - 2) this.c.push(id(i, r), id(i + 2, r), (w(r) / (cols - 1)) * 2, 0.05);
+      if (i < cols - 1) c.push(id(i, r), id(i + 1, r), w(r) / (cols - 1), 1);
+      if (r < rows - 1) { c.push(id(i, r), id(i, r + 1), L, 1); if (i < cols - 1) { const dd = Math.hypot(w(r) / (cols - 1), L); c.push(id(i, r), id(i + 1, r + 1), dd, 0.45, id(i + 1, r), id(i, r + 1), dd, 0.45); } }
+      if (r < rows - 2) c.push(id(i, r), id(i, r + 2), L * 2, 0.10); if (i < cols - 2) c.push(id(i, r), id(i + 2, r), (w(r) / (cols - 1)) * 2, 0.05);
     }
+    { const E = [], P = []; for (let k = 0; k < c.length; k += 4) { const a1 = c[k] < cols ? 0 : 1, b1 = c[k + 1] < cols ? 0 : 1, w1 = a1 + b1; if (!w1) continue; E.push(c[k] * 3, c[k + 1] * 3); P.push(c[k + 2], c[k + 3] / w1, a1, b1, c[k + 3] < 0.2 ? 1 : 0); } this.ends = Int32Array.from(E); this.pull = Float64Array.from(P); }
     // drawn finer than it is reckoned
     const S = this.fine = 3, C = this.fc = (cols - 1) * S + 1, R = this.fr = (rows - 1) * S + 1, uv = [], idx = [];
     for (let r = 0; r < R; r++) for (let i = 0; i < C; i++) uv.push(i / (C - 1), r / (R - 1));
@@ -25,7 +55,7 @@ export class Cloth {
     this.geo.setAttribute('position', this.pa); this.geo.setAttribute('normal', this.na); this.geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.geo.setIndex(idx); this.ready = false; this.acc = 0; this.air = new THREE.Vector3();
   }
   hang(rig) {
-    for (let i = 0; i < this.cols; i++) { const q = this.pins[i]; rig.point(this.bone, q[0], q[1], q[2], a); this.pinned ??= new Float32Array(this.cols * 3); this.pinned.set([a.x, a.y, a.z], i * 3); }
+    for (let i = 0; i < this.cols; i++) { const q = this.pins[i]; rig.point(this.bone, q[0], q[1], q[2], a); this.pinned.set([a.x, a.y, a.z], i * 3); }
   }
   /** Puts it straight down his back, or as laid, and lets it fall into place. */
   settle(rig, heightAt) {
@@ -39,11 +69,11 @@ export class Cloth {
   update(dt, rig, bodies, wind, time, heightAt) {
     const first = !this.ready; if (first) this.settle(rig, heightAt);
     const last = this.pinned.slice(); this.hang(rig); const far = Math.hypot(this.pinned[0] - last[0], this.pinned[1] - last[1], this.pinned[2] - last[2]); if (far > 1.2) { if (this.root && !first) this.along(rig); else this.settle(rig, heightAt); } (this.root ??= { p: new THREE.Vector3(), q: new THREE.Quaternion() }).p.copy(rig.pos); this.root.q.copy(rig.rot);
-    this.at ??= new Float32Array(this.holds.length * 3); this.holds.forEach((h, k) => { rig.point(h.bone, h.p[0], h.p[1], h.p[2], a); this.at.set([a.x, a.y, a.z], k * 3); });
+    this.holds.forEach((h, k) => { rig.point(h.bone, h.p[0], h.p[1], h.p[2], a); this.at.set([a.x, a.y, a.z], k * 3); });
     if (this.fresh) { const n = Math.min(this.fresh, this.laid ? 4 : this.fresh); this.fresh -= n; this.laid = true;   // only while loading all of it at once: later it settles over a few steps
       for (let k = 0; k < n; k++) { this.step(1 / 120, bodies, wind, time, heightAt); if (k % 3 === 0) for (let q = this.cols * 3; q < this.p.length; q++) this.o[q] = this.p[q] - (this.p[q] - this.o[q]) * 0.6; } }
     // its own clock: when time runs slow a step of the fight is less than a step of the cloth. what is shown lies between its last two
-    if (first || far > 1.2) { this.hung = this.pinned.slice(); this.hung0 = this.pinned.slice(); this.p0.set(this.p); this.acc = 0; }
+    if (first || far > 1.2) { this.hung.set(this.pinned); this.hung0.set(this.pinned); this.p0.set(this.p); this.acc = 0; }
     this.acc = Math.min(this.acc + dt, 0.05); const h = 1 / 120, steps = Math.floor(this.acc / h + 1e-6), now = this.pinned.slice(), old = this.hung; this.acc = Math.max(0, this.acc - steps * h);
     for (let s = 1; s <= steps; s++) { const k = s / steps; if (s === steps) { this.p0.set(this.p); this.hung0.set(this.pinned); } for (let i = 0; i < now.length; i++) this.pinned[i] = old[i] + (now[i] - old[i]) * k; this.carry(old, now, steps); this.step(h, bodies, wind, time + s * h, heightAt); }
     this.pinned.set(now); if (steps) { this.hung.set(now); for (let i = 0; i < this.cols * 3; i++) this.p[i] = now[i]; }
@@ -53,35 +83,10 @@ export class Cloth {
   /** The air close behind him goes along with him: the cloth takes over part of his own movement. */
   carry(old, now, steps) { const m = this.cols; for (let e = 0; e < 3; e++) { let d = 0; for (let i = 0; i < m; i++) d += now[i * 3 + e] - old[i * 3 + e]; d *= (this.tail ? 0.45 : 0.62) / m / steps; for (let q = m * 3 + e; q < this.p.length; q += 3) { this.p[q] += d; this.o[q] += d; } } }
   step(h, bodies, wind, time, heightAt) {
-    const { p, o, cols, rows, n } = this, g = -9.81 * h * h, dr = Math.exp(-h * this.drag);
-    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
-      const k = r * cols + i, q = k * 3; if (r === 0) { for (let e = 0; e < 3; e++) { o[q + e] = p[q + e]; p[q + e] = this.pinned[q + e]; } continue; }
-      const vx = p[q] - o[q], vy = p[q + 1] - o[q + 1], vz = p[q + 2] - o[q + 2]; o[q] = p[q]; o[q + 1] = p[q + 1]; o[q + 2] = p[q + 2];
-      // air pushes on the face of the cloth, unevenly
-      const l = i > 0 ? k - 1 : k, m = i < cols - 1 ? k + 1 : k, u = k - cols, d = r < rows - 1 ? k + cols : k;
-      const ax = p[m * 3] - p[l * 3], ay = p[m * 3 + 1] - p[l * 3 + 1], az = p[m * 3 + 2] - p[l * 3 + 2], bx = p[d * 3] - p[u * 3], by = p[d * 3 + 1] - p[u * 3 + 1], bz = p[d * 3 + 2] - p[u * 3 + 2];
-      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const tw = 0.55 + 0.45 * Math.sin(time * 2.3 + p[q] * 3.1 + p[q + 1] * 4.0) + 0.35 * Math.sin(time * 5.9 + p[q + 1] * 9 + p[q + 2] * 5);
-      const wx = wind.x * tw + this.air.x - vx / h, wy = wind.y * tw + this.air.y - vy / h, wz = wind.z * tw + this.air.z - vz / h, push = (wx * nx + wy * ny + wz * nz) * (this.tail ? 5.5 : 2.7) / this.heavy;
-      p[q] += vx * dr + nx * push * h * h; p[q + 1] += vy * dr + g + ny * push * h * h; p[q + 2] += vz * dr + nz * push * h * h;
-    }
-    const c = this.c;
-    for (let it = 0; it < 7; it++) {
-      for (let k = 0; k < c.length; k += 4) {
-        const i = c[k] * 3, j = c[k + 1] * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; let f = ((l - c[k + 2]) / l) * c[k + 3];
-        if (c[k + 3] < 0.2 && l > c[k + 2]) continue; const pi = c[k] < cols ? 0 : 1, pj = c[k + 1] < cols ? 0 : 1, w = pi + pj; if (!w) continue; f /= w;
-        p[i] += dx * f * pi; p[i + 1] += dy * f * pi; p[i + 2] += dz * f * pi; p[j] -= dx * f * pj; p[j + 1] -= dy * f * pj; p[j + 2] -= dz * f * pj;
-      }
-      for (let k = 0; k < this.holds.length; k++) { const h = this.holds[k], q = h.k * 3; for (let e = 0; e < 3; e++) p[q + e] += (this.at[k * 3 + e] - p[q + e]) * h.s; }
-      if (it % 3 === 2 || it === 6) for (let k = cols; k < n; k++) {
-        const q = k * 3;
-        for (const B of bodies) { // capsules: a, b, radius
-          const ex = B.b.x - B.a.x, ey = B.b.y - B.a.y, ez = B.b.z - B.a.z, fx = p[q] - B.a.x, fy = p[q + 1] - B.a.y, fz = p[q + 2] - B.a.z, t = Math.min(1, Math.max(0, (fx * ex + fy * ey + fz * ez) / (ex * ex + ey * ey + ez * ez + 1e-9)));
-          const gx = fx - ex * t, gy = fy - ey * t, gz = fz - ez * t, l2 = gx * gx + gy * gy + gz * gz; if (l2 < B.r * B.r) { const l = Math.sqrt(l2) || 1e-6, m = (B.r - l) / l; p[q] += gx * m; p[q + 1] += gy * m; p[q + 2] += gz * m; o[q] += (p[q] - o[q]) * 0.12; o[q + 2] += (p[q + 2] - o[q + 2]) * 0.12; }
-        }
-      }
-    }
-    for (let k = cols; k < n; k++) { const q = k * 3, y = this.floor ?? (this.floor = heightAt(p[q], p[q + 2])); void y; const fl = this.ground + 0.03; if (p[q + 1] < fl) { p[q + 1] = fl; o[q] = p[q] - (p[q] - o[q]) * 0.4; o[q + 2] = p[q + 2] - (p[q + 2] - o[q + 2]) * 0.4; } }
+    const { p, o, cols, rows, n, at, holds, caps } = this, air = this.air; for (let b0 = 0, q = 0; b0 < bodies.length; b0++, q += 8) { const B = bodies[b0], A = B.a, E = B.b, ex = E.x - A.x, ey = E.y - A.y, ez = E.z - A.z; caps[q] = A.x; caps[q + 1] = A.y; caps[q + 2] = A.z; caps[q + 3] = ex; caps[q + 4] = ey; caps[q + 5] = ez; caps[q + 6] = 1 / (ex * ex + ey * ey + ez * ez + 1e-9); caps[q + 7] = B.r; }
+    fly(p, o, this.pinned, cols, rows, h, Math.exp(-h * this.drag), wind.x, wind.y, wind.z, air.x, air.y, air.z, time, (this.tail ? 5.5 : 2.7) / this.heavy);
+    for (let it = 0; it < 7; it++) { draws(p, this.ends, this.pull); for (let k = 0; k < holds.length; k++) { const H = holds[k], q = H.k * 3; for (let e = 0; e < 3; e++) p[q + e] += (at[k * 3 + e] - p[q + e]) * H.s; } if (it % 3 === 2 || it === 6) keepsOff(p, o, caps, bodies.length * 8, cols * 3, n * 3); }
+    if (this.floor < -900) this.floor = heightAt(p[cols * 3], p[cols * 3 + 2]); lies(p, o, this.ground + 0.03, cols * 3, n * 3);
   }
   draw() {
     const { shown: p, cols, rows, fine: S, fc: C, fr: R } = this, P = this.pa.array, N = this.na.array;
