@@ -38,7 +38,7 @@ export class Growth {
       h.set([r(), r(), (0.16 + 0.34 * r() ** 1.5) * (0.6 + 0.5 * mossy(i)), 0.7 + 0.7 * r()], k * 4);
     });
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.5, 0, 0, 0.5, 0, 0.4, -0.5, 0, 0.4, 0.5, 0, 0.75, -0.5, 0, 0.75, 0.5, 0, 1, 0, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
-    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(root, 4)); g.setAttribute('aNor', new THREE.InstancedBufferAttribute(nor, 3)); g.setAttribute('aBn', new THREE.InstancedBufferAttribute(bon, 4)); g.setAttribute('aWt', new THREE.InstancedBufferAttribute(wgt, 4, true)); g.setAttribute('aH', new THREE.InstancedBufferAttribute(h, 4)); g.instanceCount = pick.length;
+    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(root, 4)); g.setAttribute('aNor', new THREE.InstancedBufferAttribute(nor, 3)); g.setAttribute('aBn', new THREE.InstancedBufferAttribute(bon, 4)); g.setAttribute('aWt', new THREE.InstancedBufferAttribute(wgt, 4, true)); g.setAttribute('aH', new THREE.InstancedBufferAttribute(h, 4)); g.instanceCount = pick.length; this.detail = (k) => { g.instanceCount = Math.round(pick.length * k); };
     const m = new BladeMaterial({ side: THREE.DoubleSide }), v = attribute('position', 'vec3'), hh = attribute('aH', 'vec4'), rt = attribute('aRoot', 'vec4'), M = skin.matrix(attribute('aBn', 'uvec4'), attribute('aWt', 'vec4'));
     const wn = varying(vec3());
     m.positionNode = Fn(() => {

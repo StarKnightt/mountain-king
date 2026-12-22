@@ -83,7 +83,7 @@
   #won #sum { margin: 2vh 0 0; font-size: 18px; animation-delay: 2.6s; } #won .menu { animation-delay: 3.2s; position: fixed; bottom: 7vh; } #won .big { position: relative; }
   #won .big .bloom { position: absolute; width: .15em; height: .22em; margin: -.2em 0 0 -.075em; overflow: visible; transform-origin: 50% 100%; animation: sprout .9s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes sprout { from { transform: scale(0) rotate(-30deg); } }
 
-  #fallback { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; text-align: center; padding: 24px; background: linear-gradient(#5f96c8, #b4d3e6 48%, #6f8f45 49%, #41602c); } #fallback .carved { font-size: clamp(38px, 7vw, 100px); margin: 0 auto; } #fallback p { max-width: 44ch; margin: 24px auto 0; }
+  #fallback { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; padding: clamp(24px, 6vw, 110px); box-sizing: border-box; background: linear-gradient(transparent 30%, rgba(20, 30, 26, .80)), var(--still) 50% 40% / cover #6f8f45; } #fallback h1 { font-size: clamp(38px, 7vw, 100px); margin: 0; } #fallback p { max-width: 44ch; margin: 20px 0 0; font-size: clamp(17px, 1.4vw, 22px); }
   @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -115,6 +115,8 @@
     <button id="watch">watch a fight</button>
     <button id="how">controls</button>
     <button class="mute">sound: on</button>
+    <button class="picture">picture: auto</button>
+    <button class="anew" hidden>load again for all of it</button>
   </nav>
   <p id="best" class="foot" hidden></p>
 </div>
@@ -144,6 +146,8 @@
     <button id="restart">start over</button>
     <button id="how2">controls</button>
     <button class="mute">sound: on</button>
+    <button class="picture">picture: auto</button>
+    <button class="anew" hidden>load again for all of it</button>
     <button id="quit">main menu</button>
   </nav>
 </div>
@@ -160,7 +164,7 @@
   <nav class="menu"><button id="more">wake it again</button><button id="done">main menu</button></nav>
 </div>
 
-<div id="fallback" class="shade" hidden><div><div data-carve="mountain king"></div><p>this needs WebGPU, and your browser does not have it. open the page in a recent Chrome or Edge on a computer.</p></div></div>
+<div id="fallback" class="shade" hidden><div><h1 data-carve="mountain king" aria-label="Mountain King"></h1><p role="alert"></p><nav class="menu"><button hidden></button></nav></div></div>
 
 <script type="module" src="./main.js"></script>
 <!-- star-toast: asks once, after 2 minutes of play, for a GitHub star -->

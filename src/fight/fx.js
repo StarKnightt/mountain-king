@@ -65,7 +65,7 @@ fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: tex
 
 export class Fx {
   constructor({ noise, heightAt }) {
-    this.heightAt = heightAt; this.now = uniform(0); this.group = new THREE.Group(); this.pools = {};
+    this.heightAt = heightAt; this.amount = 1; this.owed = 0; this.now = uniform(0); this.group = new THREE.Group(); this.pools = {};
     for (const [name, add] of [['soft', false], ['hot', true]]) {
       const n = add ? 1400 : N, data = new Float32Array(n * 16), attr = new THREE.StorageBufferAttribute(data, 4), buf = storage(attr, 'vec4', n * 4).toReadOnly(), i = instanceIndex.mul(4);
       for (let k = 0; k < n; k++) data[k * 16 + 3] = -99, data[k * 16 + 7] = 0.01;
@@ -79,6 +79,7 @@ export class Fx {
     void vec3; void vec4; void cameraViewMatrix; void cameraProjectionMatrix;
   }
   add(kind, p, v, life, size, { drag = 1, weight = 1, grow = 0, spin = 0, ground = null } = {}) {
+    if (this.amount < 1) { this.owed += this.amount; if (this.owed < 1) return; this.owed--; }
     const P = kind === 6 || kind === 7 ? this.pools.hot : this.pools.soft, o = P.i * 16; P.i = (P.i + 1) % P.n;
     P.data.set([p.x, p.y, p.z, this.now.value, v.x, v.y, v.z, life, size, kind, R(), ground ?? this.heightAt(p.x, p.z), drag, weight, grow, spin], o); P.attr.needsUpdate = true;
   }
@@ -117,8 +118,10 @@ export class Trail {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), u = attribute('uv', 'vec2'); m.fog = false; m.colorNode = vec3(...color).mul(bright); m.opacityNode = u.x.oneMinus().pow(1.6).mul(u.y.pow(3).mul(0.92).add(0.03)).mul(u.y.smoothstep(1.0, 0.965));
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 22; this.mesh.layers.set(LAYER.NO_REFLECT);
   }
-  push(a, b, t) { this.pts.unshift({ a: a.clone().lerp(b, this.inner), b: b.clone(), t }); if (this.pts.length > this.max) this.pts.pop(); }
-  update(t) {
+  push(a, b, t) { this.live = true; const [P, Q] = this.pts; if (Q && t - Q.t < 0.0080) { P.a.copy(a).lerp(b, this.inner); P.b.copy(b); P.t = t; return; } this.pts.unshift({ a: a.clone().lerp(b, this.inner), b: b.clone(), t }); if (this.pts.length > this.max) this.pts.pop(); }
+  /** a, b: the edge as it is drawn now, while it cuts */
+  update(t, a = null, b = null) {
+    if (a && this.live && this.pts.length) { const P = this.pts[0], k = [P.a.clone(), P.b.clone(), P.t]; P.a.copy(a).lerp(b, this.inner); P.b.copy(b); P.t = t; this.live = false; this.update(t); this.live = true; P.a.copy(k[0]); P.b.copy(k[1]); P.t = k[2]; return; }
     while (this.pts.length && t - this.pts[this.pts.length - 1].t > this.life) this.pts.pop(); const P = this.pts, n = P.length; let k = 0; if (n > 1) for (let i = 0; i < n - 1; i++) for (let s = 0; s < 4; s++) { const f = s / 4, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)]; for (const [e, y] of [['a', 0], ['b', 1]]) { const o = k * 3; for (const [j, c] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const a = p0[e][c], b = p1[e][c], d = p2[e][c], g = p3[e][c]; this.pa.array[o + j] = 0.5 * (2 * b + (d - a) * f + (2 * a - 5 * b + 4 * d - g) * f * f + (3 * b - a - 3 * d + g) * f * f * f); } this.ua.array[k * 2] = Math.min(1, (t - (p1.t + (p2.t - p1.t) * f)) / this.life); this.ua.array[k * 2 + 1] = y; k++; } }
     this.geo.setDrawRange(0, Math.max(0, (k / 2 - 1) * 6)); this.pa.needsUpdate = this.ua.needsUpdate = true;
   }

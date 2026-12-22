@@ -14,7 +14,7 @@ import { SUN } from './sun.js';
  * @param margin     how far behind the view the sun may cast from: at a low sun a tree casts ~10x its height
  */
 export function createLighting({ scene, camera, renderer, splits = [14, 40, 110, 320], mapSize = 2048, margin = 260 }) {
-  const SPLITS = splits; let near0 = splits[0];
+  const SPLITS = [...splits]; let near0 = splits[0], turns = [1, 1, 2, 4];
   const MAX_FAR = splits[splits.length - 1];
   const sun = new THREE.DirectionalLight(0xffffff, 5);
   sun.castShadow = true;
@@ -66,7 +66,12 @@ export function createLighting({ scene, camera, renderer, splits = [14, 40, 110,
     beforeRender() {
       // the near ground every frame, the far ground in turns; after a cut all of it at once
       const cut = camera.position.distanceToSquared(this.eye ??= camera.position.clone().addScalar(99)) > 4; this.eye.copy(camera.position); const f = (this.frame = (this.frame ?? 0) + 1);
-      csm.lights.forEach((light, i) => { light.shadow.needsUpdate = cut || i < 2 || (i === 2 ? f % 2 === 0 : f % 4 === 1); });
+      csm.lights.forEach((light, i) => { light.shadow.needsUpdate = cut || f % turns[i] === (i === 3 ? 1 % turns[i] : 0); });
+    },
+    /** 0 as built, 1 and 2: coarser maps, a shorter reach, the far ground less often. */
+    detail(n) {
+      const size = Math.max(512, Math.round(mapSize * [1, 0.75, 0.5][n])), far = [1, 0.62, 0.42][n]; turns = [[1, 1, 2, 4], [1, 2, 4, 8], [1, 2, 6, 12]][n]; for (const [i, x] of splits.entries()) SPLITS[i] = i ? Math.max(x * far, SPLITS[i - 1] * 1.6) : x; csm.maxFar = SPLITS[SPLITS.length - 1];
+      for (const l of csm.lights) l.shadow.mapSize.set(size, size); csm.updateFrustums(); this.eye?.addScalar(99);
     },
     /** How far the finest shadow has to reach: less when the eye is close to the warrior. In steps, so that it never swims. */
     closeness(d) { const w = d < 2.2 ? 3.4 : d < 3.6 && near0 < 5 ? 3.4 : d < 7.5 ? 10 : SPLITS[0]; if (w !== near0) { near0 = w; csm.updateFrustums(); this.eye?.addScalar(99); } },

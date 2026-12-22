@@ -1,7 +1,7 @@
 // The meadow: every blade is placed by the graphics card. The processor only says which squares of ground are in view.
 // Three lots of blades lie over one another: thick near you, thinner to forty metres, tufts to a hundred and thirty.
 import * as THREE from 'three/webgpu';
-import { wgslFn, texture, sampler, attribute, varying, vec3, vec4, float, storage, instanceIndex, positionWorld, transformNormalToView, normalize, cameraPosition, uniform, uniformArray, dot, max, pow, smoothstep, mix } from 'three/tsl';
+import { wgslFn, texture, sampler, attribute, varying, vec3, vec4, float, storage, instanceIndex, positionWorld, transformNormalToView, normalize, cameraPosition, uniform, uniformArray, dot, max, pow, smoothstep, mix, uint } from 'three/tsl';
 import { BladeMaterial } from '../lib/shading.js';
 import { LAYER } from '../lib/globals.js';
 import { SUN, ENV } from './sun_env.js';
@@ -168,6 +168,9 @@ function flowerGeo(near) {
   return g;
 }
 
+/** A step that visits every blade of a square once, in no visible order. */
+const gcd = (a, b) => (b ? gcd(b, a % b) : a), coprime = (n) => { let k = Math.max(1, Math.round(n * 0.618)); while (gcd(k, n) !== 1) k++; return k; };
+
 export class Meadow {
   constructor({ land, textures, marks, time, amount = 1 }) {
     this.group = new THREE.Group(); this.lots = [];
@@ -177,7 +180,7 @@ export class Meadow {
     const lot = (geo, tile, per, reach, width, height, flowers) => {
       const most = Math.ceil((Math.PI * (reach + tile) ** 2) / (tile * tile) * 0.62) + 24;
       const data = new Float32Array(most * 4), attr = new THREE.StorageBufferAttribute(data, 4), tiles = storage(attr, 'vec4', most).toReadOnly();
-      const n = per * per, T = tiles.element(instanceIndex.div(n)), id = instanceIndex.mod(n), lot4 = vec4(per, reach, width, height), v = attribute('position', 'vec3');
+      const n = per * per, some = uniform(n, 'uint'), stride = uint(coprime(n)), T = tiles.element(instanceIndex.div(some)), id = instanceIndex.mod(some).mul(stride).mod(n), thick = uniform(1), lot4 = flowers ? vec4(per, reach, width, height) : vec4(per, reach, thick.mul(width), height), v = attribute('position', 'vec3');
       const m = new BladeMaterial({ side: THREE.DoubleSide });
       let col, u;
       if (flowers) {
@@ -205,7 +208,7 @@ export class Meadow {
       m.receivedShadowPositionNode = positionWorld.add(vec3(0, 0.05, 0));
       geo.instanceCount = 0;
       const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.layers.set(LAYER.NO_REFLECT); mesh.name = flowers ? 'flowers' : 'grass';
-      this.group.add(mesh); this.lots.push({ geo, tile, reach, n, max: most, data, attr, mesh });
+      this.group.add(mesh); this.lots.push({ geo, tile, reach, n, all: n, some, thick, flowers, max: most, data, attr, mesh });
     };
     const q = Math.sqrt(amount);
     lot(bladeGeo(5), 3, Math.round(37 * q), 15, 0.0125, 0.62);
@@ -215,6 +218,8 @@ export class Meadow {
     lot(flowerGeo(false), 10, 13, 110, 2.6, 1, true);
     this.box = new THREE.Box3(); this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
   }
+  /** Share of the blades that is drawn. The rest grow a little broader, so the field stays closed. */
+  detail(k) { for (const L of this.lots) { L.n = Math.max(1, Math.round(L.all * k)); L.some.value = L.n; L.thick.value = Math.min(1.7, k ** -0.55); } }
   /** A ring of air from a blow. */
   gust(x, z, power) { this.air[this.nextAir].set(x, z, 0.002, power); this.nextAir = (this.nextAir + 1) % 4; }
   update(camera, dt) {

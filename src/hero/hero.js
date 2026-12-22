@@ -13,6 +13,7 @@ import { CLIPS } from './clips.js';
 const ONE = new THREE.Vector3(1, 1, 1), a = new THREE.Vector3(), b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), D = Math.PI / 180;
 const lerp = (x, y, t) => x + (y - x) * t, clamp = (x, l, h) => Math.min(h, Math.max(l, x)), ss = (l, h, x) => { const t = clamp((x - l) / (h - l), 0, 1); return t * t * (3 - 2 * t); };
 export const angle = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+const GOES = ['yaw', 'ph', 'speed', 'lean', 'gait', 't', 'calm', 'guard', 'breath', 'sag', 'turning', 'mix', 'blendTime', 'glint'];
 const KEYS = Object.keys(REST), GUARD = {}, UPPER = ['sp', 'sw', 'nw', 'np', 'azR', 'elR', 'rR', 'bp', 'by', 'er', 'brace', 'azL', 'elL', 'rL'];
 
 /** Foot over one stride: ph 0..1, on the ground for the first share d. Returns [forward -0.5..0.5 of the ground share, height, pitch deg]. */
@@ -24,9 +25,9 @@ function stride(ph, d, run) {
 
 export class Hero {
   constructor({ heightAt, noise, sun }) { this.heightAt = this.earth = heightAt; this.noise = noise; this.sun = sun; this.group = new THREE.Group(); this.pose = new HeroPose(heightAt); this.out = {}; this.ch = { ...REST }; this.from = { ...REST }; this.mix = 1; }
-  async make(voxel) {
+  async make(voxel, say = () => {}) {
     this.skin = new Skin(BONES.length); this.mat = heroMaterial({ skin: this.skin, noise: this.noise }); this.u = this.mat.userData.u; this.mesh = new THREE.Group();
-    for (const [name, P] of Object.entries(PARTS)) { const R = await sculpt({ name: 'hero-' + name, solids: P.solids, bones: BONES, style: { ...STYLE, soft: P.soft }, box: P.box, voxel: voxel * P.voxel, cells: 24 }), m = new THREE.Mesh(R.geometry, this.mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.mesh.add(m); }
+    let made = 0; const all = Object.keys(PARTS).length; for (const [name, P] of Object.entries(PARTS)) { say(made++ / all); const R = await sculpt({ name: 'hero-' + name, solids: P.solids, bones: BONES, style: { ...STYLE, soft: P.soft }, box: P.box, voxel: voxel * P.voxel, cells: 24 }), m = new THREE.Mesh(R.geometry, this.mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.mesh.add(m); }
     this.features = new Features({ eye: EYE, eyeR: EYE_R, star: STAR, brow: BROW_STAR, noise: this.noise, glint: this.u.glint }); this.group.add(this.features.group); this.mood = { hurt: 0, tired: 0, glad: 0, fierce: 0 }; this.glint = 0;
     this.blade = heroSword(this.noise, this.u.glint);
     // the cloak: pinned from the star, round the right side of the neck and the back, to the left shoulder. Its front edge is thrown over the sword arm
@@ -40,10 +41,13 @@ export class Hero {
     this.place(0, 30, Math.PI);
   }
   place(x, z, yaw) {
-    this.pos = new THREE.Vector3(x, this.heightAt(x, z), z); this.yaw = yaw; this.vel = new THREE.Vector3(); this.ph = 0; this.speed = 0; this.act = null; this.lean = 0; this.sprint = 0; this.gait = 0; this.vy = 0; this.t = 0; this.calm = this.calmTo ?? 0; this.guard = 0; this.earth ??= this.heightAt; this.stand(null); this.pos.y = this.heightAt(x, z);
+    this.pos = new THREE.Vector3(x, this.heightAt(x, z), z); this.yaw = yaw; this.vel = new THREE.Vector3(); this.ph = 0; this.speed = 0; this.act = null; this.lean = 0; this.sprint = 0; this.gait = 0; this.vy = 0; this.t = 0; this.breath = 0; this.sag = 0; this.turning = false; this.glint = 0; this.pose.lookShare = 0; this.out = {}; this.calm = this.calmTo ?? 0; this.guard = 0; this.earth ??= this.heightAt; this.stand(null); this.pos.y = this.heightAt(x, z);
     const F = (g) => ({ p: this.spot(REST[g + 'x'], REST[g + 'z']), yaw: yaw + REST[g + 'w'] * D, pitch: 0, on: true, from: new THREE.Vector3(), fy: 0, lift: 0 }); this.feet = { L: F('l'), R: F('r') }; this.ch = { ...REST }; this.mix = 1; if (this.cape) { this.cape.ready = false; this.hair.first = true; } this.blend = 0;
   }
   spot(x, z, yaw = this.yaw, o = this.pos, out = new THREE.Vector3()) { const s = Math.sin(yaw), c = Math.cos(yaw); out.set(o.x + x * c + z * s, 0, o.z - x * s + z * c); out.y = this.heightAt(out.x, out.z); return out; }
+  /** All that decides how he goes on, as plain numbers, and back. */
+  state() { const f = (g) => ({ ...g, p: g.p.toArray(), from: g.from.toArray() }); const o = {}; for (const k of GOES) o[k] = this[k]; return { ...o, pos: this.pos.toArray(), look: this.pose.lookShare, ch: { ...this.ch }, last: { ...this.from }, out: { ...this.out }, mood: { ...this.mood }, feet: { L: f(this.feet.L), R: f(this.feet.R) } }; }
+  resume(s) { for (const k of GOES) this[k] = s[k]; this.pos.fromArray(s.pos); this.pose.lookShare = s.look; Object.assign(this.ch, s.ch); Object.assign(this.from, s.last); this.out = { ...s.out }; Object.assign(this.mood, s.mood); for (const g of ['L', 'R']) { const { p, from, ...o } = s.feet[g]; Object.assign(this.feet[g], o); this.feet[g].p.fromArray(p); this.feet[g].from.fromArray(from); } this.act = null; }
   /** What he stands on (the meadow, or a king's arm). */
   stand(fn) { this.heightAt = fn ?? (this.earth ??= this.heightAt); this.pose.heightAt = this.heightAt; }
   /** May something new begin? */
@@ -115,6 +119,8 @@ export class Hero {
     const r = this.pose.rig; this.feel(dt, r); r.skin(this.skin.data); this.skin.attr.needsUpdate = true; this.blade.matrix.compose(this.pose.sword.p, this.pose.sword.q, ONE); this.blade.matrixWorldNeedsUpdate = true;
     for (const B of this.bodies) { B.a.copy(r.joint(B.x)); B.b.copy(r.joint(B.y)); } const c = this.cape; c.ground = this.heightAt(this.pos.x, this.pos.z); c.update(dt, r, this.bodies, wind, time, this.heightAt); this.hair.update(dt, r, wind, time);
   }
+  /** Sets everything that rides on the skeleton to where the skeleton is (drawing between two steps). */
+  place2() { const r = this.pose.rig; r.skin(this.skin.data); this.skin.attr.needsUpdate = true; this.blade.matrix.compose(this.pose.sword.p, this.pose.sword.q, ONE); this.blade.matrixWorldNeedsUpdate = true; this.features.ride(r); this.hair.ride(r); }
   /** Where his eyes go, and his star. */
   feel(dt, r) {
     const M = this.mood; this.features.update(dt, r, this.eyesAt);

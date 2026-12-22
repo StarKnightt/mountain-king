@@ -35,20 +35,20 @@ export class World {
     say(0, 'light');
     this.textures = createNoiseTextures();
     this.rock = makeRockTexture(renderer);
-    this.sky = new Sky(renderer, scene, await makeCloudNoise(renderer));
+    this.sky = new Sky(renderer, scene, await makeCloudNoise(renderer)); say(0.04, 'clouds');
     this.land = new Land();
     const raise = this.land.raise();
-    await this.sky.bake((f) => f === 1 && say(0.2, 'clouds'));
+    await this.sky.bake((f) => say(0.04 + 0.08 * f, 'clouds'));
     this.sky.environment();
     this.lighting = createLighting({ scene, camera, renderer, mapSize: config.shadow });
     this.lighting.apply({ sunColor: ENV.sunCol, sky: [0.42, 0.62, 1.0], ground: [0.30, 0.34, 0.13], fill: 0.55, env: 0.8 });
-    await raise;
-    say(0.4, 'mountains');
+    say(0.12, 'mountains'); await raise;
+    say(0.27, 'ground');
     this.marks = new Marks(renderer, this.textures.noise);
-    scene.add(this.land.mesh({ textures: this.textures, scar: this.marks.scar }));
+    const land = this.land.mesh({ textures: this.textures, scar: this.marks.scar }); land.renderOrder = 10; scene.add(land);   // after everything that stands on it: what is covered costs nothing
     this.meadow = new Meadow({ land: this.land, textures: this.textures, marks: this.marks, time: this.time, amount: config.grass });
     scene.add(this.meadow.group);
-    say(0.5, 'ground');
+    say(0.33, 'river');
     const H = this.land.heightAt;
     this.wind = { uniforms: { time: this.time, strength: uniform(1), dir: uniform(new THREE.Vector2(0.86, 0.51)) } };
     this.rubble = new Rubble({ rock: this.rock, noise: this.textures.noise, time: this.time, heightAt: H });
@@ -60,12 +60,12 @@ export class World {
       accept: (x, z) => { const r = Math.hypot(x, z), n = this.land.normalAt(x, z, V0, 3), h = H(x, z); if (r < 74 || h > 330 || n.y < 0.72 || Math.abs(x - riverX(z)) < 11) return 0; return r < 130 ? 0.10 : 0.10 + 0.5 * Math.min(1, Math.max(0, (h - 8) / 40)); },
       pick: (x, z, r) => (r.next() < 0.75 ? 'spruce' : 'pine'),
     });
-    scene.add(createTrees({ trees: woods, heightAt: H, atmosphere: { uniforms: { sunDir: vec3(...SUN) } }, wind: this.wind, lod: { center: [0, 0], distance: 125, solid: 230 }, species: { spruce: { kind: 'conifer', height: [11, 21], crown: 0.9, radius: 0.24, leaf: 0x4a6a34, leafDry: 0x6b7c3a, bark: 0x4a3a2e }, pine: { kind: 'conifer', height: [10, 17], crown: 0.8, radius: 0.24, leaf: 0x5a7a38, leafDry: 0x84904a, bark: 0x5a4636 } } }).group);
+    this.woods = createTrees({ trees: woods, heightAt: H, atmosphere: { uniforms: { sunDir: vec3(...SUN) } }, wind: this.wind, lod: { center: [0, 0], distance: 125, solid: 230 }, species: { spruce: { kind: 'conifer', height: [11, 21], crown: 0.9, radius: 0.24, leaf: 0x4a6a34, leafDry: 0x6b7c3a, bark: 0x4a3a2e }, pine: { kind: 'conifer', height: [10, 17], crown: 0.8, radius: 0.24, leaf: 0x5a7a38, leafDry: 0x84904a, bark: 0x5a4636 } } }); scene.add(this.woods.group);
     this.river = new River({ renderer, scene, land: this.land, textures: this.textures, time: this.time });
     this.river.shoot();
     scene.add(this.river.mesh);
-    say(0.6, 'river');
-    const king = await sculpt({ name: 'king', solids: SOLIDS, bones: BONES, style: STYLE, box: BOX, voxel: config.voxel });
+    say(0.40, 'king');
+    const king = await sculpt({ name: 'king', solids: SOLIDS, bones: BONES, style: STYLE, box: BOX, voxel: config.voxel }, (f) => say(0.40 + 0.26 * f, 'king'));
     this.skin = new Skin(BONES.length, king.seeds.length / 4);
     const mat = stoneMaterial({ green: this.green, skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time });
     this.king = new THREE.Mesh(king.geometry, mat);
@@ -82,7 +82,7 @@ export class World {
     this.growth.paintFall(this.textures.noise); scene.add(this.growth.group);
     this.eyes = new Eyes({ places: EYES, time: this.time, lid: stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, mossy: 0, tone: [0.42, 0.40, 0.38], scale: 2.2, time: this.time, skinned: false, moving: true, bare: true }) });
     this.eyes.open = 1; scene.add(this.eyes.group);
-    say(0.8, 'king');
+    say(0.74, 'king');
     const sw = await sculpt({ name: 'sword', ...SWORD, voxel: config.voxel * 0.8 });
     const smat = stoneMaterial({ skin: new Skin(1, sw.seeds.length / 4), rock: this.rock, noise: this.textures.noise, mossy: 0, tone: [0.74, 0.78, 0.86], time: this.time, skinned: false, moving: true, life: this.life });
     this.sword = new THREE.Mesh(sw.geometry, smat); this.sword.castShadow = this.sword.receiveShadow = true;
@@ -90,11 +90,16 @@ export class World {
     this.crust = new Crust(); await this.crust.make({ rock: this.rock, noise: this.textures.noise, time: this.time, voxel: Math.max(0.1, config.voxel * 1.9), heightAt: H, x: 0, z: -14, yaw: 0 });
     this.crustTurf = new Growth({ geometry: this.crust.geometry, skin: this.crust.skin, time: this.time, wind: this.wind, amount: config.grass * 1.3, mound: true });
     scene.add(this.crust.mesh, this.crustTurf.group); this.crust.mesh.visible = false; this.crustTurf.group.visible = false;
-    this.hero = new Hero({ heightAt: H, noise: this.textures.noise }); await this.hero.make(config.heroVoxel); scene.add(this.hero.group); this.breeze = new THREE.Vector3(3.6, 0.35, 2.1);
-    say(1, 'done');
+    say(0.80, 'done'); this.hero = new Hero({ heightAt: H, noise: this.textures.noise }); await this.hero.make(config.heroVoxel, (f) => say(0.80 + 0.17 * f, 'done')); scene.add(this.hero.group); this.breeze = new THREE.Vector3(3.6, 0.35, 2.1);
+    say(1, 'warm');
   }
   /** Starts the fight's world: controller, effects, eye. */
-  begin() { this.fight = new Fight(this, this.camera); return this.fight; }
+  begin() { this.fight = new Fight(this, this.camera); if (this.state) this.detail(this.state); return this.fight; }
+  /** How much of everything is drawn just now (core/pace.js). */
+  detail(S) {
+    const was = this.state ?? {}; this.state = S; if (S.shadow !== was.shadow) this.lighting.detail(S.shadow); if (S.trees !== was.trees) this.woods.detail(S.trees);
+    if (S.grass !== was.grass) { this.meadow.detail(S.grass); const k = Math.max(0.5, S.grass); this.growth.detail(k); this.crustTurf.detail(k); } this.rubble.amount = S.dust; if (this.fight) this.fight.fx.amount = S.dust;
+  }
   /** Puts the king in one pose (tools, stills). */
   setPose(p) { this.life.value = 1;
     this.pose.apply({ ...REST, ...p });

@@ -5,6 +5,8 @@ const noise = (t, s) => Math.sin(t * 1.0 + s * 12.9) * 0.5 + Math.sin(t * 2.3 + 
 
 export class Eye {
   constructor(camera, heightAt) { this.camera = camera; this.heightAt = heightAt; this.p = new THREE.Vector3(); this.t = new THREE.Vector3(); this.fov = 55; this.trauma = 0; this.kick = new THREE.Vector3(); this.kickV = new THREE.Vector3(); this.first = true; this.time = 0; this.side = 1; this.turn = 0; this.rise = 0; }
+  /** Nothing left of the last fight: no shaking, no half finished turn. */
+  fresh() { this.first = true; this.turn = this.rise = this.trauma = this.time = 0; this.side = 1; this.swing = this.d = this.dodge = undefined; this.kick.set(0, 0, 0); this.kickV.set(0, 0, 0); }
   shake(x) { this.trauma = Math.min(1, this.trauma + x); }
   push(dir, power) { this.kickV.addScaledVector(dir, power); }
   /** hero: place of the warrior, king: { x, z, top }, blocks: columns to keep out of, stones: big loose ones, seen over or gone round */

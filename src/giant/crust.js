@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { sculpt } from '../sdf/build.js';
 import { Skin, stoneMaterial } from './stone.js';
+import { R as chance } from '../core/chance.js';
 
 const W = { b: 1 }, e = (c, r, k = 0.7, q) => ({ t: 'ell', c, r, k, q, w: W }), bx = (c, b, q, k = 0.35) => ({ t: 'box', c, b, rr: 0.35, k, q, w: W });
 /** In the frame of the sleeping king, ground at 0. */
@@ -31,17 +32,20 @@ export class Crust {
     const mat = stoneMaterial({ skin: this.skin, rock, noise, time, mossy: 1.0, grew: [0, 1, 0], turf: true }); mat.side = THREE.DoubleSide; mat.shadowSide = THREE.DoubleSide; this.mat = mat;
     this.mesh = new THREE.Mesh(R.geometry, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.geometry = R.geometry;
     this.base = new THREE.Vector3(x, heightAt(x, z), z); this.turn = new THREE.Quaternion().setFromAxisAngle(b.set(0, 1, 0), yaw);
-    this.bits = Array.from({ length: n }, (_, i) => ({ c: new THREE.Vector3(seeds[i * 4], seeds[i * 4 + 1], seeds[i * 4 + 2]), p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), free: 0, rest: false }));
+    this.bits = Array.from({ length: n }, (_, i) => ({ c: new THREE.Vector3(seeds[i * 4], seeds[i * 4 + 1], seeds[i * 4 + 2]), p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), free: 0, rest: false, p0: new THREE.Vector3(), q0: new THREE.Quaternion() }));
     this.reset();
   }
-  reset() { this.wide = 0; this.shake = 0; for (const t of this.bits) { t.p.copy(t.c).applyQuaternion(this.turn).add(this.base); t.q.copy(this.turn); t.free = 0; t.rest = false; t.sunk = 0; } this.done = false; this.write(); this.mesh.visible = true; this.mat.userData.u.heat.value = 0; }
+  reset() { this.wide = 0; this.shake = 0; for (const t of this.bits) { t.p.copy(t.c).applyQuaternion(this.turn).add(this.base); t.q.copy(this.turn); t.free = 0; t.rest = false; t.sunk = 0; t.lie = 0; t.v.set(0, 0, 0); t.w.set(0, 0, 0); t.p0.copy(t.p); t.q0.copy(t.q); } this.done = false; this.write(); this.mesh.visible = true; this.mat.userData.u.heat.value = 0; }
+  /** Drawn between the last two steps. */
+  show(k) { if (this.done && this.quiet) return; this.quiet = this.done; for (let i = 0; i < this.n; i++) { const t = this.bits[i], near = t.p.distanceToSquared(t.p0) < 0.4; q.copy(near ? t.q0 : t.q).slerp(t.q, k); b.copy(near ? t.p0 : t.p).lerp(t.p, k); a.copy(t.c).applyQuaternion(q); m.compose(b.sub(a), q, ONE); this.skin.data.set(m.elements, i * 16); } this.skin.attr.needsUpdate = true; }
   write() { for (let i = 0; i < this.n; i++) { const t = this.bits[i]; a.copy(t.c).applyQuaternion(t.q); m.compose(b.copy(t.p).sub(a), t.q, ONE); this.skin.data.set(m.elements, i * 16); } this.skin.attr.needsUpdate = true; }
   /** Lets go of a share of the pieces, the highest first. */
   shed(share, out) {
     const left = this.bits.filter((t) => !t.free).sort((x, y) => y.c.y - x.c.y), n = Math.ceil(left.length * share);
-    left.slice(0, n).forEach((t, i) => { t.wait = Math.random() * 0.5 + i * 0.012; t.free = 1; out?.(t); });
+    left.slice(0, n).forEach((t, i) => { t.wait = chance() * 0.5 + i * 0.012; t.free = 1; out?.(t); });
   }
   update(dt, time) {
+    for (const t of this.bits) { t.p0.copy(t.p); t.q0.copy(t.q); }
     if (this.done || dt <= 0) return;
     let busy = false;
     for (const t of this.bits) {
@@ -50,7 +54,7 @@ export class Crust {
         t.p.copy(a).add(b); if (this.shake > 0) { const k = this.shake * 0.03; t.p.x += Math.sin(time * 61 + t.c.x * 9) * k; t.p.y += Math.sin(time * 73 + t.c.z * 7) * k; t.p.z += Math.sin(time * 67 + t.c.y * 5) * k; } busy = true; continue;
       }
       if (t.rest) { if (t.sunk < 1) { t.sunk = Math.min(1, t.sunk + dt / 5); t.p.y -= (dt / 5) * 3.6; busy = true; } continue; } busy = true;   // earth goes back to earth
-      if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { b.copy(t.c); b.y = 0; b.normalize().applyQuaternion(this.turn); t.v.copy(b).multiplyScalar(2.6 + Math.random() * 3.2); t.v.y = 0.6 + Math.random() * 1.4; t.w.set(b.z, 0, -b.x).multiplyScalar(0.5 + Math.random() * 1.1); t.w.y = (Math.random() - 0.5) * 0.6; } continue; }
+      if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { b.copy(t.c); b.y = 0; b.normalize().applyQuaternion(this.turn); t.v.copy(b).multiplyScalar(2.6 + chance() * 3.2); t.v.y = 0.6 + chance() * 1.4; t.w.set(b.z, 0, -b.x).multiplyScalar(0.5 + chance() * 1.1); t.w.y = (chance() - 0.5) * 0.6; } continue; }
       t.v.y -= 9.81 * dt; t.p.addScaledVector(t.v, dt);
       const wl = t.w.length(); if (wl > 1e-4) { q.setFromAxisAngle(a.copy(t.w).divideScalar(wl), wl * dt); t.q.premultiply(q).normalize(); }
       // rides down over what is left of the hill, and lands on the turf
@@ -58,6 +62,6 @@ export class Crust {
       if (t.p.y < g + 0.25) { if (t.v.y < -2.5 && this.onLand) this.onLand(t.p, -t.v.y); t.p.y = Math.max(t.p.y, g); t.v.y *= -0.12; const f = Math.exp(-dt * 4.5); t.v.x *= f; t.v.z *= f; t.w.multiplyScalar(Math.exp(-dt * 5)); t.lie = (t.lie ?? 0) + dt; if (t.lie > 1.1) { t.rest = true; } }
       else t.lie = 0;
     }
-    this.write(); if (!busy) this.done = true;
+    if (!busy) this.done = true;
   }
 }

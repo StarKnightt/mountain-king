@@ -11,7 +11,7 @@ try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); if (i < 0) return def; const v = process.argv[i + 1]; return v === undefined || v.startsWith('--') ? true : v; };
 const [width, height] = String(arg('size', '1280x720')).split('x').map(Number), name = arg('name', 'shot'), out = path.resolve('.shots');
 fs.mkdirSync(out, { recursive: true });
-if (!arg('nobuild', false)) await build({ logLevel: 'error' });
+if (!arg('nobuild', false)) await build({ logLevel: 'error', mode: 'test' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
 const errors = watchPage(page, { echo: !!arg('log', false) });
 await page.goto(`${base}/?hud=0&hold=1&${arg('query', '')}`);

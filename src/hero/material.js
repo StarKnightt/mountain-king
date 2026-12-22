@@ -174,7 +174,10 @@ fn eyeCol(p: vec3f, noi: texture_2d<f32>, s: sampler) -> vec4f {
     this.t += dt; const q = rig.turn('head');
     rig.point('head', 0, this.eye[1], this.eye[2], _a); if (look) { _b.copy(look).sub(_a).applyQuaternion(_q.copy(q).invert()).normalize(); const y = Math.max(-0.44, Math.min(0.44, Math.atan2(_b.x, Math.max(_b.z, 0.05)))), x = Math.max(-0.30, Math.min(0.46, Math.asin(_b.y))); _g.set(y, x); } else _g.set(0, 0);
     if (this.t > (this.dartAt ?? 0)) { this.dartAt = this.t + 0.4 + Math.random() * 1.7; this.dart = [(Math.random() - 0.5) * 0.07, (Math.random() - 0.5) * 0.045]; } _g.x += this.dart?.[0] ?? 0; _g.y += this.dart?.[1] ?? 0; this.gaze.lerp(_g, 1 - Math.exp(-dt * 26));
-    for (const e of this.eyes) { rig.point('head', this.eye[0] * e.g, this.eye[1], this.eye[2], _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1)); e.o.matrixWorldNeedsUpdate = true; e.b.rotation.set(-this.gaze.y, this.gaze.x - e.g * 0.01, 0, 'YXZ'); }
+    this.ride(rig);
+  }
+  ride(rig) {
+    const q = rig.turn('head'); for (const e of this.eyes) { rig.point('head', this.eye[0] * e.g, this.eye[1], this.eye[2], _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1)); e.o.matrixWorldNeedsUpdate = true; e.b.rotation.set(-this.gaze.y, this.gaze.x - e.g * 0.01, 0, 'YXZ'); }
     rig.point('chest', ...this.starAt, _a); _q2.setFromEuler(_e.set(-0.34, -0.20, 0.06)); this.star.matrix.compose(_a, _q.copy(rig.turn('chest')).multiply(_q2), _s.set(1, 1, 1)); this.star.matrixWorldNeedsUpdate = true;
     rig.point('head', ...this.browAt, _a); _q2.setFromEuler(_e.set(-0.42, 0, 0)); this.brow.matrix.compose(_a, _q.copy(q).multiply(_q2), _s); this.brow.matrixWorldNeedsUpdate = true;
   }

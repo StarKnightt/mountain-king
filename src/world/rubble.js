@@ -4,9 +4,10 @@ import * as THREE from 'three/webgpu';
 import { storage, instanceIndex, attribute, varying, vec4 } from 'three/tsl';
 import { sculpt } from '../sdf/build.js';
 import { stoneMaterial, Skin } from '../giant/stone.js';
+import { R } from '../core/chance.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-const a = V(), b = V(), c = V(), n = V(), rel = V(), dv = V(), q0 = Q(), m0 = new THREE.Matrix4(), s0 = V();
+const a = V(), b = V(), c = V(), n = V(), rel = V(), dv = V(), q0 = Q(), q1 = Q(), m0 = new THREE.Matrix4(), s0 = V();
 const rnd = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 
 const W = { b: 1 }, rockStyle = { kind: 'rock', reach: 0.4, soft: 0.3, spacing: 1.6, plate: 0.35, layer: 0.34, groove: 0.03, big: 0.16, mid: 0.075, small: 0.03, shelf: 0.05, fine: [], occ: 0.4 };
@@ -28,7 +29,7 @@ export const PIECES = {
 };
 
 export class Rubble {
-  constructor({ rock, noise, time, heightAt }) { this.mat = { rock, noise, time }; this.heightAt = heightAt; this.kinds = {}; this.bodies = []; this.group = new THREE.Group(); this.onHit = null; }
+  constructor({ rock, noise, time, heightAt }) { this.mat = { rock, noise, time }; this.heightAt = heightAt; this.amount = 1; this.owed = 0; this.kinds = {}; this.bodies = []; this.group = new THREE.Group(); this.onHit = null; }
   async make(rooms) {
     for (const [name, room] of Object.entries(rooms)) {
       const P = PIECES[name], { geometry } = await sculpt({ name, solids: P.solids, bones: ['b'], style: P.style, box: P.box, voxel: P.voxel, cells: 20 });
@@ -50,10 +51,12 @@ export class Rubble {
   }
   /** Puts a piece in the world. moving: it falls. loose: may be reused when there is no room. */
   add(kind, { p, q, size = 1, v = null, w = null, glow = 0, fresh = 0, loose = true, tag = null }) {
+    if (!q) q0.set(R() - 0.5, R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    if (this.amount < 1 && loose && v && size < 0.45) { this.owed += this.amount; if (this.owed < 1) return null; this.owed--; }
     const K = this.kinds[kind]; let B;
-    if (K.count < K.room) { B = { K, id: K.count++, p: V(), q: Q(), v: V(), w: V() }; K.list.push(B); this.bodies.push(B); }
+    if (K.count < K.room) { B = { K, id: K.count++, p: V(), q: Q(), v: V(), w: V(), p0: V(), q0: Q() }; K.list.push(B); this.bodies.push(B); }
     else { B = K.list.filter((x) => x.loose).sort((x, y) => x.born - y.born)[0]; if (!B) return null; }
-    B.p.copy(p); if (q) B.q.copy(q); else B.q.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    B.p.copy(p); if (q) B.q.copy(q); else B.q.copy(q0); B.tick = -9;
     B.size = size; B.loose = loose; B.born = (this.age = (this.age ?? 0) + 1); B.tag = tag; B.glow = glow; B.fresh = fresh; B.still = 0; B.hits = 0; B.gone = false;
     B.half = K.half.map((h) => h * size); B.r2 = (B.half[0] ** 2 + B.half[1] ** 2 + B.half[2] ** 2) * 0.36; B.reach = Math.hypot(...B.half);
     B.awake = !!v; B.v.set(0, 0, 0); B.w.set(0, 0, 0); if (v) B.v.copy(v); if (w) B.w.copy(w);
@@ -63,12 +66,21 @@ export class Rubble {
     const K = B.K; m0.compose(B.p, B.q, s0.setScalar(B.gone ? 0.0001 : B.size)); K.data.set(m0.elements, B.id * 16);
     K.look[B.id * 4] = B.glow; K.look[B.id * 4 + 1] = B.fresh; K.dirty = true;
   }
+  /** Before a step: where everything that moves is now. */
+  before() { this.tick = (this.tick ?? 0) + 1; for (const B of this.bodies) if (B.awake || B.held) { B.p0.copy(B.p); B.q0.copy(B.q); B.tick = this.tick; } }
+  /** Drawn between the last two steps. */
+  show(k) {
+    const last = this.late ?? []; this.late = []; for (const B of last) if (B.tick !== this.tick) this.put(B);
+    for (const B of this.bodies) if (B.tick === this.tick && !B.gone) { a.copy(B.p); q1.copy(B.q); if (B.p0.distanceToSquared(a) < 1) { B.p.lerpVectors(B.p0, a, k); B.q.copy(B.q0).slerp(q1, k); this.put(B); B.p.copy(a); B.q.copy(q1); } else this.put(B); this.late.push(B); }
+    this.flush();
+  }
+  flush() { for (const K of Object.values(this.kinds)) if (K.dirty) { K.attr.needsUpdate = K.lattr.needsUpdate = true; K.g.instanceCount = K.count; K.dirty = false; } }
   /** The valley as it was before the first blow, to come back to. */
   remember() { this.kept = this.bodies.map((B) => ({ B, p: B.p.clone(), q: B.q.clone(), size: B.size, glow: B.glow, fresh: B.fresh, loose: B.loose, born: B.born })); this.rooms = Object.values(this.kinds).map((K) => [K, K.count]); }
   restore() {
-    if (!this.kept) return this.remember();
+    this.age = 0; this.owed = 0; this.late = []; if (!this.kept) return this.remember();
     for (const [K, n] of this.rooms) { for (const B of K.list.slice(n)) { B.gone = true; B.awake = false; this.put(B); } K.count = n; K.list.length = n; K.dirty = true; }
-    for (const { B, p, q, ...o } of this.kept) { Object.assign(B, o, { awake: false, gone: false, still: 0, hits: 0 }); B.p.copy(p); B.q.copy(q); B.v.set(0, 0, 0); B.w.set(0, 0, 0); B.half = B.K.half.map((h) => h * B.size); B.r2 = (B.half[0] ** 2 + B.half[1] ** 2 + B.half[2] ** 2) * 0.36; B.reach = Math.hypot(...B.half); this.put(B); }
+    for (const { B, p, q, ...o } of this.kept) { Object.assign(B, o, { awake: false, gone: false, still: 0, hits: 0, held: false, tick: -9 }); B.p.copy(p); B.q.copy(q); B.v.set(0, 0, 0); B.w.set(0, 0, 0); B.half = B.K.half.map((h) => h * B.size); B.r2 = (B.half[0] ** 2 + B.half[1] ** 2 + B.half[2] ** 2) * 0.36; B.reach = Math.hypot(...B.half); this.put(B); }
     this.bodies = this.kept.map((k) => k.B);
   }
   wake(B, v, w) { B.awake = true; B.still = 0; if (v) B.v.add(v); if (w) B.w.add(w); }
@@ -81,7 +93,6 @@ export class Rubble {
       if (B.glow > 0) B.glow = Math.max(0, B.glow - dt * 0.12);
       this.put(B);
     }
-    for (const K of Object.values(this.kinds)) if (K.dirty) { K.attr.needsUpdate = K.lattr.needsUpdate = true; K.g.instanceCount = K.count; K.dirty = false; }
   }
   step(B, h) {
     B.v.y -= 9.81 * h; B.p.addScaledVector(B.v, h);

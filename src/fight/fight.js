@@ -5,8 +5,9 @@ import { Fx, Trail } from './fx.js';
 import { Eye } from './camera.js';
 import { angle } from '../hero/hero.js';
 import { LAYER } from '../lib/globals.js';
+import { R } from '../core/chance.js';
 
-const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), e = V(), UP = new THREE.Vector3(0, 1, 0), R = Math.random;
+const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), e = V(), UP = new THREE.Vector3(0, 1, 0);
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x)), lerp = (x, y, t) => x + (y - x) * t, ss = (l, h, x) => { const t = clamp((x - l) / (h - l), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Fight {
@@ -21,12 +22,13 @@ export class Fight {
     world.rubble.onHit = (B, v) => { if (B.size > 0.3 && this.sub++ % 2 === 0) this.fx.crumble(B.p, UP, clamp(B.size * v * 0.10, 0.2, 1.4)); };
     this.reset();
   }
-  reset({ awake = false } = {}) {
+  /** awake: he stands already. keep: the warrior goes on from where he is (out of the menu into the valley) */
+  reset({ awake = false, keep = false } = {}) {
     this.missile = null; this.fx.clear(); this.steel.pts.length = this.slab.pts.length = 0; this.world.rubble.restore(); for (const C of this.world.columns) C.down = false; this.rumbleFor = 0; this.flash = 0; this.hero.stand?.(null); this.eye.rise = 0;
-    this.t = 0; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.over = false; this.aloft = false; this.hitBy = null; this.shedding = 0; this.wide = 0;
+    this.t = 0; this.beat = 0; this.touch = null; this.closest = 9; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.over = false; this.aloft = false; this.hitBy = null; this.shedding = 0; this.wide = 0;
     this.world.growth.flow.value = 1; this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0, spent: 0 });
     if (awake) { this.king.place(0, -14, 0); this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = false; this.life = this.lifeTo = 1; this.open = this.openTo = 1; }
-    else { this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; } this.hero.place(1.2, awake ? 7 : 12.5, Math.PI); this.eye.first = true; this.eye.turn = 0; this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
+    else { this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; } if (!keep) this.hero.place(1.2, awake ? 7 : 12.5, Math.PI); this.eye.fresh(); this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
   }
   sound(name, p, power = 1) { this.on?.(name, p, power); }
   hold(s) { this.stop = Math.max(this.stop, s); }
@@ -76,17 +78,17 @@ export class Fight {
   /** The rock leaves his hand and comes for the place where the warrior will be. */
   launch() {
     const M = this.missile; if (!M || M.state !== 'hand') return; const h = this.hero, v = d.set(Math.sin(h.yaw), 0, Math.cos(h.yaw)).multiplyScalar(h.speed || 0), D = M.B.p.distanceTo(h.pos), T = clamp(D / 21, 0.55, 1.15); a.copy(h.pos).addScaledVector(v, T * 0.55); a.y = this.heightAt(a.x, a.z) + 1.0; b.copy(a).sub(M.B.p).divideScalar(T); b.y += 4.905 * T;
-    M.B.half = M.B.K.half.map((x) => x * M.B.size); M.B.v.copy(b); M.B.w.set(R() * 6 - 3, R() * 4 - 2, R() * 6 - 3); M.B.awake = true; M.B.still = 0; M.B.hits = 0; M.state = 'air'; M.t = 0; M.T = T; this.sound('throw', M.B.p, 1);
+    M.B.half = M.B.K.half.map((x) => x * M.B.size); M.B.v.copy(b); M.B.w.set(R() * 6 - 3, R() * 4 - 2, R() * 6 - 3); M.B.awake = true; M.B.held = false; M.B.still = 0; M.B.hits = 0; M.state = 'air'; M.t = 0; M.T = T; this.sound('throw', M.B.p, 1);
   }
   carrying(dt) {
     const M = this.missile; if (!M) return; M.t += dt; const B = M.B;
-    if (M.state === 'hand') { this.king.pose.rig.point('handL', 4.95, 3.55, 0.75, B.p); B.awake = false; this.world.rubble.put(B); if (!this.king.act || this.king.act.name !== 'throw') this.dropMissile(); return; }
-    if (R() < 0.7) this.fx.add(0, B.p, a.set(R() - 0.5, R() - 0.5, R() - 0.5), 0.9, 0.35, { drag: 2, weight: 0.04, grow: 1.6 });
+    if (M.state === 'hand') { this.king.pose.rig.point('handL', 4.95, 3.55, 0.75, B.p); B.awake = false; B.held = true; this.world.rubble.put(B); if (!this.king.act || this.king.act.name !== 'throw') this.dropMissile(); return; }
+    for (let i = 0; i < this.beats; i++) if (R() < 0.7) this.fx.add(0, B.p, a.set(R() - 0.5, R() - 0.5, R() - 0.5), 0.9, 0.35, { drag: 2, weight: 0.04, grow: 1.6 });
     if (M.state === 'air') { const h = this.hero.pos; a.set(h.x, h.y + 1 + (this.hero.ch.lift ?? 0), h.z); if (B.p.distanceTo(a) < 1.75 && !M.done) { M.done = true; this.meets('boulder', 34, B.p); }
       if (B.hits > 0 || !B.awake) { M.state = 'down'; M.t = 0; const g = this.heightAt(B.p.x, B.p.z); a.set(B.p.x, g + 0.2, B.p.z); this.fx.footfall(a, 1.7); this.world.marks.cut(a.x - B.v.x * 0.05, a.z - B.v.z * 0.05, a.x + B.v.x * 0.06, a.z + B.v.z * 0.06, 1.1, 2.6, 1); this.eye.shake(0.5); this.sound('boulder', a, 1); this.topple(a.x, a.z, a.x + B.v.x * 0.3, a.z + B.v.z * 0.3); } }
     else if (M.t > 1.2) this.missile = null;
   }
-  dropMissile() { const M = this.missile; if (M?.state === 'hand') { M.B.v.set(0, 0, 0); M.B.awake = true; } this.missile = null; }
+  dropMissile() { const M = this.missile; if (M?.state === 'hand') { M.B.v.set(0, 0, 0); M.B.awake = true; M.B.held = false; } this.missile = null; }
   /** Two halves, one to each side of him. */
   split() {
     const M = this.missile; if (!M) return; const B = M.B; B.gone = true; B.awake = false; this.world.rubble.put(B); const v = B.v.clone(), s = V().crossVectors(v, UP).normalize(); for (let i = 0; i < 9; i++) { const g = i % 2 ? 1 : -1; this.world.rubble.add(['lump', 'slab', 'shard'][i % 3], { p: a.copy(B.p).addScaledVector(s, g * 0.4), size: 0.3 + R() * 0.4, fresh: 0.9, v: b.copy(v).multiplyScalar(0.35 + R() * 0.2).addScaledVector(s, g * (3 + R() * 4)).setY(2 + R() * 3), w: new THREE.Vector3(R() * 12 - 6, R() * 12 - 6, R() * 12 - 6) }); } this.fx.crumble(B.p, UP, 2.4); this.missile = null;
@@ -149,7 +151,7 @@ export class Fight {
     const K = this.king, A = K.act, S = this.sw, O = this.old; O[0].copy(S[0]); O[1].copy(S[1]); K.blade(S[0], S[1]); if (!A?.c.active) return; const [t0, t1] = A.c.active;
     if (A.t > t0 - 0.12 && A.t < t1 + 0.14) this.slab.push(S[0], S[1], this.t);
     // the grass goes down under it, and dust is drawn along
-    if (A.t > t0 && A.t < t1) { a.copy(S[1]); const h = a.y - this.heightAt(a.x, a.z); if (h < 2.6) { this.world.marks.press(O[1].x, O[1].z, S[1].x, S[1].z, 3.4, 1, true); for (let i = 0; i < 2; i++) { b.lerpVectors(S[0], S[1], 0.72 + R() * 0.28); b.y = this.heightAt(b.x, b.z) + 0.2; c.copy(S[1]).sub(O[1]).multiplyScalar(4).setY(1.5 + R() * 2).clampLength(0, 9); this.fx.add(0, b, c, 0.9 + R() * 0.6, 0.30 + R() * 0.25, { drag: 2.6, weight: 0.03, grow: 2, spin: R() - 0.5 }); this.fx.add(2, b, c, 1.3, 0.1, { drag: 1.5, weight: 0.4, spin: 8 }); } } }
+    if (A.t > t0 && A.t < t1) { a.copy(S[1]); const h = a.y - this.heightAt(a.x, a.z); if (h < 2.6) { this.world.marks.press(O[1].x, O[1].z, S[1].x, S[1].z, 3.4, 1, true); for (let i = 0; i < 2 * this.beats; i++) { b.lerpVectors(S[0], S[1], 0.72 + R() * 0.28); b.y = this.heightAt(b.x, b.z) + 0.2; c.copy(S[1]).sub(O[1]).multiplyScalar(4).setY(1.5 + R() * 2).clampLength(0, 9); this.fx.add(0, b, c, 0.9 + R() * 0.6, 0.30 + R() * 0.25, { drag: 2.6, weight: 0.03, grow: 2, spin: R() - 0.5 }); this.fx.add(2, b, c, 1.3, 0.1, { drag: 1.5, weight: 0.4, spin: 8 }); } } }
     const w = A.c.hits ?? [], i = w.findIndex(([x, y]) => A.t >= x && A.t <= y); if (i < 0 || (A.done ??= 0) & (1 << i)) return;
     for (let k = 1; k <= 8; k++) { a.lerpVectors(O[0], S[0], k / 8); b.lerpVectors(O[1], S[1], k / 8); const q = this.toHero(a, b); this.closest = Math.min(this.closest ?? 9, q); if (q < 1.3) { A.done |= 1 << i; this.contact?.(A.name, i, A.t); this.meets('blade', { smash: 46, sweep: 37, combo: 31, leap: 42 }[A.name] ?? 34, { x: lerp(this.king.pose.x, this.touch.x, 0.6), z: lerp(this.king.pose.z, this.touch.z, 0.6) }); return; } }
   }
@@ -168,8 +170,9 @@ export class Fight {
   }
   /** One step of real time. brain gives what everybody wants. */
   update(real) {
+    this.beat = (this.beat ?? 0) + real * 60 + 1e-9; this.beats = Math.floor(this.beat); this.beat -= this.beats; this.real = real;   // what is thrown out a little at a time keeps sixty to the second at every frame rate
     let dt = real; if (this.slowFor > 0) { this.slowFor -= real; dt *= lerp(1, this.slow, clamp(this.slowFor / 0.18, 0, 1)); } if (this.stop > 0) { this.stop -= real; dt *= 0.04; }
-    this.t += dt; const K = this.king, W = this.world, want = this.brain?.think(dt, this) ?? {}, hero = this.hero;
+    this.fx.update(this.t); this.t += dt; this.steel.live = this.slab.live = false; const K = this.king, W = this.world, want = this.brain?.think(dt, this) ?? {}, hero = this.hero;
     if (this.rumbleFor > 0) { this.rumbleFor -= dt; if (this.rumbleFor <= 0) this.rumble = 0; } if (this.rumble > 0) this.eye.trauma = Math.max(this.eye.trauma, this.rumble); if (K.act?.name === 'wake' && K.act.t > 6) this.rumble = this.rumbleFor > 0 ? this.rumble : 0;
     K.update(dt, { target: want.target ?? null, walk: want.walk ?? 0, look: want.look ?? null, events: this.kingEvent });
     hero.update(dt, { move: want.move ?? [0, 0], run: want.run ?? 1, face: want.face ?? null, look: want.heroLook ?? null, guard: !!want.guard, calm: want.calm ?? 0, wind: W.breeze, time: this.t, events: this.heroEvent }); this.bounds();
@@ -178,9 +181,11 @@ export class Fight {
     this.brush(); this.strikes(); this.threat(); this.grabbing(); this.carrying(dt); this.waving(dt); this.settle(dt); const A = hero.act; if (A?.c.active && A.t > A.c.active[0] - 0.015 && A.t < A.c.active[1] + 0.02) this.steel.push(hero.along(0, a), hero.along(1, b), this.t);
     this.crust.wide = lerp(this.crust.wide, this.wide, 1 - Math.exp(-dt * 7)); this.crust.update(dt, this.t);
     this.life = lerp(this.life, this.lifeTo, 1 - Math.exp(-dt * 1.7)); this.open = clamp(this.open + Math.sign(this.openTo - this.open) * dt / 0.9, 0, 1); W.eyes.open = ss(0, 1, this.open); W.eyes.fire.value = 0.3 + 0.7 * this.life; W.life.value = this.life; this.flash = Math.max(0, (this.flash ?? 0) - dt * 5);
-    W.marks.press(hero.pos.x, hero.pos.z, hero.pos.x + 0.05, hero.pos.z, 0.62, 0.55); for (const f of Object.values(K.feet)) if (f.p.y - this.heightAt(f.p.x, f.p.z) < 0.4) W.marks.press(f.p.x, f.p.z, f.p.x + 0.05, f.p.z, 1.9, 1);
-    this.steel.update(this.t); this.slab.update(this.t); this.fx.update(this.t); this.dt = dt; return dt;
+    if (this.beats) W.marks.press(hero.pos.x, hero.pos.z, hero.pos.x + 0.05, hero.pos.z, 0.62, 0.55); if (this.beats) for (const f of Object.values(K.feet)) if (f.p.y - this.heightAt(f.p.x, f.p.z) < 0.4) W.marks.press(f.p.x, f.p.z, f.p.x + 0.05, f.p.z, 1.9, 1);
+    this.fx.update(this.t); this.dt = dt; return dt;
   }
+  /** The light the edges leave in the air, at the time of the picture. */
+  trails(t) { this.fx.update(t); this.king.blade(c, d); this.slab.update(t, c, d); this.steel.update(t, this.hero.along(0, a), this.hero.along(1, b)); }
   /** What the eye must not have between itself and the warrior: his legs, his arms, his sword. */
   /** Loose stone big enough to stand between the eye and the warrior, as short thick lines. */
   boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; out.push(L); } return out; }

@@ -1,5 +1,6 @@
 // The menus and the few things on screen while fighting, bound to the markup in index.html.
 import { carve } from './carve.js';
+import still from './still.jpg';   // taken from the game itself, for those it cannot run for
 const $ = (id) => document.getElementById(id), rng = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 const SCREENS = ['start', 'paused', 'controls', 'lost', 'won'], STAR = '<svg viewBox="-10 -10 20 20"><path d="M0-10 1.9-4.2 5.4-5.4 4.2-1.9 10 0 4.2 1.9 5.4 5.4 1.9 4.2 0 10-1.9 4.2-5.4 5.4-4.2 1.9-10 0-4.2-1.9-5.4-5.4-1.9-4.2z"/></svg>';
 const SAY = { light: 'morning light', clouds: 'clouds', mountains: 'raising the mountains', ground: 'grass and flowers', river: 'the river', king: 'the king under the hill', done: 'Starknight', warm: 'waking up' };
@@ -58,6 +59,11 @@ export function createUI() {
     get chosen() { return items().includes(document.activeElement); },
     choose() { const all = items(); (all.includes(document.activeElement) ? document.activeElement : all[0])?.click(); },
     muted(m) { for (const b of mutes) b.textContent = m ? 'sound: off' : 'sound: on'; },
+    /** Test builds: G marks a moment, and the marks can be taken home. */
+    noted() { let n = $('noted'); if (!n) { n = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'noted', textContent: 'noted' })); n.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;font:600 14px/1 inherit;color:#fff;text-shadow:0 1px 6px #000a;transition:opacity .4s;pointer-events:none'; } n.style.opacity = 1; clearTimeout(this.nt); this.nt = setTimeout(() => { n.style.opacity = 0; }, 900); for (const b of document.querySelectorAll('.save-notes')) b.hidden = false; },
+    notes(save) { for (const nav of document.querySelectorAll('#paused .menu, #lost .menu, #won .menu')) { const b = document.createElement('button'); b.className = 'save-notes'; b.hidden = true; b.textContent = 'save glitch notes'; b.addEventListener('click', save); nav.append(b); } },
+    /** late: some of it only comes with the next start */
+    picture(p, late) { for (const b of document.querySelectorAll('.picture')) b.textContent = `picture: ${p}`; for (const b of document.querySelectorAll('.anew')) b.hidden = !late; },
     best(t, stone) { const b = $('best'); b.hidden = !t && !(stone < 100); b.textContent = t ? `your fastest win: ${clock(t)}` : `closest so far: ${Math.max(1, Math.round(stone))}% of the mountain was left`; },
     /** quiet: before he has woken there is nothing to show */
     hud(f, quiet) {
@@ -71,12 +77,21 @@ export function createUI() {
     won({ time, parries, tries, first }) { $('sum').textContent = `${clock(time)}, ${parries} ${parries === 1 ? 'blow' : 'blows'} turned${tries > 1 ? `, on try ${tries}` : ', on the first try'}${first ? '. your fastest' : ''}`; ui.show('won', -1); },
     bind(on) {
       for (const [id, fn] of Object.entries({ fight: on.fight, watch: on.watch, how: on.controls, how2: on.controls, back: on.back, resume: on.resume, restart: on.again, again: on.again, more: on.fight, quit: on.home, leave: on.home, done: on.home })) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
-      for (const b of mutes) b.addEventListener('click', () => on.mute()); for (const b of document.querySelectorAll('.menu button')) b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }));
+      for (const b of mutes) b.addEventListener('click', () => on.mute()); for (const b of document.querySelectorAll('.picture')) b.addEventListener('click', () => on.picture()); for (const b of document.querySelectorAll('.anew')) b.addEventListener('click', () => location.reload()); for (const b of document.querySelectorAll('.menu button')) b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }));
     },
   };
   if (!ui.keys) { $('fight').hidden = $('how').hidden = $('more').hidden = true; $('about').textContent += ' fighting it yourself needs a computer.'; }
   ui.loading(0, 'light'); return ui;
 }
 export const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-export function showFallback() { for (const e of document.querySelectorAll('.screen, #view, #title')) e.hidden = true; const f = $('fallback'); if (!f.querySelector('.carved')) f.querySelector('[data-carve]').innerHTML = carve('mountain king'); f.hidden = false; }
+const WHY = {
+  webgpu: ['this fight is drawn with WebGPU, and this browser does not have it. open the page in a recent Chrome or Edge on a computer.', ''],
+  phone: ['this fight needs a computer, with a keyboard and mouse or a gamepad. send yourself the link and come back.', ''],
+  lost: ['the graphics card let go of the picture for a moment. it is coming back.', ''],
+  lostagain: ['the graphics card keeps letting go of the picture. close other heavy pages first, then try a lighter picture.', 'try again on low'],
+  broken: ['something went wrong while the valley was being built.', 'try again'],
+};
+/** Instead of the game: its picture, and in plain words why. */
+export function showFallback(why = 'webgpu') {
+  for (const e of document.querySelectorAll('.screen, #view, #title')) e.hidden = true; const f = $('fallback'), [text, act] = WHY[why]; f.style.setProperty('--still', `url(${still})`); f.querySelector('p').textContent = text; const b = f.querySelector('button'); b.hidden = !act; b.textContent = act; b.onclick = () => { if (why === 'lostagain') { try { localStorage.setItem('mountain-king:picture', JSON.stringify({ picture: 'low' })); sessionStorage.clear(); } catch {} } location.reload(); }; if (!f.querySelector('.carved')) f.querySelector('[data-carve]').innerHTML = carve('mountain king'); f.hidden = false; }
 export function hideAll() { for (const e of document.querySelectorAll('.screen, #title')) e.hidden = true; document.body.dataset.screen = 'bare'; }

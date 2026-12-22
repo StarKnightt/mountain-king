@@ -75,17 +75,18 @@ function findChromium() {
   return undefined;
 }
 
-/** Launches headless Chromium. `channel: 'chromium'` is the new headless mode, which has the real GPU stack. */
-export async function launch({ headless = true } = {}) {
-  const exe = findChromium();
-  const how = exe ? { executablePath: exe, args: headless ? [...GPU_ARGS, '--headless=new'] : GPU_ARGS } : { channel: 'chromium', args: GPU_ARGS };
+/** Launches headless Chromium. `channel: 'chromium'` is the new headless mode, which has the real GPU stack.
+ *  small: on the processor's own little graphics chip (the weak laptop of the speed tests). free: no waiting for the screen. */
+export async function launch({ headless = true, small = false, free = false } = {}) {
+  const exe = findChromium(), ARGS = [...GPU_ARGS.filter((a) => !small || a !== '--force_high_performance_gpu'), ...(small ? ['--force_low_power_gpu', '--use-webgpu-power-preference=force-low-power'] : []), ...(free ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])];
+  const how = exe ? { executablePath: exe, args: headless ? [...ARGS, '--headless=new'] : ARGS } : { channel: 'chromium', args: ARGS };
   const browser = await chromium.launch({ headless, ...how });
   onExit(() => browser.close());
   return browser;
 }
 
-/** Prints the WebGPU adapter and refuses anything that is not the discrete GPU. */
-export async function assertGPU(page) {
+/** Prints the WebGPU adapter and refuses anything that is not the one asked for: the discrete GPU, unless a tool wants the small one. */
+export async function assertGPU(page, want = /nvidia/i) {
   const gpu = await page.evaluate(async () => {
     if (!navigator.gpu) return { error: 'navigator.gpu missing' };
     const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
@@ -94,8 +95,8 @@ export async function assertGPU(page) {
     return { vendor: i.vendor, architecture: i.architecture, description: i.description, fallback: !!(i.isFallbackAdapter ?? a.isFallbackAdapter) };
   });
   console.log('[gpu]', JSON.stringify(gpu));
-  if (gpu.error || gpu.fallback || !/nvidia/i.test(gpu.vendor || '')) {
-    throw new Error(`not running on the NVIDIA GPU: ${JSON.stringify(gpu)}`);
+  if (gpu.error || gpu.fallback || !want.test(gpu.vendor || '')) {
+    throw new Error(`not running on the GPU asked for (${want}): ${JSON.stringify(gpu)}`);
   }
   return gpu;
 }

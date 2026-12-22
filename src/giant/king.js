@@ -22,7 +22,7 @@ export class King {
     this.place(0, -14, 0);
   }
   place(x, z, yaw, clip = null) {
-    const P = this.pose; P.x = x; P.z = z; P.yaw = yaw; this.act = null; this.t = 0; this.ph = 0; this.speed = 0; this.gait = 0; this.carry = { x: 0, z: 0 }; this.jolt = { sp: 0, sw: 0, sr: 0, hx: 0, hz: 0, hy: 0, np: 0 }; this.joltV = { sp: 0, sw: 0, sr: 0, hx: 0, hz: 0, hy: 0, np: 0 }; this.mix = 1;
+    const P = this.pose; P.x = x; P.z = z; P.yaw = yaw; this.act = null; this.t = 0; this.ph = 0; this.speed = 0; this.gait = 0; this.carry = { x: 0, z: 0 }; this.idleT = 0; this.turning = false; this.out = {}; this.jolt = { sp: 0, sw: 0, sr: 0, hx: 0, hz: 0, hy: 0, np: 0 }; this.joltV = { sp: 0, sw: 0, sr: 0, hx: 0, hz: 0, hy: 0, np: 0 }; this.mix = 1;
     const k = clip ? CLIPS[clip].sample(0, {}) : REST; Object.assign(this.ch, k); this.feet = {};
     for (const [s, g] of [['L', 'l'], ['R', 'r']]) { const p = this.spot(k[g + 'x'], k[g + 'z']); p.y += k[g + 'y']; this.feet[s] = P.feet[s] = { p, yaw: yaw + k[g + 'w'] * D, pitch: k[g + 'p'] * D, on: true, from: new THREE.Vector3(), fy: 0 }; }
     for (const p of this.plates) p.broken = false; this.skin.plates.fill(0); this.skin.plateAttr.needsUpdate = true; this.lookShare = 0; if (clip) this.play(clip, { cut: true }); this.solve(0);

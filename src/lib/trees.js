@@ -348,7 +348,10 @@ export function createTrees({ trees, heightAt, atmosphere, wind, species = {}, v
       color.setScalar(0.85 + rng.next() * 0.3);
       leafMesh.setColorAt(i, color);
     });
+    // drawn in no particular order, so that leaving out the last half thins the whole wood evenly
+    { let r = (protoSeed * 2654435761) >>> 0; const t = new Float32Array(16), c = new Float32Array(3), M = [trunkMesh.instanceMatrix.array, leafMesh.instanceMatrix.array], C = leafMesh.instanceColor.array; for (let i = list.length - 1; i > 0; i--) { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; const j = Math.floor((r / 4294967296) * (i + 1)); for (const A of M) { t.set(A.subarray(i * 16, i * 16 + 16)); A.copyWithin(i * 16, j * 16, j * 16 + 16); A.set(t, j * 16); } c.set(C.subarray(i * 3, i * 3 + 3)); C.copyWithin(i * 3, j * 3, j * 3 + 3); C.set(c, j * 3); } }
     for (const mesh of [trunkMesh, leafMesh]) {
+      mesh.userData.far = Number(far); mesh.userData.all = list.length;
       // Trunks past the near ring are hidden by their crowns; the cards of mid trees are the costliest thing
       // to draw into four shadow cascades and add nothing at that distance, so only near trees and solid crowns cast.
       // farShadows false drops the solid crowns too (at dusk, under a sun line, they stand in shade anyway).
@@ -359,7 +362,10 @@ export function createTrees({ trees, heightAt, atmosphere, wind, species = {}, v
     }
   }
   console.log(`[trees] ${trees.length} trees, ${group.children.length / 2} prototypes`);
-  return { group };
+  /** 0 every tree, 1 and 2 fewer on the far slopes, and those throw no shadow. */
+  const casts = new Map(group.children.map((m) => [m, m.castShadow]));
+  const detail = (n) => { for (const m of group.children) { const f = m.userData.far; m.count = Math.round(m.userData.all * (f === 2 ? [1, 0.62, 0.38][n] : f === 1 ? [1, 0.85, 0.65][n] : 1)); m.castShadow = casts.get(m) && !(n && f); } };
+  return { group, detail };
 }
 
 /**

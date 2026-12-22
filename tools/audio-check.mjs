@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { build } from 'vite';
 import { serve, launch, assertGPU, watchPage, bye } from './lib/browser.mjs';
 
-const out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true }); if (!process.argv.includes('--nobuild')) await build({ logLevel: 'error' });
+const out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true }); if (!process.argv.includes('--nobuild')) await build({ logLevel: 'error', mode: 'test' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width: 320, height: 180 } }), errors = watchPage(page, {});
 await page.goto(`${base}/?hud=0&hold=1&check=1&q=low`); await assertGPU(page); await page.waitForFunction(() => window.__mk?.ready || window.__mkError, null, { timeout: 240000 }); const fail = await page.evaluate(() => window.__mkError); if (fail) await bye(1, fail);
 const got = await page.evaluate(async () => {

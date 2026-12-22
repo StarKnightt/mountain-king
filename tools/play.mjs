@@ -5,7 +5,7 @@ import path from 'node:path';
 import { build } from 'vite';
 import { serve, launch, assertGPU, watchPage, bye } from './lib/browser.mjs';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[i + 1]; };
-const [width, height] = String(arg('size', '1920x1080')).split('x').map(Number), out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true }); if (!arg('nobuild', false)) await build({ logLevel: 'error' });
+const [width, height] = String(arg('size', '1920x1080')).split('x').map(Number), out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true }); if (!arg('nobuild', false)) await build({ logLevel: 'error', mode: 'test' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width, height } }), errors = watchPage(page), files = [], bad = [];
 const snap = async (n) => { const f = path.join(out, `play-${n}.png`); await page.screenshot({ path: f }); files.push(n); }, wait = (ms) => page.waitForTimeout(ms), ok = (what, v) => { console.log(v ? 'ok  ' : 'BAD ', what); if (!v) bad.push(what); };
 const S = () => page.evaluate(() => { const m = window.__mk, g = m.game, f = m.play.fight, d = m.play.check; return { mode: g.mode, duel: d?.mode, t: f?.t, act: f?.hero.act?.name ?? null, x: f?.hero.pos.x, z: f?.hero.pos.z, hp: f?.hp, heals: f?.heals, stone: f?.stone, guard: f?.hero.guard, turn: f?.eye.turn, locked: !!document.pointerLockElement, music: g.ears?.sound.step ?? null, screen: document.body.dataset.screen }; });

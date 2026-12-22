@@ -12,7 +12,7 @@ import { serve, launch, assertGPU, watchPage, onExit, bye } from './lib/browser.
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); if (i < 0) return def; const v = process.argv[i + 1]; return v === undefined || v.startsWith('--') ? true : v; };
 const [width, height] = String(arg('size', '1920x1080')).split('x').map(Number), name = arg('name', 'film'), out = path.resolve('.shots'); fs.mkdirSync(out, { recursive: true });
-if (!arg('nobuild', false)) await build({ logLevel: 'error' });
+if (!arg('nobuild', false)) await build({ logLevel: 'error', mode: 'test' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), errors = watchPage(page, { echo: !!arg('log', false) });
 // the same seed always gives the same fight
 await page.addInitScript((s0) => { let s = s0; window.__seed = (n) => { s = (Math.imul(s0 * 7919 + n, 2654435761) ^ 0x5bd1e995) | 0; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('seed', 1)));

@@ -2,7 +2,8 @@
 import * as THREE from 'three/webgpu';
 import { angle } from '../hero/hero.js';
 import { HEART } from '../giant/body.js';
-const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), UP = new THREE.Vector3(0, 1, 0), R = Math.random;
+import { R } from '../core/chance.js';
+const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), UP = new THREE.Vector3(0, 1, 0);
 const lerp = (x, y, t) => x + (y - x) * t, clamp = (x, l, h) => Math.min(h, Math.max(l, x)), ss = (l, h, x) => { const t = clamp((x - l) / (h - l), 0, 1); return t * t * (3 - 2 * t); };
 export const WAKE = 4.2;                        // when he begins to stir
 /** How the numbers stand. Everything the fairness of the fight rests on is here. */
