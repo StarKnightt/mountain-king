@@ -71,7 +71,7 @@ export class Growth {
     const wg = new THREE.BufferGeometry(); this.wa = new THREE.BufferAttribute(wp, 3); this.wa.setUsage(THREE.DynamicDrawUsage); wg.setAttribute('position', this.wa); wg.setAttribute('uv', new THREE.BufferAttribute(wu, 2)); wg.setIndex(wi);
     const wm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.flow = uniform(1); this.wt = time;
     this.wm = wm; this.fall = new THREE.Mesh(wg, wm); this.fall.frustumCulled = false; this.fall.renderOrder = 6; this.group.add(this.fall);
-    this.hist = []; this.src = { p: new THREE.Vector3(1.35, 10.9, -2.25), bone: 'chest' };
+    this.hist = []; this.src = { p: new THREE.Vector3(1.35, 10.9, -2.75), bone: 'chest' };
   }
   paintFall(noise) {
     const noi = texture(noise), f = wgslFn(/* wgsl */`
@@ -103,7 +103,7 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
     const S = rig.point(this.src.bone, this.src.p.x, this.src.p.y, this.src.p.z, _c.clone()), h = this.hist, back = _d.set(0.12, 0.1, -1).applyQuaternion(rig.turn(this.src.bone));
     const prev = h[0]; if (prev && Math.abs(now - prev.t) > 0.25) h.length = 0;
     const vel = h.length && dt > 0 ? a.copy(S).sub(h[0].p).divideScalar(Math.max(now - h[0].t, 1e-3)).clampLength(0, 9).clone() : new THREE.Vector3();
-    h.unshift({ t: now, p: S.clone(), v: vel.multiplyScalar(0.6).addScaledVector(back, 0.95) }); while (h.length > 2 && now - h[h.length - 1].t > this.life + 0.2) h.pop();
+    h.unshift({ t: now, p: S.clone(), v: vel.multiplyScalar(0.22).addScaledVector(back, 1.7) }); while (h.length > 2 && now - h[h.length - 1].t > this.life + 0.2) h.pop();
     let k = 0; const arr = this.wa.array; let floor = false;
     for (let i = 0; i <= this.n; i++) {
       const age = (i / this.n) * this.life; while (k < h.length - 1 && now - h[k].t < age) k++;
@@ -124,12 +124,13 @@ export class Eyes {
     const g = new THREE.SphereGeometry(1, 40, 28), m = new THREE.MeshBasicNodeMaterial(), p = attribute('position', 'vec3');
     m.colorNode = wgslFn(/* wgsl */`
 fn iris(p: vec3f, t: f32, fire: f32) -> vec3f {
-  let r = length(p.xy) / 0.92; let a = atan2(p.y, p.x);
-  let rays = 0.55 + 0.25 * sin(a * 23.0 + sin(a * 7.0) * 2.0) + 0.20 * sin(a * 41.0 + r * 9.0);
-  let pupil = smoothstep(0.17, 0.27, length(p.xy * vec2f(1.35, 0.8)));
-  let ring = smoothstep(0.86, 0.60, r);
-  let hot = mix(vec3f(1.0, 0.30, 0.03), vec3f(1.0, 0.72, 0.28), smoothstep(0.75, 0.22, r));
-  return hot * (0.25 + 1.6 * rays) * pupil * (0.12 + ring) * (3.4 + 0.5 * sin(t * 2.3)) * fire + vec3f(0.012, 0.005, 0.0);
+  let r = length(p.xy); let a = atan2(p.y, p.x);
+  // an ember behind a slit: fire at the middle, falling to dark stone at the rim
+  let rays = 0.62 + 0.22 * sin(a * 17.0 + sin(a * 5.0) * 2.0) + 0.16 * sin(a * 37.0 + r * 9.0);
+  let pupil = smoothstep(0.05, 0.13, length(p.xy * vec2f(1.0, 0.34)));
+  let body = smoothstep(0.66, 0.22, r);
+  let hot = mix(vec3f(1.0, 0.13, 0.006), vec3f(1.0, 0.42, 0.06), smoothstep(0.55, 0.15, r));
+  return hot * (0.15 + rays) * mix(0.10, 1.0, pupil) * body * (4.6 + 0.6 * sin(t * 2.3)) * fire + vec3f(0.016, 0.006, 0.002);
 }`)({ p: varying(p), t: time, fire: this.fire });
     for (const c of places) {
       const o = new THREE.Group(); const ball = new THREE.Mesh(g, m); ball.scale.setScalar(0.33); o.add(ball);
@@ -140,10 +141,10 @@ fn iris(p: vec3f, t: f32, fire: f32) -> vec3f {
   update(rig, look) {
     const q = rig.turn('head');
     for (const e of this.eyes) {
-      rig.point('head', e.c[0], e.c[1], e.c[2] - 0.16, _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1));
+      rig.point('head', e.c[0], e.c[1], e.c[2] - 0.22, _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1));
       if (look) { _b.copy(look).sub(_a).applyQuaternion(_q.copy(q).invert()).normalize(); e.ball.rotation.set(-Math.max(-0.5, Math.min(0.42, Math.asin(_b.y))), Math.max(-0.5, Math.min(0.5, Math.atan2(_b.x, _b.z))), 0); }
       // lids meet a little below the middle; open, the upper one keeps a frown
-      const f = THREE.MathUtils.lerp; e.hi.rotation.set(f(0.16, -0.40, this.open), 0, e.c[0] > 0 ? 0.16 : -0.16); e.lo.rotation.set(Math.PI + f(0.18, 0.52, this.open), 0, 0);
+      const f = THREE.MathUtils.lerp; e.hi.rotation.set(f(0.16, -0.12, this.open), 0, e.c[0] > 0 ? 0.24 : -0.24); e.lo.rotation.set(Math.PI + f(0.18, 0.42, this.open), 0, 0);
     }
   }
 }

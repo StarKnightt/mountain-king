@@ -196,20 +196,20 @@ function solid(spec, seed) {
   const bark = new Geo(), leaves = new Geo();
   const H = 1, crownBase = H * (1 - spec.crown);
   tube(bark, [V(0, 0, 0), V(0, crownBase + 0.1, 0)], [spec.radius * 0.06, spec.radius * 0.04], 3);
-  const sides = 9;
+  const sides = spec.kind === 'conifer' ? 11 : 9, skirts = 6;
   if (spec.kind === 'conifer') {
-    // Three overlapping skirts, each a cone with a ragged drooping hem, narrowing to the spire.
-    for (let t = 0; t < 3; t++) {
-      const y0 = crownBase + t * (H - crownBase) * 0.27, y1 = y0 + (H - crownBase) * (0.52 - t * 0.04);
-      const r = 0.21 * (1 - t * 0.27);
+    // Overlapping skirts, each a cone with a ragged drooping hem, narrowing to the spire.
+    for (let t = 0; t < skirts; t++) {
+      const q = t / skirts, y0 = crownBase + (q + (rng.next() - 0.5) * 0.04) * (H - crownBase) * 0.92, y1 = Math.min(H, y0 + (H - crownBase) * 0.30);
+      const r = 0.20 * (1 - q) ** 0.85 * (0.88 + rng.next() * 0.24) + 0.012;
       const f = (y0 - crownBase) / (H - crownBase);
       const crown = { x: 0, y: (y0 + y1) / 2, z: 0, w: f };
-      const apex = leaves.vert(V(0, t === 2 ? H : y1, 0), V(0, 1, 0), 0.5, 1 + t, crown);
+      const apex = leaves.vert(V(0, t === skirts - 1 ? H : y1, 0), V(0, 1, 0), 0.5, 1 + t, crown);
       const ring = [];
       for (let k = 0; k <= sides; k++) {
         const a = (k / sides) * Math.PI * 2 + t * 0.7;
-        const rr = r * (k % 2 ? 0.72 : 1) * (0.9 + rng.next() * 0.2);
-        const droop = k % 2 ? 0 : r * 0.35;
+        const rr = r * (k % 2 ? 0.66 : 1) * (0.78 + rng.next() * 0.4);
+        const droop = (k % 2 ? 0 : r * 0.30) + rng.next() * r * 0.22;
         ring.push(leaves.vert(V(Math.cos(a) * rr, y0 - droop, Math.sin(a) * rr), V(Math.cos(a), 0.55, Math.sin(a)).normalize(), k / sides * 3, t, crown));
       }
       for (let k = 0; k < sides; k++) leaves.idx.push(ring[k], apex, ring[k + 1]);

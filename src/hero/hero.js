@@ -31,7 +31,7 @@ export class Hero {
     this.cape = new Cloth({ cols, rows: 21, pins, bone: 'chest', width: [0.62, 1.42], length: 1.16, drag: 2.4 }); this.capeMesh = new THREE.Mesh(this.cape.geo, capeMaterial({ noise: this.noise, sun: this.sun }));
     this.tail = new Cloth({ cols: 4, rows: 13, pins: [0, 1, 2, 3].map((i) => [0.030 + i * 0.013, 1.515 - i * 0.016, -0.128 + i * 0.004]), bone: 'chest', width: [0.055, 0.12], length: 0.78, tail: true, drag: 0.8 }); this.tailMesh = new THREE.Mesh(this.tail.geo, capeMaterial({ noise: this.noise, trim: 0 }));
     for (const m of [this.capeMesh, this.tailMesh]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; }
-    this.group.add(this.mesh, this.blade, this.capeMesh, this.tailMesh); this.bodies = [['spine', 'neck', 0.150], ['pelvis', 'spine', 0.158], ['thighL', 'shinL', 0.105], ['thighR', 'shinR', 0.105], ['shinL', 'footL', 0.072], ['shinR', 'footR', 0.072], ['armL', 'foreL', 0.078], ['armR', 'foreR', 0.078], ['foreL', 'handL', 0.058], ['foreR', 'handR', 0.058], ['neck', 'head', 0.11]].map(([x, y, r]) => ({ x, y, r, a: new THREE.Vector3(), b: new THREE.Vector3() }));
+    this.group.add(this.mesh, this.blade, this.capeMesh, this.tailMesh); this.bodies = [['spine', 'neck', 0.150], ['pelvis', 'spine', 0.158], ['thighL', 'shinL', 0.105], ['thighR', 'shinR', 0.105], ['shinL', 'footL', 0.072], ['shinR', 'footR', 0.072], ['armL', 'foreL', 0.078], ['armR', 'foreR', 0.078], ['foreL', 'handL', 0.058], ['foreR', 'handR', 0.058], ['neck', 'head', 0.11]].map(([x, y, r]) => ({ x, y, r: r + 0.022, a: new THREE.Vector3(), b: new THREE.Vector3() }));
     this.place(0, 30, Math.PI);
   }
   place(x, z, yaw) {

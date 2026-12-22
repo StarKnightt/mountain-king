@@ -127,17 +127,17 @@ mid.push(
   box([0, 14.02, 1.72], [0.8, 0.3, 0.42], H, { rr: 0.16, k: 0.22, q: [-20, 0, 0] }),
   // nose, a wedge
   box([0, 13.18, 2.2], [0.17, 0.5, 0.27], H, { rr: 0.06, k: 0.1, q: [-17, 0, 0], taper: -0.32 }),
-  box([0, 12.8, 2.27], [0.27, 0.12, 0.21], H, { rr: 0.07, k: 0.1, q: [-8, 0, 0] }),
+  box([0, 12.8, 2.22], [0.21, 0.09, 0.19], H, { rr: 0.07, k: 0.1, q: [-8, 0, 0] }),
   // jaw
   box([0, 12.18, 1.6], [0.66, 0.36, 0.56], { jaw: 1 }, { rr: 0.2, k: 0.12, taper: -0.1 }),
   box([0, 12.4, 2.12], [0.4, 0.085, 0.13], { jaw: 1 }, { rr: 0.05, k: 0.07 }),
   { t: 'box', op: 's', c: [0, 12.54, 2.18], b: [0.46, 0.035, 0.3], rr: 0.03, k: 0.05, w: H },
 );
 left.push(
-  box([0.6, 13.78, 1.88], [0.4, 0.15, 0.32], H, { rr: 0.08, k: 0.1, q: [14, 18, 16] }),
+  box([0.55, 13.70, 1.98], [0.45, 0.17, 0.40], H, { rr: 0.07, k: 0.08, q: [16, 16, 13] }),
   ell([0.64, 13.0, 1.68], [0.34, 0.24, 0.4], H, { k: 0.12, q: [0, 24, -14] }),
   box([0.88, 12.75, 1.05], [0.2, 0.62, 0.56], H, { rr: 0.12, k: 0.15, q: [0, 0, 6] }),
-  { t: 'ell', op: 's', c: [0.40, 13.33, 2.12], r: [0.31, 0.19, 0.42], q: [6, 10, 9], k: 0.08, w: H },
+  { t: 'ell', op: 's', c: [0.40, 13.33, 2.12], r: [0.34, 0.20, 0.50], q: [6, 10, 9], k: 0.08, w: H },
   // moustache, two long tongues of slate
   cone([0.1, 12.66, 2.3], [0.62, 12.2, 2.02], 0.13, 0.05, H, { k: 0.07, f: [1, 0.8] }),
 );
@@ -166,12 +166,12 @@ for (const s of [...mid.slice(headFrom), ...left.slice(headFromL)]) {
 export const SOLIDS = [...mid, ...left, ...left.map(mirror)];
 
 /** Where the work is finer: r = reach, a = how rough the rock may get, s = size of the plates. */
-const fine = [{ c: put([0, 12.9, 1.6]), r: 1.95, a: 0.1, s: 1.2 }, { c: put([0, 14.9, 1.0]), r: 1.6, a: 0.16, s: 1.0 }, { c: [2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [-2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }, { c: [-4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }];
+const fine = [{ c: put([0, 12.9, 1.6]), r: 1.95, a: 0.14, s: 0.8 }, { c: put([0, 14.9, 1.0]), r: 1.6, a: 0.3, s: 0.8 }, { c: [2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [-2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }, { c: [-4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }];
 /** Where he bends: here the seams stand open. */
 const joints = [];
 for (const [n, r] of [['armL', 1.5], ['foreL', 1.25], ['handL', 0.9], ['thighL', 1.5], ['shinL', 1.3], ['footL', 1.1]]) joints.push({ c: J[n], r }, { c: [-J[n][0], J[n][1], J[n][2]], r });
 joints.push({ c: [0, 7.4, 0], r: 1.9 }, { c: [0, 11.3, 0.4], r: 1.3 });
-export const STYLE = { kind: 'rock', reach: 0.5, soft: 0.3, stiff: 1.6, spacing: 1.75, plate: 0.8, layer: 0.5, groove: 0.17, big: 0.15, mid: 0.085, small: 0.032, shelf: 0.1, fine, joints, occ: 1 };
+export const STYLE = { kind: 'rock', reach: 0.5, soft: 0.3, stiff: 1.6, spacing: 1.75, plate: 0.8, layer: 0.5, groove: 0.17, big: 0.10, mid: 0.07, small: 0.030, shelf: 0.08, chisel: 0.20, keep: { c: put([0, 15.1, 1.0]), r: 1.75 }, fine, joints, occ: 1 };
 export const BOX = [-6.6, -0.5, -3.2, 6.6, 17.4, 4.4];
 export const EYES = [put([0.40, 13.32, 1.9]), put([-0.40, 13.32, 1.9])];
 export const HEART = put([0, 14.3, 0.98]);       // the light in the crown

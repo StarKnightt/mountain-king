@@ -7,7 +7,8 @@ import { compile, dist, dist1, cull, weigh, noise3, facets, hash, sstep, last } 
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export class Mesher {
-  constructor({ solids, bones, style, seeds }) {
+  constructor({ solids, bones, style, seeds, seedN }) {
+    this.seedN = seedN;
     this.S = compile(solids, bones);
     this.style = { kind: 'plain', soft: 0.08, ...style };
     this.seeds = seeds;   // Float32Array x, y, z, spacing
@@ -39,7 +40,7 @@ export class Mesher {
       const o = this.sl[j] * 4, dx = px - S[o], dy = (py - S[o + 1]) * 0.86, dz = pz - S[o + 2], d = (dx * dx + dy * dy + dz * dz) / (S[o + 3] * S[o + 3]);
       if (d < b1) { b1 = d; i1 = this.sl[j]; }
     }
-    let seam = 9, h = 0;
+    let seam = 9, h = 0; info.cut = -9;
     if (i1 >= 0) {
       const o = i1 * 4, ax = S[o], ay = S[o + 1], az = S[o + 2], sp = S[o + 3];
       for (let j = 0; j < sn; j++) {
@@ -53,6 +54,9 @@ export class Mesher {
       const lift = (hash(i1, 11) - 0.4) * 0.16, tx = hash(i1, 1) - 0.5, ty = hash(i1, 2) - 0.72, tz = hash(i1, 3) - 0.5;
       h += (lift + ((px - ax) * tx + (py - ay) * ty + (pz - az) * tz) * 0.26 / Math.max(sp, 0.6)) * st.plate * a;
       info.plate = i1;
+      // struck flat: two faces to every plate, one square on, one leaning
+      const kp = st.keep ? sstep(st.keep.r * 0.75, st.keep.r, Math.hypot(ax - st.keep.c[0], ay - st.keep.c[1], az - st.keep.c[2])) : 1;
+      if (this.seedN && st.chisel && kp > 0.02) { const q = i1 * 3, N = this.seedN, k = kp * st.chisel * (0.35 + 0.65 * a) * Math.min(1, sp / 1.2); h += k; let nx = N[q] + (hash(i1, 21) - 0.5) * 0.42, ny = N[q + 1] + (hash(i1, 22) - 0.5) * 0.42, nz = N[q + 2] + (hash(i1, 23) - 0.5) * 0.42, l = Math.hypot(nx, ny, nz); const rough = facets(x * 2.3, y * 2.3, z * 2.3, 9) * 0.045 * a + noise3(x * 6, y * 7, z * 6) * 0.012; const c1 = ((x - ax) * nx + (y - ay) * ny + (z - az) * nz) / l - k * (0.35 + 0.5 * hash(i1, 24)) - rough; nx = N[q] + (hash(i1, 25) - 0.5) * 1.7; ny = N[q + 1] + (hash(i1, 26) - 0.35) * 1.7; nz = N[q + 2] + (hash(i1, 27) - 0.5) * 1.7; l = Math.hypot(nx, ny, nz) || 1; const c2 = ((x - ax) * nx + (y - ay) * ny + (z - az) * nz) / l - k * 0.6 - sp * 0.20 - rough; info.cut = Math.max(c1, c2); }
     }
     // most seams are hairlines. They open where he bends, and here and there along old cracks
     let open = sstep(0.02, 0.34, noise3(x * 0.42 + 9, y * 0.42, z * 0.42 + 3)) * 0.8;
@@ -78,7 +82,7 @@ export class Mesher {
   /** Full distance at a point. */
   at(x, y, z, n, sn) {
     const d = dist(this.S, this.list, n, x, y, z), st = this.style;
-    if (st.kind === 'rock') { if (d > st.reach || d < -st.reach) return d; return (d - this.rock(x, y, z, sn)) * 0.8; }
+    if (st.kind === 'rock') { if (d > st.reach || d < -st.reach) return d; const h = this.rock(x, y, z, sn); return Math.max(d - h, this.info.cut + this.info.groove * st.groove) * 0.8; }
     if (st.wrinkle) return d - st.wrinkle * (noise3(x * 9, y * 5, z * 9) + 0.5 * noise3(x * 22, y * 12, z * 22));
     if (st.folds && d < 0.03 && d > -0.03 && last.id >= 0) { const w = st.folds[this.S.mat[last.id]]; if (w) { const q = noise3(x * w[1], y * w[2], z * w[1]) + 0.55 * noise3(x * w[1] * 2.1 + 7, y * w[2] * 1.9, z * w[1] * 2.1); return d - w[0] * (1 - Math.abs(q) * 2.6); } }
     return d + (st.inset ?? 0);
@@ -227,6 +231,7 @@ export function plantSeeds({ solids, bones, style, box }) {
     for (let b = 0; b < nb; b++) w[i * nb + b] = acc[b] / sum;
   });
   void M;
-  return { seeds: Float32Array.from(out), plateW: w };
+  const nrm = new Float32Array(pts.length * 3); pts.forEach(([x, y, z], i) => { const e = 0.22, f = (a, b, c) => dist(S, all, S.n, a, b, c), dx = f(x + e, y, z) - f(x - e, y, z), dy = f(x, y + e, z) - f(x, y - e, z), dz = f(x, y, z + e) - f(x, y, z - e), l = Math.hypot(dx, dy, dz) || 1; nrm.set([dx / l, dy / l, dz / l], i * 3); });
+  return { seeds: Float32Array.from(out), plateW: w, seedN: nrm };
 }
 export { compile, dist, dist1 };

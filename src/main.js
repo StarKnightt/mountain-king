@@ -11,10 +11,10 @@ const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.12, 14000);
 camera.layers.enable(LAYER.NO_REFLECT);
 
 async function main() {
-  const renderer = await createRenderer({ canvas, exposure: 0.78 });
+  const renderer = await createRenderer({ canvas, exposure: 0.88 });
   const world = new World(renderer, camera);
   await world.build((f, label) => console.log(`[load] ${Math.round(f * 100)}% ${label} ${Math.round(performance.now())}`));
-  const post = createPost({ renderer, scene: world.scene, camera, bloom: { strength: 0.16, radius: 0.6, threshold: 1.6 }, grade: { saturation: 1.04, contrast: 1.03 } });
+  const post = createPost({ renderer, scene: world.scene, camera, bloom: { strength: 0.16, radius: 0.6, threshold: 1.6 }, grade: { saturation: 0.95, contrast: 1.10 } });
   const resize = () => {
     let w = innerWidth * Math.min(devicePixelRatio, config.maxDpr), h = innerHeight * Math.min(devicePixelRatio, config.maxDpr);
     const k = Math.min(1, Math.sqrt(config.maxPixels / (w * h)));
@@ -41,9 +41,13 @@ async function main() {
   const play = { fight: null, check: null, t: 0 };
   /** One frame of the piece, in fixed or real steps. */
   const step = (dt, show = true) => { const F = play.fight, d = F.update(dt); play.check.film(dt); play.t += d; world.lighting.cameraChanged(); if (show) draw(play.t, d); else world.update(play.t, d); };
-  const begin = () => { play.fight ??= world.begin(); play.fight.reset(); play.check = new Check(play.fight); play.t = 0; };
+  const begin = () => { if (!play.fight) { play.fight = world.begin(); world.marks.cut(0, 0, 1, 1, 1, 1); world.marks.update(0); }   // the torn-earth pass is built now, not at the first step
+    play.fight.reset(); play.check = new Check(play.fight); play.t = 0; };
   Object.assign(window.__mk, { play, step, begin }); if (config.params.has('check')) begin();
   place([0, 1.8, 34, 0, 6, -20, 50]);
+  // fixed cameras for the world-check tool
+  const looks = { valley: [[2.1, 1.4, 17.1, 0.2, 5.2, -14, 50], 0], river: [[20, 2.2, 14, 34, 1.2, -16, 50], 0], gate: [[-1, 1.7, 22, -4, 3.4, 40, 50], 0], awake: [[3.2, 1.0, 13.5, 0.5, 6.6, -14, 52], 13.2], fight: [null, 20.55] };
+  window.__worldTaste = { ready: true, cameras: Object.keys(looks), async setCamera(n) { const [p, at] = looks[n]; live = false; begin(); for (let i = 0; i < Math.max(2, at * 60); i++) { step(1 / 60, false); if (i % 20 === 0) await done(); } if (p) place(p); for (let i = 0; i < 3; i++) { draw(play.t + i / 60, 1 / 60); await done(); } }, setTimeScale() { live = true; } };
   let last = performance.now(), t = 0;
   renderer.setAnimationLoop(() => { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (!live) return; if (play.check) step(dt); else { t += dt; draw(t, dt); } });
 }

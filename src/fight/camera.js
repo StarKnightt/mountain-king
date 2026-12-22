@@ -9,8 +9,8 @@ export class Eye {
   push(dir, power) { this.kickV.addScaledVector(dir, power); }
   /** hero: place of the warrior, king: { x, z, top }, blocks: columns to keep out of */
   follow(dt, hero, king, blocks = [], solid = null) {
-    a.set(king.x - hero.x, 0, king.z - hero.z); const D = Math.max(a.length(), 0.01); a.divideScalar(D); const an = Math.atan2(a.x, a.z) + this.turn; a.set(Math.sin(an), 0, Math.cos(an));
-    const h = 1.75, fov = 56, room = (fov * 0.86 * Math.PI) / 180; let d = 5.2; for (; d < 15; d += 0.25) { const up = Math.atan2(king.top - hero.y - h, D + d), dn = Math.atan2(-h, d); if (up - dn < room) break; }
+    a.set(king.x - hero.x, 0, king.z - hero.z); const D = Math.max(a.length(), 0.01); a.divideScalar(D); this.swing = lerp(this.swing ?? 0, clamp((9 - D) / 5, 0, 1) * 0.55 * this.side, this.first ? 1 : 1 - Math.exp(-dt * 2.5)); const an = Math.atan2(a.x, a.z) + this.turn + this.swing; a.set(Math.sin(an), 0, Math.cos(an));
+    const close = clamp((11 - D) / 7, 0, 1), h = lerp(1.75, 1.25, close), fov = lerp(56, 66, close), most = lerp(13, 5.6, close), room = (fov * 0.86 * Math.PI) / 180; let d = lerp(5.2, 4.6, close); for (; d < most; d += 0.2) { const up = Math.atan2(king.top - hero.y - h, D + d), dn = Math.atan2(-h, d); if (up - dn < room) break; }
     this.d = lerp(this.d ?? d, d, 1 - Math.exp(-dt * 2.2)); const rx = Math.cos(an), rz = -Math.sin(an), off = 1.25 * this.side;
     b.set(hero.x - a.x * this.d - rx * off, 0, hero.z - a.z * this.d - rz * off);
     for (const o of blocks) { if (o.down) continue; const dx = b.x - o.x, dz = b.z - o.z, l = Math.hypot(dx, dz), R = o.r + 0.9; if (l < R) { b.x = o.x + (dx / l) * R; b.z = o.z + (dz / l) * R; } }

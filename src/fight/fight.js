@@ -14,7 +14,7 @@ export class Fight {
     this.world = world; this.heightAt = world.land.heightAt; this.camera = camera; const H = this.heightAt;
     this.king = new King({ heightAt: H, skin: world.skin, seeds: world.kingSeeds, plateW: world.kingPlateW, sword: world.sword }); world.pose = this.king.pose;
     this.hero = world.hero; this.crust = world.crust; this.fx = new Fx({ noise: world.textures.noise, heightAt: H }); this.eye = new Eye(camera, H);
-    this.steel = new Trail({ color: [0.80, 0.90, 1.0], inner: 0.62, life: 0.11, bright: 1.5 }); this.slab = new Trail({ color: [1.0, 0.90, 0.72], inner: 0.80, life: 0.17, bright: 0.55 });
+    this.steel = new Trail({ color: [0.80, 0.90, 1.0], inner: 0.84, life: 0.12, bright: 1.1 }); this.slab = new Trail({ color: [1.0, 0.90, 0.72], inner: 0.80, life: 0.17, bright: 0.55 });
     world.scene.add(this.fx.group, this.steel.mesh, this.slab.mesh);
     this.near = {}; this.sw = [V(), V()]; this.old = [V(), V()]; this.hs = [0.35, 0.68, 1].map(() => ({ p: V(), o: V() })); this.sounds = []; this.on = null;
     this.crust.onLand = (p, v) => { if (this.sub++ % 2 === 0) { this.fx.crumble(p, UP, 0.7 + v * 0.06); this.world.marks.press(p.x, p.z, p.x + 0.1, p.z, 1.6, 0.9); } };
@@ -23,7 +23,7 @@ export class Fight {
   }
   reset() {
     this.t = 0; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.hitBy = null; this.shedding = 0; this.wide = 0;
-    this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; this.hero.place(1.2, 31, Math.PI); this.eye.first = true; this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
+    this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; this.hero.place(1.2, 12.5, Math.PI); this.eye.first = true; this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
   }
   sound(name, p, power = 1) { this.on?.(name, p, power); }
   hold(s) { this.stop = Math.max(this.stop, s); }
@@ -43,7 +43,7 @@ export class Fight {
     if (n === 'roar') { this.lifeTo = 1.25; W.meadow.gust(K.pose.x, K.pose.z, 1.5); this.rumble = 0.75; this.rumbleFor = 1.5; this.loosen(16, 1.4); this.fx.ring(K.pose, 44, 3.5, 13, 1.1, 2.4); }
     if (n === 'heave') this.loosen(6); if (n === 'swing') { this.loosen(4, 1.6); }
     if (n === 'slam') { K.blade(a, b); d.copy(b).sub(a); d.y = 0; const L = d.length(); d.normalize(); const x0 = b.x - d.x * L * 0.62, z0 = b.z - d.z * L * 0.62; W.marks.cut(x0, z0, b.x, b.z, 1.05, 4.6, 1); W.marks.press(x0, z0, b.x, b.z, 4.6, 1); this.fx.slam(x0, z0, b.x, b.z); W.meadow.gust((x0 + b.x) / 2, (z0 + b.z) / 2, 1.3); this.eye.shake(lerp(0.65, 1, far)); this.eye.push(UP, 9 * far); this.hold(0.05); this.loosen(8, 1.5);
-      for (let i = 0; i < 12; i++) { const u = R(), s = R() < 0.5 ? -1 : 1; e.set(lerp(x0, b.x, u), 0, lerp(z0, b.z, u)); e.y = H(e.x, e.z) + 0.25; W.rubble.add(['lump', 'slab', 'shard'][i % 3], { p: e, size: 0.14 + R() ** 2 * 0.42, fresh: 0.7, v: c.set(-d.z * s * (1.5 + R() * 4) + (R() - 0.5) * 2, 3 + R() * 4.5, d.x * s * (1.5 + R() * 4) + (R() - 0.5) * 2), w: new THREE.Vector3(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5) }); } this.topple(x0, z0, b.x, b.z); }
+      for (let i = 0; i < 12; i++) { const u = R(), s = R() < 0.5 ? -1 : 1; e.set(lerp(x0, b.x, u), 0, lerp(z0, b.z, u)); e.y = H(e.x, e.z) + 0.25; W.rubble.add(['lump', 'slab', 'shard'][i % 3], { p: e, size: 0.12 + R() ** 2 * 0.28, fresh: 0.7, v: c.set(-d.z * s * (1.5 + R() * 4) + (R() - 0.5) * 2, 3 + R() * 4.5, d.x * s * (1.5 + R() * 4) + (R() - 0.5) * 2), w: new THREE.Vector3(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5) }); } this.topple(x0, z0, b.x, b.z); }
     if (n === 'pull') { K.blade(a, b); this.fx.burst(5, 40, c.lerpVectors(a, b, 0.75), 2.2, UP, 4, 0.9, 1.1, 0.08, { drag: 0.3, weight: 1, spin: 8 }); this.eye.shake(0.2); }
     if (n === 'parried') { this.loosen(14, 1.8); this.eye.shake(0.75); } if (n === 'hurt') { this.loosen(12, 1.6); this.lifeTo = 1.5; }
     if (n === 'done') { this.brain?.done?.(v); this.lifeTo = 1; }
@@ -64,7 +64,7 @@ export class Fight {
   }
   struck({ p, n, dir }, power) {
     const K = this.king; this.hits++; this.fx.strike(p, n, dir, power); K.flinch(p, c.copy(n).multiplyScalar(-1).addScaledVector(dir, 0.5).normalize(), 0.45 * power); this.hold(0.055 + 0.045 * power); this.eye.shake(0.20 + 0.14 * power); this.eye.push(a.copy(dir).multiplyScalar(-1), 2.6 * power); this.flash = 0.5; this.sound('hit', p, power);
-    const q = K.chip(p, 1.5 + power * 0.5); if (q) { const m = q.p.clone().sub(p); this.fx.crumble(q.p, n, 0.55 * power); const cnt = power > 1.4 ? 4 : 2; for (let i = 0; i < cnt; i++) this.world.rubble.add(['slab', 'lump', 'shard'][Math.floor(R() * 3)], { p: a.copy(q.p).addScaledVector(n, 0.4).add(b.set(R() - 0.5, R() - 0.3, R() - 0.5).multiplyScalar(0.7)), size: 0.20 + R() * 0.24 * power, glow: 1, fresh: 1, v: c.copy(n).multiplyScalar(2.0 + R() * 2.4).add(b.set((R() - 0.5) * 2.4, 1.8 + R() * 2.2, (R() - 0.5) * 2.4)), w: new THREE.Vector3(R() * 12 - 6, R() * 12 - 6, R() * 12 - 6) }); void m; }
+    const q = K.chip(p, 1.5 + power * 0.5); if (q) { const m = q.p.clone().sub(p); this.fx.crumble(q.p, n, 0.16 * power); const cnt = power > 1.4 ? 4 : 2; for (let i = 0; i < cnt; i++) this.world.rubble.add(['slab', 'lump', 'shard'][Math.floor(R() * 3)], { p: a.copy(q.p).addScaledVector(n, 0.4).add(b.set(R() - 0.5, R() - 0.3, R() - 0.5).multiplyScalar(0.7)), size: 0.13 + R() * 0.15 * power, glow: 0.8, fresh: 0.7, v: c.copy(n).multiplyScalar(2.0 + R() * 2.4).add(b.set((R() - 0.5) * 2.4, 1.8 + R() * 2.2, (R() - 0.5) * 2.4)), w: new THREE.Vector3(R() * 12 - 6, R() * 12 - 6, R() * 12 - 6) }); void m; }
     this.brain?.struck?.(power);
   }
   /** His blade, or whatever part of him is the weapon, against the warrior. */
@@ -72,15 +72,15 @@ export class Fight {
     const K = this.king, A = K.act, S = this.sw, O = this.old; O[0].copy(S[0]); O[1].copy(S[1]); K.blade(S[0], S[1]); if (!A?.c.active) return; const [t0, t1] = A.c.active;
     if (A.t > t0 - 0.12 && A.t < t1 + 0.14) this.slab.push(S[0], S[1], this.t);
     // the grass goes down under it, and dust is drawn along
-    if (A.t > t0 && A.t < t1) { a.copy(S[1]); const h = a.y - this.heightAt(a.x, a.z); if (h < 2.6) { this.world.marks.press(O[1].x, O[1].z, S[1].x, S[1].z, 3.4, 1, true); for (let i = 0; i < 5; i++) { b.lerpVectors(S[0], S[1], 0.45 + R() * 0.55); b.y = this.heightAt(b.x, b.z) + 0.2; c.copy(S[1]).sub(O[1]).multiplyScalar(4).setY(1.5 + R() * 2).clampLength(0, 9); this.fx.add(0, b, c, 1.1 + R() * 0.8, 0.5 + R() * 0.4, { drag: 2.6, weight: 0.03, grow: 2, spin: R() - 0.5 }); this.fx.add(2, b, c, 1.3, 0.1, { drag: 1.5, weight: 0.4, spin: 8 }); } } }
+    if (A.t > t0 && A.t < t1) { a.copy(S[1]); const h = a.y - this.heightAt(a.x, a.z); if (h < 2.6) { this.world.marks.press(O[1].x, O[1].z, S[1].x, S[1].z, 3.4, 1, true); for (let i = 0; i < 2; i++) { b.lerpVectors(S[0], S[1], 0.72 + R() * 0.28); b.y = this.heightAt(b.x, b.z) + 0.2; c.copy(S[1]).sub(O[1]).multiplyScalar(4).setY(1.5 + R() * 2).clampLength(0, 9); this.fx.add(0, b, c, 0.9 + R() * 0.6, 0.30 + R() * 0.25, { drag: 2.6, weight: 0.03, grow: 2, spin: R() - 0.5 }); this.fx.add(2, b, c, 1.3, 0.1, { drag: 1.5, weight: 0.4, spin: 8 }); } } }
     if (A.t < t0 || A.t > t1 || this.hitBy === A) return; const h = this.hero.pos, act = this.hero.act;
-    for (let k = 1; k <= 8; k++) { a.lerpVectors(O[0], S[0], k / 8); b.lerpVectors(O[1], S[1], k / 8); const q = this.toHero(a, b); if (q < 0.95) { this.hitBy = A; if (act?.name === 'roll' && act.t >= act.c.safe[0] && act.t <= act.c.safe[1]) return; if (act?.name === 'parry' && act.t <= act.c.window[1] && A.name !== 'smash') return this.turned(e); this.brain?.hurt?.(A.name); return; } }
+    for (let k = 1; k <= 8; k++) { a.lerpVectors(O[0], S[0], k / 8); b.lerpVectors(O[1], S[1], k / 8); const q = this.toHero(a, b); this.closest = Math.min(this.closest ?? 9, q); if (q < 0.95) { this.hitBy = A; if (act?.name === 'roll' && act.t >= act.c.safe[0] && act.t <= act.c.safe[1]) return; if (act?.name === 'parry' && act.t <= act.c.window[1] && A.name !== 'smash') return this.turned(e); this.brain?.hurt?.(A.name); return; } }
   }
   /** Distance of the segment (p, q) from the warrior; leaves the nearest place in e. */
   toHero(p, q) { const h = this.hero.pos; let best = 1e9; for (const y of [0.4, 1.0, 1.6]) { c.set(h.x, h.y + y, h.z); d.copy(q).sub(p); const t = clamp(e.copy(c).sub(p).dot(d) / d.lengthSq(), 0, 1); const L = d.multiplyScalar(t).add(p).distanceTo(c); if (L < best) { best = L; this.touch = (this.touch ?? V()).copy(d).lerp(c, 0.7); } } e.copy(this.touch); return best; }
   /** A perfect parry: the whole swing goes into the ground through one small person. */
   turned(p) {
-    const K = this.king; const q = this.hero.along(0.55, V()); a.copy(q).sub(p).setY(0.4).normalize(); this.fx.parry(q, a.set(K.pose.x - q.x, 3, K.pose.z - q.z).normalize()); this.hero.play('turned', Math.atan2(K.pose.x - this.hero.pos.x, K.pose.z - this.hero.pos.z)); K.play('reel'); this.hold(0.17); this.slowly(0.42, 0.55); this.eye.shake(0.9); this.eye.push(b.set(this.hero.pos.x - K.pose.x, 0, this.hero.pos.z - K.pose.z).normalize(), 7); this.fx.ring(this.hero.pos, 22, 0.5, 7, 0.45, 1.3); this.world.marks.press(q.x, q.z, q.x + 0.1, q.z, 3.6, 1); this.world.meadow.gust(q.x, q.z, 1.0); this.sound('parry', q, 1); this.brain?.parried?.();
+    const K = this.king; const q = this.hero.along(0.55, V()); a.copy(q).sub(p).setY(0.4).normalize(); this.fx.parry(q, a.set(K.pose.x - q.x, 3, K.pose.z - q.z).normalize()); this.hero.play('turned', Math.atan2(K.pose.x - this.hero.pos.x, K.pose.z - this.hero.pos.z)); K.play('reel'); this.hold(0.17); this.slowly(0.42, 0.55); this.eye.shake(0.9); this.eye.push(b.set(this.hero.pos.x - K.pose.x, 0, this.hero.pos.z - K.pose.z).normalize(), 7); this.fx.ring(this.hero.pos, 14, 1.0, 9, 0.26, 0.9); this.world.marks.press(q.x, q.z, q.x + 0.1, q.z, 3.6, 1); this.world.meadow.gust(q.x, q.z, 1.0); this.sound('parry', q, 1); this.brain?.parried?.();
   }
   slowly(rate, time) { this.slow = rate; this.slowFor = time; }
   /** Nobody walks through him or through a column. */

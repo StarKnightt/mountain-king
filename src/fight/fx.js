@@ -20,6 +20,7 @@ fn fxPos(a: vec4f, b: vec4f, c: vec4f, d: vec4f, q: vec2f, t: f32, cam: vec3f) -
   if (soft) { p += vec3f(0.86, 0.10, 0.51) * age * 0.8 + vec3f(sin(c.z * 40.0 + age * 1.3), 0.0, cos(c.z * 57.0 + age * 1.1)) * 0.14 * age; p.y = max(p.y, c.w + size * 0.22); }
   else if (abs(kind - 2.0) < 0.5 || abs(kind - 8.0) < 0.5) { p += vec3f(0.86, 0.0, 0.51) * age * 1.1 + vec3f(sin(age * 5.0 + c.z * 30.0), 0.0, cos(age * 4.3 + c.z * 50.0)) * 0.12; p.y = max(p.y, c.w + 0.05); }
   else { p.y = max(p.y, c.w + 0.02); }
+  if (!soft) { size *= smoothstep(1.4, 3.2, length(p - cam)); }
   let vdir = normalize(p - cam); let side = normalize(cross(vdir, vec3f(0.0, 1.0, 0.0))); let up = cross(side, vdir);
   if ((kind > 5.5 && kind < 6.5) || abs(kind - 3.0) < 0.5) { // drawn out along the way it flies
     let v = (b.xyz - vec3f(0.0, vt, 0.0)) * exp(-k * age) + vec3f(0.0, vt, 0.0); let sp = length(v); let dir = v / max(sp, 0.01); let s2 = normalize(cross(dir, vdir));
@@ -45,13 +46,13 @@ fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: tex
     let a = smoothstep(0.0, 0.34, body) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.35, 1.0, u)) * smoothstep(0.0, 0.5, h);
     let tone = mix(mix(vec3f(0.40, 0.315, 0.215), vec3f(0.55, 0.47, 0.355), n1.r), vec3f(0.86, 0.92, 0.98), mist);
     let c = tone * (SUNCOL * (sun * 0.25 + through * 0.32) + vec3f(0.25, 0.36, 0.52) * 0.62);
-    return vec4f(c, a * mix(0.78, 0.5, mist));
+    return vec4f(c, a * mix(0.60, 0.42, mist) * smoothstep(1.2, 5.0, length(wp - cam)));
   }
   if (kind < 1.5) { let e = max(abs(q.x + q.y * 0.3), abs(q.y - q.x * 0.2)); return vec4f(mix(vec3f(0.20, 0.18, 0.16), vec3f(0.42, 0.37, 0.31), seed) * (SUNCOL * sun * 0.30 + vec3f(0.14, 0.20, 0.30)), step(e, 0.72)); }
   if (kind < 2.5) { return vec4f(mix(vec3f(0.09, 0.15, 0.03), vec3f(0.26, 0.26, 0.07), seed) * (SUNCOL * (sun * 0.3 + through * 0.3) + vec3f(0.12, 0.18, 0.24)), step(abs(q.x), 0.16 * (1.0 - abs(q.y)))); }
   if (kind < 3.5) { return vec4f((vec3f(0.50, 0.66, 0.80) * 0.55 + SUNCOL * (0.08 + through * 0.4)), smoothstep(1.0, 0.2, l) * 0.8 * (1.0 - u * u)); }
   if (kind < 5.5) { let e = l + (n2.g - 0.5) * 0.8; return vec4f(mix(vec3f(0.085, 0.052, 0.030), vec3f(0.18, 0.12, 0.075), seed) * (SUNCOL * sun * 0.30 + vec3f(0.12, 0.17, 0.25)), step(e, 0.7)); }
-  if (kind < 6.5) { let a = pow(max(1.0 - abs(q.x), 0.0), 1.5) * smoothstep(1.0, 0.5, abs(q.y)); return vec4f(mix(vec3f(1.0, 0.86, 0.60), vec3f(1.0, 0.34, 0.06), smoothstep(0.1, 0.7, u)) * 16.0 * (1.0 - u) * a, a); }
+  if (kind < 6.5) { let a = pow(max(1.0 - abs(q.x), 0.0), 1.5) * smoothstep(1.0, 0.5, abs(q.y)); return vec4f(mix(vec3f(1.0, 0.62, 0.25), vec3f(1.0, 0.20, 0.02), smoothstep(0.05, 0.6, u)) * 9.0 * (1.0 - u) * a, a); }
   if (kind < 7.5) { let a = exp(-l * l * 5.0); return vec4f(vec3f(1.0, 0.50, 0.13) * 9.0 * a * (0.6 + 0.4 * sin(seed * 60.0 + u * 30.0)), a); }
   let pc = select(vec3f(0.80, 0.55, 0.06), select(vec3f(0.62, 0.10, 0.34), vec3f(0.80, 0.78, 0.70), seed > 0.66), seed > 0.33);
   return vec4f(pc * (SUNCOL * (sun * 0.26 + through * 0.2) + vec3f(0.15, 0.2, 0.28)), step(length(q * vec2f(1.5, 1.0)), 0.6));
@@ -94,9 +95,9 @@ export class Fx {
   strike(p, n, along, power) {
     const d = _e.copy(n).multiplyScalar(0.7).addScaledVector(along, 0.8).normalize();
     this.burst(6, Math.round(26 * power), p, 0.05, d, 9 * power, 0.75, 0.42, 0.030, { drag: 1.6, weight: 0.8 }); this.burst(1, Math.round(16 * power), p, 0.12, d, 5.5 * power, 0.8, 0.9, 0.034, { drag: 0.5, weight: 1, spin: 12 });
-    this.burst(0, Math.round(6 * power), p, 0.10, d, 2.2, 0.8, 0.8, 0.16, { drag: 3, weight: 0.0, grow: 2.6 }); this.burst(7, Math.round(7 * power), p, 0.15, n, 1.6, 1.0, 1.0, 0.035, { drag: 1.2, weight: -0.08 });
+    this.burst(0, Math.round(3 * power), p, 0.10, d, 2.6, 0.8, 0.6, 0.12, { drag: 3, weight: 0.0, grow: 2.6 }); this.burst(7, Math.round(7 * power), p, 0.15, n, 1.6, 1.0, 1.0, 0.035, { drag: 1.2, weight: -0.08 });
   }
-  parry(p, dir) { this.burst(6, 120, p, 0.06, dir, 15, 1.2, 0.6, 0.040, { drag: 1.7, weight: 0.7 }); this.burst(6, 40, p, 0.06, UP, 9, 1.4, 0.9, 0.032, { drag: 0.9, weight: 0.9 }); this.burst(1, 26, p, 0.2, dir, 8, 1.1, 1.0, 0.05, { drag: 0.5, weight: 1, spin: 14 }); this.burst(0, 12, p, 0.3, dir, 4, 1.1, 1.0, 0.34, { drag: 3, weight: 0, grow: 2.6 }); }
+  parry(p, dir) { this.burst(6, 120, p, 0.06, dir, 15, 1.2, 0.6, 0.040, { drag: 1.7, weight: 0.7 }); this.burst(6, 40, p, 0.06, UP, 9, 1.4, 0.9, 0.032, { drag: 0.9, weight: 0.9 }); this.burst(1, 26, p, 0.2, dir, 8, 1.1, 1.0, 0.05, { drag: 0.5, weight: 1, spin: 14 }); this.burst(0, 5, p, 0.3, dir, 4, 1.1, 0.8, 0.22, { drag: 3, weight: 0, grow: 2.6 }); }
   crumble(p, n, power) { this.burst(1, Math.round(18 * power), p, 0.5 * power, n, 3.4, 1.0, 1.3, 0.07, { drag: 0.3, weight: 1, spin: 10 }); this.burst(0, Math.round(7 * power), p, 0.5 * power, n, 1.8, 1.0, 1.3, 0.45, { drag: 2.4, weight: 0.1, grow: 2.2 }); }
   splash(p, power) { this.burst(3, Math.round(60 * power), p, 0.5 * power, UP, 6.5 * power, 0.7, 0.95, 0.045, { drag: 0.5, weight: 1 }); this.burst(4, Math.round(9 * power), p, 0.6 * power, UP, 2.4, 0.9, 1.3, 0.5 * power, { drag: 2.2, weight: 0.12, grow: 1.8 }); }
   update(time) { this.now.value = time; }

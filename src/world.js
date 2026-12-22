@@ -77,11 +77,11 @@ export class World {
     scene.add(this.king);
     this.growth = new Growth({ geometry: king.geometry, skin: this.skin, time: this.time, wind: this.wind, amount: config.grass });
     this.growth.paintFall(this.textures.noise); scene.add(this.growth.group);
-    this.eyes = new Eyes({ places: EYES, time: this.time, lid: stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, mossy: 0, time: this.time, skinned: false, moving: true, bare: true }) });
+    this.eyes = new Eyes({ places: EYES, time: this.time, lid: stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, mossy: 0, tone: [0.42, 0.40, 0.38], scale: 2.2, time: this.time, skinned: false, moving: true, bare: true }) });
     this.eyes.open = 1; scene.add(this.eyes.group);
     say(0.8, 'king');
     const sw = await sculpt({ name: 'sword', ...SWORD, voxel: config.voxel * 0.8 });
-    const smat = stoneMaterial({ skin: new Skin(1, sw.seeds.length / 4), rock: this.rock, noise: this.textures.noise, mossy: 0.35, grew: [0.3, 0, 0.8], time: this.time, skinned: false, moving: true, life: this.life });
+    const smat = stoneMaterial({ skin: new Skin(1, sw.seeds.length / 4), rock: this.rock, noise: this.textures.noise, mossy: 0, tone: [0.74, 0.78, 0.86], time: this.time, skinned: false, moving: true, life: this.life });
     this.sword = new THREE.Mesh(sw.geometry, smat); this.sword.castShadow = this.sword.receiveShadow = true;
     this.sword.matrixAutoUpdate = false; scene.add(this.sword); this.setPose({});
     this.crust = new Crust(); await this.crust.make({ rock: this.rock, noise: this.textures.noise, time: this.time, voxel: Math.max(0.1, config.voxel * 1.9), heightAt: H, x: 0, z: -14, yaw: 0 });

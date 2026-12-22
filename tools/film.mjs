@@ -16,14 +16,14 @@ if (!arg('nobuild', false)) await build({ logLevel: 'error' });
 const base = await serve(path.resolve('dist')), browser = await launch(), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), errors = watchPage(page, { echo: !!arg('log', false) });
 await page.goto(`${base}/?hud=0&hold=1&check=1&${arg('query', '')}`); await assertGPU(page);
 await page.waitForFunction(() => window.__mk?.ready || window.__mkError, null, { timeout: 240000 }); const fail = await page.evaluate(() => window.__mkError); if (fail) await bye(1, fail);
-const js = arg('js', null); if (js) console.log('[js]', JSON.stringify(await page.evaluate(`(async () => { ${js} })()`)));
+let js = arg('js', null); if (js && fs.existsSync(String(js))) js = fs.readFileSync(String(js), 'utf8'); if (js) console.log('[js]', JSON.stringify(await page.evaluate(`(async () => { ${js} })()`)));
 const F = 60; let at = 0;
 const to = async (t) => { const n = Math.round(t * F) - at; if (n > 0) { await page.evaluate(async (n) => { const m = window.__mk; for (let i = 0; i < n; i++) { m.step(1 / 60, i > n - 4); if (i % 20 === 0) await m.done(); } await m.done(); }, n); at += n; } if (errors.length) { console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 4).join('\n---\n').slice(0, 4000)); await bye(1); } };
 if (arg('fps', null)) {
   const secs = Number(arg('fps')) || 30, from = Number(arg('from', 0)); await to(from);
-  const r = await page.evaluate(async (secs) => { const m = window.__mk, ms = [], cpu = [], fl = []; let last = performance.now(); for (let i = 0; i < secs * 60; i++) { const c0 = performance.now(); m.step(1 / 60); cpu.push(performance.now() - c0); fl.push(m.done()); if (fl.length > 1) await fl.shift(); const n = performance.now(); ms.push(n - last); last = n; } return { ms, cpu }; }, secs);
+  const r = await page.evaluate(async (secs) => { const m = window.__mk, ms = [], cpu = [], fl = []; let last = performance.now(); for (let i = 0; i < secs * 60; i++) { const c0 = performance.now(); m.step(1 / 60); cpu.push(performance.now() - c0); fl.push(m.done()); if (fl.length > 2) await fl.shift(); const n = performance.now(); ms.push(n - last); last = n; } return { ms, cpu }; }, secs);
   const st = (x) => { const s = [...x].sort((a, b) => a - b), q = (p) => s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(1); return `mean ${(x.reduce((a, b) => a + b, 0) / x.length).toFixed(1)}  p50 ${q(0.5)}  p95 ${q(0.95)}  p99 ${q(0.99)}  max ${q(1)}`; };
-  console.log(`[fps] ${width}x${height}, ${secs} s from ${from}: ms per frame, unlocked: ${st(r.ms)}\n[cpu] ${st(r.cpu)}\n[slowest] ${r.ms.map((v, i) => [v, from + i / 60]).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([v, t]) => `${v.toFixed(0)}@${t.toFixed(1)}`).join(' ')}`);
+  console.log(`[fps] ${width}x${height}, ${secs} s from ${from}: ms per frame, unlocked, two frames in flight as in a browser: ${st(r.ms)}\n[cpu] ${st(r.cpu)}\n[slowest] ${r.ms.map((v, i) => [v, from + i / 60]).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([v, t]) => `${v.toFixed(0)}@${t.toFixed(1)}`).join(' ')}`);
 }
 if (arg('video', null)) {
   const file = path.resolve(String(arg('out', path.join(out, name + '.mp4')))); fs.mkdirSync(path.dirname(file), { recursive: true });

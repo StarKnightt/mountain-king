@@ -17,12 +17,12 @@ export function sculpt(model, onProgress) {
 
 async function run(model, onProgress = () => {}) {
   const ws = start(), t0 = performance.now(), { box, voxel: v } = model, N = model.cells ?? 26, size = N * v;
-  let seeds = null, plateW = null;
+  let seeds = null, plateW = null, seedN = null;
   if (model.style?.kind === 'rock') {
     const r = await new Promise((ok, no) => { ws[0].onmessage = (e) => ok(e.data); ws[0].onerror = no; ws[0].postMessage({ seeds: 'plant', model: { ...model, seeds: undefined } }); });
-    seeds = r.seeds; plateW = r.plateW;
+    seeds = r.seeds; plateW = r.plateW; seedN = r.seedN;
   }
-  for (const w of ws) w.postMessage({ model: { solids: model.solids, bones: model.bones, style: model.style, seeds }, plateW });
+  for (const w of ws) w.postMessage({ model: { solids: model.solids, bones: model.bones, style: model.style, seeds, seedN }, plateW });
   const todo = [];
   for (let z = box[2]; z < box[5]; z += size) for (let y = box[1]; y < box[4]; y += size) for (let x = box[0]; x < box[3]; x += size) todo.push([x, y, z]);
   const parts = [];

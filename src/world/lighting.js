@@ -45,7 +45,7 @@ export function createLighting({ scene, camera, renderer, splits = [14, 40, 110,
     return horizon ? cascaded.mul(vec4(horizon, horizon, horizon, 1)) : cascaded;
   })();
 
-  for (const light of csm.lights) light.shadow.autoUpdate = false;
+  csm.lights.forEach((light, i) => { light.shadow.autoUpdate = false; light.shadow.normalBias = [0.012, 0.03, 0.07, 0.18][i] ?? 0.18; });
   // Long low-sun shadows are cast from far off, so the cascades that carry them get a softer edge.
   csm.lights.forEach((light, i) => { light.shadow.radius = [1.6, 2.9, 2.4, 2.5][i] ?? 2.5; });
 
@@ -64,7 +64,9 @@ export function createLighting({ scene, camera, renderer, splits = [14, 40, 110,
     },
     /** Once per frame, before rendering, so extra cameras (a water mirror) don't redraw the cascades. */
     beforeRender() {
-      for (const light of csm.lights) light.shadow.needsUpdate = true;
+      // the near ground every frame, the far ground in turns; after a cut all of it at once
+      const cut = camera.position.distanceToSquared(this.eye ??= camera.position.clone().addScalar(99)) > 4; this.eye.copy(camera.position); const f = (this.frame = (this.frame ?? 0) + 1);
+      csm.lights.forEach((light, i) => { light.shadow.needsUpdate = cut || i < 2 || (i === 2 ? f % 2 === 0 : f % 4 === 1); });
     },
     /** Call after the camera's fov, aspect or near/far change (a cut, a resize). */
     cameraChanged() {

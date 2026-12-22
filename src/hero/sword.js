@@ -24,9 +24,9 @@ fn swordCol(p: vec3f, k: f32, noi: texture_2d<f32>, s: sampler) -> vec4f {
   let a = textureSample(noi, s, vec2f(p.x * 3.0 + p.z, p.y * 0.55)); let b = textureSample(noi, s, vec2f(p.x * 30.0, p.y * 1.6)); let scr = textureSample(noi, s, vec2f(p.x * 5.0 + p.y * 2.0, p.y * 18.0)).b;
   if (k > 1.5) { return vec4f(mix(vec3f(0.07, 0.038, 0.022), vec3f(0.13, 0.075, 0.042), a.g), 0.7); }
   if (k > 0.5) { return vec4f(mix(vec3f(0.36, 0.33, 0.30), vec3f(0.17, 0.14, 0.12), smoothstep(0.4, 0.7, a.g)), 0.48); }
-  var c = mix(vec3f(0.62, 0.62, 0.62), vec3f(0.80, 0.79, 0.77), b.g); c = mix(c, vec3f(0.36, 0.33, 0.31), smoothstep(0.55, 0.8, a.g) * 0.5);
+  var c = mix(vec3f(0.50, 0.54, 0.60), vec3f(0.64, 0.68, 0.74), b.g); c = mix(c, vec3f(0.36, 0.33, 0.31), smoothstep(0.55, 0.8, a.g) * 0.5);
   let edge = smoothstep(0.013, 0.024, abs(p.x));
-  return vec4f(mix(c, vec3f(0.92), edge * 0.6), 0.24 + 0.16 * a.b + 0.08 * scr - edge * 0.06);
+  return vec4f(mix(c, vec3f(0.86, 0.90, 0.95), edge * 0.6), 0.24 + 0.16 * a.b + 0.08 * scr - edge * 0.06);
 }`)({ p, k, noi, s: sampler(noi) }).toVar();
   m.colorNode = c.xyz; m.roughnessNode = c.w; m.metalnessNode = k.greaterThan(1.5).select(0, 0.96); m.emissiveNode = vec3(1, 0.55, 0.2).mul(heat); m.userData.heat = heat;
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;

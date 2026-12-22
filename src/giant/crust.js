@@ -49,8 +49,8 @@ export class Crust {
         a.copy(t.c).applyQuaternion(this.turn).add(this.base); b.copy(t.c); b.y -= 2.5; b.normalize().multiplyScalar(this.wide * (0.5 + (t.c.y > 1 ? 0.5 : 0))).applyQuaternion(this.turn);
         t.p.copy(a).add(b); if (this.shake > 0) { const k = this.shake * 0.03; t.p.x += Math.sin(time * 61 + t.c.x * 9) * k; t.p.y += Math.sin(time * 73 + t.c.z * 7) * k; t.p.z += Math.sin(time * 67 + t.c.y * 5) * k; } busy = true; continue;
       }
-      if (t.rest) continue; busy = true;
-      if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { b.copy(t.c); b.y = 0; b.normalize().applyQuaternion(this.turn); t.v.copy(b).multiplyScalar(1.6 + Math.random() * 2.4); t.v.y = 0.6 + Math.random() * 1.4; t.w.set(b.z, 0, -b.x).multiplyScalar(0.5 + Math.random() * 1.1); t.w.y = (Math.random() - 0.5) * 0.6; } continue; }
+      if (t.rest) { if (t.sunk < 1) { t.sunk = Math.min(1, t.sunk + dt / 5); t.p.y -= (dt / 5) * 3.6; busy = true; } continue; } busy = true;   // earth goes back to earth
+      if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { b.copy(t.c); b.y = 0; b.normalize().applyQuaternion(this.turn); t.v.copy(b).multiplyScalar(2.6 + Math.random() * 3.2); t.v.y = 0.6 + Math.random() * 1.4; t.w.set(b.z, 0, -b.x).multiplyScalar(0.5 + Math.random() * 1.1); t.w.y = (Math.random() - 0.5) * 0.6; } continue; }
       t.v.y -= 9.81 * dt; t.p.addScaledVector(t.v, dt);
       const wl = t.w.length(); if (wl > 1e-4) { q.setFromAxisAngle(a.copy(t.w).divideScalar(wl), wl * dt); t.q.premultiply(q).normalize(); }
       // rides down over what is left of the hill, and lands on the turf

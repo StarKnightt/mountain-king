@@ -7,7 +7,7 @@ const a = new THREE.Vector3(), b = new THREE.Vector3();
 export class Cloth {
   /** cols x rows points; pin(i, u) gives the resting place of the top row, bone it hangs on; size: width top, width bottom, length */
   constructor({ cols, rows, pins, bone, width, length, drag = 1.1, heavy = 1, tail = false }) {
-    Object.assign(this, { cols, rows, pins, bone, drag, heavy, tail }); const n = this.n = cols * rows;
+    Object.assign(this, { cols, rows, pins, bone, drag, heavy, tail, long: length }); const n = this.n = cols * rows;
     this.p = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.c = [];
     const w = (r) => width[0] + (width[1] - width[0]) * (r / (rows - 1)) ** 0.8, id = (i, r) => r * cols + i, L = length / (rows - 1);
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
@@ -28,17 +28,19 @@ export class Cloth {
   /** Puts it straight down his back. */
   settle(rig, heightAt) {
     this.hang(rig); const f = b.set(0, 0, -1).applyQuaternion(rig.rot); let y = 0;
-    for (let r = 0; r < this.rows; r++) for (let i = 0; i < this.cols; i++) { const o = (r * this.cols + i) * 3, u = r / (this.rows - 1); y = this.pinned[i * 3 + 1] - u * 1.1; this.p[o] = this.pinned[i * 3] * 1 + f.x * (0.10 + u * 0.25); this.p[o + 1] = y; this.p[o + 2] = this.pinned[i * 3 + 2] + f.z * (0.10 + u * 0.25); }
+    for (let r = 0; r < this.rows; r++) for (let i = 0; i < this.cols; i++) { const o = (r * this.cols + i) * 3, u = r / (this.rows - 1); y = this.pinned[i * 3 + 1] - u * this.long * 0.97; this.p[o] = this.pinned[i * 3] * 1 + f.x * (0.10 + u * 0.25); this.p[o + 1] = y; this.p[o + 2] = this.pinned[i * 3 + 2] + f.z * (0.10 + u * 0.25); }
     this.o.set(this.p); this.ready = true; void heightAt;
   }
   update(dt, rig, bodies, wind, time, heightAt) {
     if (!this.ready) this.settle(rig, heightAt);
     const old = this.pinned.slice(); this.hang(rig); const far = Math.hypot(this.pinned[0] - old[0], this.pinned[1] - old[1], this.pinned[2] - old[2]); if (far > 1.2) { this.settle(rig, heightAt); }
     this.acc = Math.min(this.acc + dt, 0.05); const h = 1 / 120, steps = Math.floor(this.acc / h); this.acc -= steps * h; const now = this.pinned.slice();
-    for (let s = 1; s <= steps; s++) { const k = s / steps; for (let i = 0; i < now.length; i++) this.pinned[i] = old[i] + (now[i] - old[i]) * k; this.step(h, bodies, wind, time + s * h, heightAt); }
+    for (let s = 1; s <= steps; s++) { const k = s / steps; for (let i = 0; i < now.length; i++) this.pinned[i] = old[i] + (now[i] - old[i]) * k; this.carry(old, now, steps); this.step(h, bodies, wind, time + s * h, heightAt); }
     this.pinned.set(now); for (let i = 0; i < this.cols; i++) for (let q = 0; q < 3; q++) this.p[i * 3 + q] = now[i * 3 + q];
     this.draw();
   }
+  /** The air close behind him goes along with him: the cloth takes over part of his own movement. */
+  carry(old, now, steps) { const m = this.cols; for (let e = 0; e < 3; e++) { let d = 0; for (let i = 0; i < m; i++) d += now[i * 3 + e] - old[i * 3 + e]; d *= (this.tail ? 0.45 : 0.62) / m / steps; for (let q = m * 3 + e; q < this.p.length; q += 3) { this.p[q] += d; this.o[q] += d; } } }
   step(h, bodies, wind, time, heightAt) {
     const { p, o, cols, rows, n } = this, g = -9.81 * h * h, dr = Math.exp(-h * this.drag);
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {

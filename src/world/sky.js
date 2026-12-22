@@ -66,7 +66,7 @@ fn domeBake(p0: vec2f, size: vec2f, take: vec4f, shape: texture_3d<f32>, det: te
       // lumps shade the clefts below them
       let shut = clamp(cumulus(q + vec3f(0.0, 0.07, 0.0) - d * 0.03, shape, det, s, 1.0) * 0.5 + cumulus(q + vec3f(0.0, 0.2, 0.0) - d * 0.07, shape, det, s, 0.0) * 0.6, 0.0, 1.0);
       let amb = mix(vec3f(0.62, 0.74, 0.86), vec3f(0.62, 0.76, 0.96), hf) * (0.62 + 0.38 * hf) * mix(1.5, 0.62, shut);
-      let lum = SUNCOL * sun1 + amb * 0.95;
+      let lum = SUNCOL * sun1 * 0.62 + amb * 0.62;
       let stepT = exp(-dens * stepIn * 24.0);
       let w = T * (1.0 - stepT);
       col += lum * w;
@@ -96,13 +96,15 @@ fn alt(q: vec3f) -> f32 { return length(q + vec3f(0.0, RE, 0.0)) - RE; }
 fn cumulus(q: vec3f, shape: texture_3d<f32>, det: texture_3d<f32>, s: sampler, fine: f32) -> f32 {
   let h = alt(q);
   if (h < 0.95 || h > 3.45) { return 0.0; }
-  let w1 = textureSampleLevel(shape, s, vec3f(q.x * 0.037 + 0.11, 0.37, q.z * 0.037 + 0.62), 0.0);
-  let w2 = textureSampleLevel(shape, s, vec3f(q.x * 0.121 + 0.4, 0.71, q.z * 0.121 + 0.1), 0.0);
+  // the whole field turned so the great bank stands behind the king
+  let r = vec2f(q.x * 0.7648 - q.z * 0.6442, q.z * 0.7648 + q.x * 0.6442);
+  let w1 = textureSampleLevel(shape, s, vec3f(-r.x * 0.037 + 0.43, 0.37, -r.y * 0.037 + 0.15), 0.0);
+  let w2 = textureSampleLevel(shape, s, vec3f(-r.x * 0.121 + 0.4, 0.71, -r.y * 0.121 + 0.1), 0.0);
   // leave the sky round the sun mostly open, pile the towers up inland
   let dir = normalize(q.xz + vec2f(1e-4, 0.0));
   let sunSide = smoothstep(0.86, 0.99, dot(dir, normalize(SUN.xz)));
-  let near = smoothstep(3.0, 6.5, length(q.xz));
-  var cov = smoothstep(0.55, 0.74, w1.a * 0.72 + w2.a * 0.3 - sunSide * 0.06) * near * (1.0 - smoothstep(14.0, 24.0, length(q.xz)));
+  let near = smoothstep(1.6, 3.6, length(q.xz));
+  var cov = smoothstep(0.49, 0.68, w1.a * 0.72 + w2.a * 0.3 - sunSide * 0.06) * near * (1.0 - smoothstep(14.0, 24.0, length(q.xz)));
   if (cov <= 0.0) { return 0.0; }
   // bases lie level from afar but hang at uneven heights, frayed along the edge
   let sag = textureSampleLevel(shape, s, vec3f(q.x * 0.29, 0.53, q.z * 0.29), 0.0);
@@ -169,7 +171,7 @@ fn envFrag(d0: vec3f, dome: texture_2d<f32>, s: sampler) -> vec4f {
   let c = textureSampleLevel(dome, s, domeUV(u), 3.0);
   var col = atmos(u) * (1.0 - c.a) + c.rgb;
   // the meadow below, lit by the sun, throws green-gold light back up
-  col = mix(col, vec3f(0.20, 0.25, 0.085) * 1.25, smoothstep(0.02, -0.25, d.y));
+  col = mix(col, vec3f(0.20, 0.225, 0.11) * 1.15, smoothstep(0.02, -0.25, d.y));
   return vec4f(col, 1.0);
 }
 `, [skyLib]);

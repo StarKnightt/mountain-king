@@ -156,12 +156,12 @@ function flowerGeo(near) {
   if (near) { for (let i = 0; i <= 3; i++) { p.push(-1, i / 3, 0, 1, i / 3, 0); k.push(0, 0, 0, 0); if (i < 3) idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 2; } }
   const petals = near ? 9 : 5, c = n; p.push(0, 0.02, 0); k.push(1, 0); n++;
   for (let i = 0; i < petals; i++) {
-    const a = (i / petals) * Math.PI * 2, w = (Math.PI / petals) * (near ? 0.86 : 1);
+    const a = (i / petals) * Math.PI * 2, w = (Math.PI / petals) * (near ? 0.86 : 0.8);
     const pt = (r, b, y) => { p.push(Math.cos(a + b) * r, y, Math.sin(a + b) * r); k.push(1, r); return n++; };
     const a0 = pt(0.34, -w, 0.05), a1 = pt(0.34, w, 0.05);
     idx.push(c, a1, a0);
     if (near) { const b0 = pt(0.92, -w * 0.8, 0.30), b1 = pt(0.92, w * 0.8, 0.30), t = pt(1.05, 0, 0.34); idx.push(a0, a1, b0, a1, b1, b0, b0, b1, t); }
-    else { const b0 = pt(1, -w, 0.25), b1 = pt(1, w, 0.25); idx.push(a0, a1, b0, a1, b1, b0); }
+    else { const b0 = pt(0.80, -w * 0.82, 0.22), b1 = pt(0.80, w * 0.82, 0.22), t = pt(1.08, 0, 0.27); idx.push(a0, a1, b0, a1, b1, b0, b0, b1, t); }
   }
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(k, 2)); g.setIndex(idx);

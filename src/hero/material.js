@@ -20,9 +20,9 @@ fn heroCol(p: vec3f, n: vec3f, info: vec4f, a: vec4f, b: vec4f, c: vec4f) -> vec
   let m = i32(info.w + 0.5); var col = vec3f(0.02); var r = 0.9; let occ = info.x;
   let worn = smoothstep(0.62, 0.95, occ); let dirt = smoothstep(0.75, 0.0, p.y) * (0.4 + 0.6 * a.g);
   if (m == 1) { col = mix(vec3f(0.30, 0.255, 0.185), vec3f(0.215, 0.180, 0.130), a.r); let q = abs(fract((p.x + p.z * 0.35) * 26.0) - 0.5); col *= 0.62 + 0.38 * smoothstep(0.02, 0.16, q); r = 0.95; }
-  if (m == 2) { col = mix(vec3f(0.118, 0.062, 0.032), vec3f(0.205, 0.118, 0.062), a.g * 0.6 + b.b * 0.5); col = mix(col, vec3f(0.34, 0.22, 0.13), worn * smoothstep(0.5, 0.75, b.g) * 0.55); r = 0.58 + 0.22 * b.g; }
+  if (m == 2) { col = mix(vec3f(0.070, 0.034, 0.018), vec3f(0.128, 0.066, 0.034), a.g * 0.8 + c.g * 0.25); col *= 0.72 + 0.28 * smoothstep(0.30, 0.52, c.b); col = mix(col, vec3f(0.20, 0.118, 0.066), worn * smoothstep(0.5, 0.85, b.g) * 0.45); r = 0.58 + 0.22 * b.g; }
   if (m == 9) { col = mix(vec3f(0.055, 0.032, 0.020), vec3f(0.100, 0.060, 0.035), b.g); r = 0.6; }
-  if (m == 3 || m == 10) { col = mix(vec3f(0.235, 0.230, 0.228), vec3f(0.40, 0.385, 0.365), c.g * 0.25 + b.r * 0.75); if (m == 10) { col *= 0.82; } col = mix(col, vec3f(0.20, 0.17, 0.15), smoothstep(0.50, 0.78, a.b * 0.5 + b.g * 0.5) * 0.75); col = mix(col, vec3f(0.24, 0.115, 0.055), smoothstep(0.63, 0.74, b.r * 0.5 + c.g * 0.5) * 0.7); col = mix(col, vec3f(0.56, 0.54, 0.51), worn * smoothstep(0.35, 0.65, b.b) * 0.6); r = 0.40 + 0.30 * b.g - 0.10 * worn; }
+  if (m == 3 || m == 10) { col = mix(vec3f(0.250, 0.250, 0.256), vec3f(0.310, 0.305, 0.300), a.r); if (m == 10) { col *= 0.82; } col = mix(col, vec3f(0.20, 0.17, 0.15), smoothstep(0.52, 0.80, a.b * 0.75 + b.g * 0.25) * 0.55 + (1.0 - smoothstep(0.35, 0.8, occ)) * 0.4); col = mix(col, vec3f(0.24, 0.115, 0.055), smoothstep(0.62, 0.78, a.r * 0.6 + b.r * 0.4) * 0.45); col = mix(col, vec3f(0.56, 0.54, 0.51), worn * 0.45); r = 0.40 + 0.20 * a.g + 0.06 * c.b - 0.10 * worn; }
   if (m == 4) { col = mix(vec3f(0.30, 0.016, 0.011), vec3f(0.17, 0.008, 0.008), a.g); r = 0.96; }
   if (m == 5) { col = mix(vec3f(0.095, 0.085, 0.078), vec3f(0.055, 0.052, 0.055), a.g); r = 0.96; }
   if (m == 6) { col = mix(vec3f(0.62, 0.40, 0.15), vec3f(0.36, 0.21, 0.08), b.g); r = 0.42 + 0.2 * c.g; }
@@ -37,7 +37,7 @@ fn heroNor(p: vec3f, n: vec3f, m0: f32, a: vec4f, b: vec4f, c: vec4f) -> vec3f {
   if (m == 1) { let q = fract((p.x + p.z * 0.35) * 26.0) - 0.5; o += vec3f(sign(q) * smoothstep(0.02, 0.0, abs(q) - 0.10) * -0.35 * (0.5 - abs(q)) * 2.0, 0.0, 0.0); o += weave(p, n, 220.0) * 0.16 + (b.xyz - 0.5) * 0.35; }
   if (m == 4 || m == 5) { o += weave(p, n, 170.0) * 0.18 + (a.xyz - 0.5) * 0.7; }
   if (m == 2 || m == 9) { o += (b.xyz - 0.5) * 0.30 + (c.xyz - 0.5) * 0.36; }
-  if (m == 3 || m == 6 || m == 10) { o += (b.xyz - 0.5) * 0.16 + (c.xyz - 0.5) * 0.12 + (a.xyz - 0.5) * 0.16; }
+  if (m == 3 || m == 6 || m == 10) { o += (b.xyz - 0.5) * 0.20 + (c.xyz - 0.5) * 0.05 + (a.xyz - 0.5) * 0.16; }
   return normalize(o);
 }
 `, [tri]);
