@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.shots/
+.record/
+.world-check/
+refs*/
+stills/
+*.log
+run-build.ps1
+GIANT-GO.txt
+GO.txt
+# pictures for the checks and the film itself stay out of git
+media/*.mp4

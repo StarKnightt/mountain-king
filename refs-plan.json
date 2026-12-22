@@ -1,0 +1,53 @@
+{
+ "hero": [
+  "alpine meadow wildflowers morning snow mountains",
+  "alpine valley summer meadow river peaks",
+  "Dolomites meadow flowers morning light"
+ ],
+ "giant": [
+  "layered rock cliff face moss",
+  "stratified rock outcrop sunlight",
+  "rock pinnacle trees low angle",
+  "mossy sandstone cliff trees"
+ ],
+ "crown": [
+  "jagged rock pinnacles peaks",
+  "Dolomites spires sunlight",
+  "Torres del Paine towers morning"
+ ],
+ "statue": [
+  "colossal stone statue low angle",
+  "Appennine colossus Giambologna",
+  "mountain carved giant statue"
+ ],
+ "warrior": [
+  "reenactor warrior helmet red cloak",
+  "viking reenactor helmet portrait",
+  "ancient warrior reenactment red cape"
+ ],
+ "ruins": [
+  "broken stone columns ruins grass",
+  "ancient ruins pillars mountain meadow",
+  "fallen column drums grass"
+ ],
+ "river": [
+  "shallow clear mountain stream stones",
+  "alpine stream meadow clear water pebbles",
+  "mountain brook sunlight"
+ ],
+ "impact": [
+  "quarry blast dust",
+  "demolition dust cloud",
+  "rockfall dust cloud"
+ ],
+ "motion": [
+  "Muybridge man striking blow",
+  "Muybridge athlete running",
+  "Muybridge man lifting heavy",
+  "sledgehammer swing man"
+ ],
+ "clouds": [
+  "cumulus clouds over mountains summer",
+  "fair weather cumulus alps"
+ ]
+}
