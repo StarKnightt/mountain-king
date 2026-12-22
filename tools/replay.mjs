@@ -1,5 +1,5 @@
 // Tells a saved fight again, step for step, and shows the moment that was marked with G.
-//   node tools/replay.mjs notes.json [--fight 0] [--mark 0] [--before 1.5] [--after 0.7] [--n 12] [--fps 199|60|30|uneven] [--nobuild]
+//   node tools/replay.mjs notes.json [--fight 0] [--mark 0] [--before 1.5] [--after 0.7] [--n 12] [--nobuild]     (other frame rates: tools/steady.mjs)
 // Writes .shots/replay-sheet.jpg, prints how far the retelling strays from what was written down, and lists every jump it finds.
 import fs from 'node:fs';
 import path from 'node:path';

@@ -25,6 +25,7 @@ export class Fight {
   }
   /** His foot comes down: on turf, or into the river. */
   stepped(p, v) {
+    if (this.t - (this.trod ?? -1) < 0.12 && this.t >= this.trod) return; this.trod = this.t;   // starting and stopping he may set both feet down at once: that is one sound
     const deep = WATER - this.heightAt(p.x, p.z), k = clamp(v / 7, 0.15, 1.1); if (this.aloft) return this.sound('hero-step', p, 0.3 + 0.4 * k);
     if (deep > 0.03) { a.set(p.x, WATER + 0.02, p.z); this.fx.splash(a, 0.16 + 0.26 * k); this.world.river.ripple(p.x, p.z, 0.5 + 0.6 * k); this.sound('hero-wade', a, 0.4 + 0.6 * k); return; }
     this.sound('hero-step', p, 0.25 + 0.5 * k); if (v > 3) { a.copy(p); a.y += 0.06; this.fx.burst(2, 3, a, 0.15, UP, 1.6, 1, 0.8, 0.05, { drag: 1.6, weight: 0.4, spin: 6 }); if (v > 6) this.fx.burst(5, 3, a, 0.12, UP, 2.2, 0.8, 0.7, 0.022, { drag: 0.4, weight: 1, spin: 6 }); }
