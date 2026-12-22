@@ -1,4 +1,213 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>mountain king</title><link rel="icon" href="data:,">
-<style>html,body{margin:0;height:100%;background:#9cc4e4;overflow:hidden}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style></head>
-<body><canvas id="view"></canvas><script type="module" src="./main.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mountain king</title>
+<meta name="description" content="A green valley in the morning, and a mountain that stands up. One sword fight against a giant of stone, in the browser.">
+<meta name="theme-color" content="#7fb2dc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M4 92 26 40l9 14 13-42 12 30 10-16 26 66z' fill='%23756b5b'/><path d='M48 12l12 30 10-16 26 66H52z' fill='%23b9ad95'/><path d='M44 92l8-30 6 12 4-8 6 26z' fill='%23f0a93c'/></svg>">
+<style>
+  :root { --lit: #fbf3e0; --dim: #97896f; --ink: #26231c; --paper: #f8f1e1; --gold: #ffbe55; --text: "Segoe UI Variable Text", "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #8fbde2; overflow: hidden; color: var(--paper); font: 16px/1.45 var(--text); user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+  .screen { position: fixed; inset: 0; pointer-events: none; }
+  .screen button { pointer-events: auto; }
+  .shade { text-shadow: 0 1px 2px rgba(24, 30, 22, .75), 0 2px 18px rgba(24, 34, 26, .6); }
+  .carved { display: block; height: 1em; overflow: visible; }
+  h1, h2 { margin: 0; line-height: 1; font-weight: 400; }
+  h1 .carved, h2 .carved { filter: drop-shadow(0 .018em 0 rgba(38, 33, 24, .85)) drop-shadow(0 .05em .09em rgba(26, 34, 28, .55)); }
+
+  /* loading: the valley before sunrise, in paper cuts. Only transforms and opacity move, so it stays smooth while stone is being cut */
+  #loading { overflow: hidden; background: linear-gradient(#5f93c4, #a4c6de 38%, #f1dfba 60%, #f6d9a4); transition: opacity 1.1s ease; z-index: 2; }
+  #loading.gone { opacity: 0; } #loading.gone * { animation-play-state: paused; }
+  #hills { position: absolute; inset: 0; } @keyframes sway { from { transform: translateX(-1.1%); } to { transform: translateX(1.1%); } }
+  #dawn { position: absolute; left: 73%; top: 44%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 252, 236, 1) 0 3.0%, rgba(255, 240, 196, .92) 3.9%, rgba(255, 228, 168, .50) 14%, rgba(255, 230, 180, .16) 44%, transparent); transform: translateY(34vh); transition: transform 1.6s cubic-bezier(.3, .1, .2, 1); }
+  .cloud { position: absolute; background: radial-gradient(closest-side at 32% 58%, rgba(255, 246, 228, .62), transparent), radial-gradient(closest-side at 62% 46%, rgba(255, 246, 228, .5), transparent), radial-gradient(closest-side at 50% 70%, rgba(255, 236, 208, .5), transparent); animation: pass 46s linear infinite alternate; }
+  @keyframes pass { to { transform: translateX(22vw); } }
+  #birds { position: absolute; left: 0; top: 24%; width: 120px; animation: fly 24s linear infinite; } #birds path { fill: none; stroke: #3b4a4e; stroke-width: 2.4; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 60%; animation: flap .52s ease-in-out infinite alternate; } #birds path:nth-child(2) { animation-duration: .6s; } #birds path:nth-child(3) { animation-duration: .47s; }
+  @keyframes fly { from { transform: translate(-14vw, 6vh); } to { transform: translate(112vw, -10vh); } } @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+  #load { position: absolute; left: clamp(28px, 6vw, 110px); bottom: 7vh; width: min(560px, 74vw); }
+  #load p { margin: 10px 0 0 4px; display: flex; gap: 12px; font-size: 16px; }
+  #load p b { font-weight: 650; min-width: 3.2ch; font-variant-numeric: tabular-nums; }
+
+  /* the title is one and the same in the loader and the menu */
+  #title { position: fixed; z-index: 3; left: clamp(28px, 6vw, 110px); top: 13vh; font-size: clamp(58px, 9.4vw, 168px); pointer-events: none; }
+  #title .carved + .carved { margin-top: .02em; }
+
+  .side { display: flex; flex-direction: column; align-items: flex-start; padding: 0 clamp(28px, 6vw, 110px); background: linear-gradient(90deg, rgba(25, 38, 34, .68), rgba(25, 38, 34, .36) 30%, transparent 58%); }
+  #start { justify-content: flex-end; padding-bottom: 8vh; } .side.mid { justify-content: center; }
+  .side h2 { font-size: clamp(54px, 7vw, 122px); }
+  #about { margin: 0; max-width: 40ch; }
+  .menu { display: flex; flex-direction: column; align-items: flex-start; margin-top: clamp(18px, 4vh, 44px); }
+  .menu button { appearance: none; position: relative; padding: 7px 0; border: 0; background: none; color: inherit; font: 600 clamp(21px, 1.75vw, 29px)/1.25 var(--text); letter-spacing: -.005em; text-shadow: inherit; cursor: pointer; opacity: .78; transition: transform .16s cubic-bezier(.2, .8, .2, 1), opacity .16s; }
+  .menu button::before { content: ""; position: absolute; left: -30px; top: 50%; width: 16px; height: 16px; margin-top: -7px; background: linear-gradient(120deg, #ffe2a4 50%, #d98f2e 50%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; transform: rotate(-60deg) scale(.4); transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .16s; }
+  .menu button:focus { opacity: 1; transform: translateX(30px); outline: none; } .menu button:focus::before { opacity: 1; transform: none; }
+  .menu button:active { transform: translateX(30px) scale(.98); }
+  .foot { position: fixed; right: clamp(20px, 3vw, 44px); bottom: 26px; margin: 0; text-align: right; }
+
+  .keys { display: grid; grid-template-columns: auto auto 1fr; gap: 10px 26px; margin: 4vh 0 0; font-size: 17px; align-items: center; } .keys dt { display: flex; gap: 6px; } .keys dd { margin: 0; } .keys .pad { opacity: .82; min-width: 92px; }
+  .keys .head { font-size: 14px; opacity: .8; }
+  kbd { min-width: 34px; box-sizing: border-box; padding: 5px 10px; border: 1px solid rgba(248, 241, 225, .5); border-bottom-width: 3px; border-radius: 5px; background: rgba(38, 44, 36, .55); font: 600 14px/1.4 var(--text); text-align: center; text-shadow: none; }
+
+  canvas#view { transition: filter .35s; }
+  [data-screen="paused"] canvas#view, [data-screen="controls"] canvas#view { filter: brightness(.74) saturate(.82); }
+  [data-screen="lost"] canvas#view { filter: grayscale(.72) contrast(1.06) brightness(.62); transition-duration: 1.4s; }
+
+  /* a line of stone with light in its groove */
+  .stone { position: relative; } .stone canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .stone div { position: absolute; inset: 0; overflow: hidden; } .stone .late { transition: transform .9s cubic-bezier(.5, 0, .2, 1) .35s; } .stone .late canvas { transition: transform .9s cubic-bezier(.5, 0, .2, 1) .35s; filter: brightness(.5) saturate(.6); }
+  .stone .now, .stone .now canvas { transition: transform .12s linear; } #load .stone .now, #load .stone .now canvas { transition: transform 1.4s cubic-bezier(.3, .1, .2, 1); }
+
+  #hud { transition: opacity .8s; } #hud.dim { opacity: 0; }
+  #king { position: absolute; left: 50%; bottom: 30px; width: min(47vw, 860px); margin-left: calc(min(47vw, 860px) / -2); }
+  #king .stone { height: 36px; } #king p { margin: 0 0 1px 14px; font-size: 15px; font-weight: 600; }
+  #king.hit .stone { animation: knock .22s ease-out; } @keyframes knock { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 3px); } 60% { transform: translate(2px, -1px); } }
+  #me { position: absolute; left: 34px; bottom: 32px; width: 196px; }
+  #me .line { height: 5px; border-radius: 1px; background: rgba(28, 30, 24, .62); box-shadow: 0 0 0 1px rgba(20, 24, 18, .35); overflow: hidden; } #me .line i { display: block; height: 100%; background: #f3ead6; transform-origin: left; transition: transform .18s; } #me.low .line i { background: #e8573c; }
+  #me p { margin: 7px 0 0; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; } #me svg { width: 15px; height: 15px; margin-left: 5px; fill: #f3ead6; transition: opacity .4s, transform .4s; } #me svg.out { opacity: .22; transform: scale(.7); }
+  #hint { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); margin: 0; font-size: 18px; white-space: nowrap; transition: opacity .35s; } #hint.gone { opacity: 0; } #hint kbd { margin: 0 6px 0 0; font-size: 15px; } #hint kbd + kbd { margin-left: -2px; }
+  #hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(120, 18, 6, .50)); transition: opacity .5s; } #hurt.on { opacity: 1; transition-duration: .04s; }
+  #skip { position: absolute; right: 34px; bottom: 30px; margin: 0; transition: opacity .6s; } #skip.gone { opacity: 0; }
+
+  /* the end, both ways */
+  .end { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .end h2 { font-size: clamp(28px, 3.4vw, 64px); } .end h2 .big { font-size: 3.5em; margin-top: -.02em; }
+  .end .carved { margin: 0 auto; } .end .menu { align-items: center; } .end .menu button:focus { transform: scale(1.07); } .end .menu button::before { left: -34px; }
+  #lost { --lit: #dedbd4; --dim: #55524c; justify-content: flex-end; padding-bottom: 5vh; background: linear-gradient(transparent 36%, rgba(18, 19, 19, .66) 74%); }
+  #lost .big .l { transform-box: fill-box; transform-origin: 50% 100%; animation: drop .42s cubic-bezier(.6, 0, .9, .5) both; animation-delay: calc(var(--i) * 75ms + 200ms); } @keyframes drop { 0% { transform: translateY(-1.1px) rotate(-5deg); opacity: 0; } 40% { opacity: 1; } 88% { transform: translateY(.03px); } 100% { transform: none; } }
+  #lost .small { animation: come .5s both; } #left { width: min(560px, 60vw); margin-top: 1.6vh; } #left .stone { height: 30px; } #left p { margin: 8px 0 0; font-size: 18px; }
+  #won { justify-content: flex-start; padding-top: 7vh; background: linear-gradient(rgba(40, 70, 90, .42), transparent 62%); } #won .small, #won .menu, #won #sum { animation: come 1.6s both; } #won .big .l { animation: grow 1.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 170ms + 700ms); transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes come { from { opacity: 0; } } @keyframes grow { from { opacity: 0; transform: translateY(.16px) scaleY(.82); } }
+  #won #sum { margin: 2vh 0 0; font-size: 18px; animation-delay: 2.6s; } #won .menu { animation-delay: 3.2s; position: fixed; bottom: 7vh; } #won .big { position: relative; }
+  #won .big .bloom { position: absolute; width: .15em; height: .22em; margin: -.2em 0 0 -.075em; overflow: visible; transform-origin: 50% 100%; animation: sprout .9s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes sprout { from { transform: scale(0) rotate(-30deg); } }
+
+  #fallback { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; text-align: center; padding: 24px; background: linear-gradient(#5f96c8, #b4d3e6 48%, #6f8f45 49%, #41602c); } #fallback .carved { font-size: clamp(38px, 7vw, 100px); margin: 0 auto; } #fallback p { max-width: 44ch; margin: 24px auto 0; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="screen shade" hidden>
+  <div id="hurt"></div>
+  <div id="king"><p>the mountain king</p><div class="stone"></div></div>
+  <div id="me"><div class="line"><i></i></div><p><span>Starknight</span><span id="heals"></span></p></div>
+  <p id="hint" class="gone"></p>
+  <p id="skip" class="gone"></p>
+</div>
+
+<div id="loading" class="screen">
+  <div id="dawn"></div>
+  <div class="cloud" style="left:2%;top:26%;width:62vw;height:13vh"></div><div class="cloud" style="left:44%;top:9%;width:58vw;height:10vh;animation-duration:70s"></div>
+  <svg id="birds" viewBox="0 0 120 50"><path d="M4 22q9-12 18 0q9-12 18 0"/><path d="M52 10q7-9 14 0q7-9 14 0"/><path d="M78 36q8-10 16 0q8-10 16 0"/></svg>
+  <div id="hills"></div>
+  <div id="load"><div class="stone" style="height:32px"></div><p class="shade" role="status"><b>0%</b><span>light</span></p></div>
+</div>
+
+<h1 id="title" aria-label="Mountain King"></h1>
+
+<div id="start" class="screen shade side" hidden>
+  <p id="about">Starknight against a mountain that stands up. turn your sound on.</p>
+  <nav class="menu">
+    <button id="fight">wake the mountain</button>
+    <button id="watch">watch a fight</button>
+    <button id="how">controls</button>
+    <button class="mute">sound: on</button>
+  </nav>
+  <p id="best" class="foot" hidden></p>
+</div>
+
+<div id="controls" class="screen shade side mid" hidden>
+  <h2 data-carve="controls" aria-label="controls"></h2>
+  <dl class="keys">
+    <dt class="head">keyboard and mouse</dt><dd class="pad head">gamepad</dd><dd></dd>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd class="pad">left stick</dd><dd>move</dd>
+    <dt><kbd>shift</kbd></dt><dd class="pad">LT</dd><dd>sprint</dd>
+    <dt><kbd>left click</kbd></dt><dd class="pad">X</dd><dd>cut, up to three in a row</dd>
+    <dt><kbd>E</kbd></dt><dd class="pad">Y</dd><dd>heavy blow</dd>
+    <dt><kbd>right click</kbd></dt><dd class="pad">LB</dd><dd>hold to block. press as his sword lands to throw him off balance</dd>
+    <dt><kbd>space</kbd></dt><dd class="pad">B</dd><dd>roll</dd>
+    <dt><kbd>F</kbd></dt><dd class="pad">A</dd><dd>jump over the ring when he stomps</dd>
+    <dt><kbd>R</kbd></dt><dd class="pad">d-pad</dd><dd>heal, three times a fight</dd>
+    <dt><kbd>mouse</kbd></dt><dd class="pad">right stick</dd><dd>look</dd>
+    <dt><kbd>esc</kbd><kbd>M</kbd></dt><dd class="pad">menu</dd><dd>pause, sound</dd>
+  </dl>
+  <nav class="menu"><button id="back">back</button></nav>
+</div>
+
+<div id="paused" class="screen shade side mid" hidden>
+  <h2 data-carve="paused" aria-label="paused"></h2>
+  <nav class="menu">
+    <button id="resume">keep fighting</button>
+    <button id="restart">start over</button>
+    <button id="how2">controls</button>
+    <button class="mute">sound: on</button>
+    <button id="quit">main menu</button>
+  </nav>
+</div>
+
+<div id="lost" class="screen shade end" hidden>
+  <h2 aria-label="the mountain stands"><span class="small" data-carve="the mountain"></span><div class="big" data-carve="stands"></div></h2>
+  <div id="left"><div class="stone"></div><p></p></div>
+  <nav class="menu"><button id="again">stand up again</button><button id="leave">main menu</button></nav>
+</div>
+
+<div id="won" class="screen shade end" hidden>
+  <h2 aria-label="the mountain sleeps"><span class="small" data-carve="the mountain"></span><div class="big" data-carve="sleeps"></div></h2>
+  <p id="sum"></p>
+  <nav class="menu"><button id="more">wake it again</button><button id="done">main menu</button></nav>
+</div>
+
+<div id="fallback" class="shade" hidden><div><div data-carve="mountain king"></div><p>this needs WebGPU, and your browser does not have it. open the page in a recent Chrome or Edge on a computer.</p></div></div>
+
+<script type="module" src="./main.js"></script>
+<!-- star-toast: asks once, after 2 minutes of play, for a GitHub star -->
+<script>
+(function () {
+  var REPO = "https://github.com/StarKnightt/mountain-king";
+  var KEY = "starToast:mountain-king";
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("hud") === "0" || q.has("record") || q.has("nostar")) return;
+    if (localStorage.getItem(KEY)) return;
+  } catch (e) {}
+  var waitStart = Date.now();
+  function ready() {
+    return !document.pointerLockElement && !document.fullscreenElement && document.visibilityState === "visible" && document.body.dataset.screen !== "play" && document.body.dataset.screen !== "watch";
+  }
+  function show() {
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    var el = document.createElement("div");
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;" +
+      "padding:10px 12px 10px 14px;border-radius:12px;background:rgba(20,20,24,.82);color:#fff;" +
+      "font:500 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
+      "opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;";
+    var txt = document.createElement("span");
+    txt.textContent = "enjoying it? a ⭐ on github helps a lot";
+    var a = document.createElement("a");
+    a.href = REPO; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "star";
+    a.style.cssText = "color:#111;background:#ffd84d;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:600;";
+    var x = document.createElement("button");
+    x.setAttribute("aria-label", "close");
+    x.textContent = "×";
+    x.style.cssText = "background:none;border:0;color:#bbb;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;min-height:0;";
+    function hide() { el.style.opacity = "0"; el.style.transform = "translateY(10px)"; setTimeout(function () { el.remove(); }, 450); }
+    x.onclick = hide; a.onclick = function () { setTimeout(hide, 300); };
+    el.appendChild(txt); el.appendChild(a); el.appendChild(x);
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = "1"; el.style.transform = "none"; });
+    setTimeout(hide, 15000);
+  }
+  var t = setInterval(function () {
+    if (Date.now() - waitStart < 120000) return;
+    if (!ready()) return;
+    clearInterval(t); show();
+  }, 3000);
+})();
+</script>
+</body>
+</html>

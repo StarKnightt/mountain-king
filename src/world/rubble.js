@@ -63,6 +63,14 @@ export class Rubble {
     const K = B.K; m0.compose(B.p, B.q, s0.setScalar(B.gone ? 0.0001 : B.size)); K.data.set(m0.elements, B.id * 16);
     K.look[B.id * 4] = B.glow; K.look[B.id * 4 + 1] = B.fresh; K.dirty = true;
   }
+  /** The valley as it was before the first blow, to come back to. */
+  remember() { this.kept = this.bodies.map((B) => ({ B, p: B.p.clone(), q: B.q.clone(), size: B.size, glow: B.glow, fresh: B.fresh, loose: B.loose, born: B.born })); this.rooms = Object.values(this.kinds).map((K) => [K, K.count]); }
+  restore() {
+    if (!this.kept) return this.remember();
+    for (const [K, n] of this.rooms) { for (const B of K.list.slice(n)) { B.gone = true; B.awake = false; this.put(B); } K.count = n; K.list.length = n; K.dirty = true; }
+    for (const { B, p, q, ...o } of this.kept) { Object.assign(B, o, { awake: false, gone: false, still: 0, hits: 0 }); B.p.copy(p); B.q.copy(q); B.v.set(0, 0, 0); B.w.set(0, 0, 0); B.half = B.K.half.map((h) => h * B.size); B.r2 = (B.half[0] ** 2 + B.half[1] ** 2 + B.half[2] ** 2) * 0.36; B.reach = Math.hypot(...B.half); this.put(B); }
+    this.bodies = this.kept.map((k) => k.B);
+  }
   wake(B, v, w) { B.awake = true; B.still = 0; if (v) B.v.add(v); if (w) B.w.add(w); }
   update(dt) {
     const steps = dt > 0.012 ? 2 : 1, h = Math.min(dt, 0.034) / steps;

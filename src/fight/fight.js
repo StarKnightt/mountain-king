@@ -22,8 +22,9 @@ export class Fight {
     this.reset();
   }
   reset({ awake = false } = {}) {
+    this.missile = null; this.fx.clear(); this.steel.pts.length = this.slab.pts.length = 0; this.world.rubble.restore(); for (const C of this.world.columns) C.down = false; this.rumbleFor = 0; this.flash = 0; this.hero.stand?.(null); this.eye.rise = 0;
     this.t = 0; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.over = false; this.aloft = false; this.hitBy = null; this.shedding = 0; this.wide = 0;
-    this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0 });
+    this.world.growth.flow.value = 1; this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0 });
     if (awake) { this.king.place(0, -14, 0); this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = false; this.life = this.lifeTo = 1; this.open = this.openTo = 1; }
     else { this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; } this.hero.place(1.2, awake ? 7 : 12.5, Math.PI); this.eye.first = true; this.eye.turn = 0; this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
   }

@@ -16,7 +16,7 @@ export class Eye {
     for (const o of blocks) { if (o.down) continue; const dx = b.x - o.x, dz = b.z - o.z, l = Math.hypot(dx, dz), R = o.r + 0.9; if (l < R) { b.x = o.x + (dx / l) * R; b.z = o.z + (dz / l) * R; } }
     b.y = Math.max(this.heightAt(b.x, b.z) + 0.7, hero.y + h);
     const kh = king.head ?? king, up = Math.atan2(king.top - b.y, Math.max(1.5, Math.hypot(kh.x - b.x, kh.z - b.z))), dn = Math.atan2(hero.y - 0.15 - b.y, this.d), mid = clamp((up + dn) / 2, -0.3, 0.95);
-    c.set(lerp(hero.x, king.x, 0.45) - b.x, 0, lerp(hero.z, king.z, 0.45) - b.z).normalize(); const look = c.multiplyScalar(10); look.y = Math.tan(mid) * 10; look.add(b);
+    c.set(lerp(hero.x, king.x, 0.45) - b.x, 0, lerp(hero.z, king.z, 0.45) - b.z).normalize(); const look = c.multiplyScalar(10); look.y = Math.tan(clamp(mid + this.rise, -0.7, 1.15)) * 10; look.add(b);
     const k = this.first ? 1 : 1 - Math.exp(-dt * 6.5), k2 = this.first ? 1 : 1 - Math.exp(-dt * 7.5); this.p.lerp(b, k); this.t.lerp(look, k2); this.fov = lerp(this.fov, fov, k2); this.first = false; if (solid) solid(this.p); this.p.y = Math.max(this.p.y, this.heightAt(this.p.x, this.p.z) + 0.6); this.apply(dt);
   }
   /** Which way to step so that neither his leg nor his sword stands between the eye and the warrior. avoid: thick lines { a, b, r }. */

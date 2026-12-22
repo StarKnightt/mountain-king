@@ -68,62 +68,64 @@ fn heroCol(p: vec3f, n: vec3f, info: vec4f, a: vec4f, b: vec4f, c: vec4f, k: vec
   let m = i32(info.w + 0.5); var col = vec3f(0.02); var r = 0.9; let occ = info.x;
   let ridge = smoothstep(0.60, 0.92, info.y + (b.g - 0.5) * 0.22); let crease = smoothstep(0.44, 0.16, info.y);
   let dirt = smoothstep(0.62, 0.0, p.y) * (0.4 + 0.6 * a.g); let grime = clamp(crease * 0.9 + (1.0 - smoothstep(0.20, 0.72, occ)) * 0.8, 0.0, 1.0) * (0.55 + 0.45 * b.g);
-  if (m == 1) { col = mix(vec3f(0.350, 0.300, 0.228), vec3f(0.230, 0.188, 0.134), a.r * 0.7 + b.g * 0.3); let sk = p.y < 1.03; let an = select(p.z * 46.0 + p.x * 9.0, atan2(abs(p.x) - 0.085, p.z - 0.016) * 7.0, sk); let q = abs(fract(an) - 0.5); let q2 = abs(fract(an + 0.13) - 0.5); let e = clamp(1.0 - fwidth(an) * 5.0, 0.0, 1.0); col = mix(col, vec3f(0.150, 0.062, 0.042), (smoothstep(0.050, 0.022, q) * 0.72 + smoothstep(0.030, 0.012, q2) * 0.45) * e * (0.6 + 0.4 * c.g)); col = mix(col, vec3f(0.120, 0.088, 0.058), smoothstep(0.52, 0.80, a.g * 0.6 + b.b * 0.4) * 0.50); col *= 0.74 + 0.36 * smoothstep(0.2, 0.75, info.y); if (sk) { col = mix(col, vec3f(0.100, 0.066, 0.042), smoothstep(0.80, 0.68, p.y + (b.g - 0.5) * 0.12) * 0.62); } r = 0.95; }
+  if (m == 1) { col = mix(vec3f(0.350, 0.300, 0.228), vec3f(0.230, 0.188, 0.134), a.r * 0.7 + b.g * 0.3); let sk = p.y < 1.03; let an = select(p.z * 46.0 + p.x * 9.0, atan2(abs(p.x) - 0.085, p.z - 0.016) * 7.0, sk); let q = abs(fract(an) - 0.5); let q2 = abs(fract(an + 0.13) - 0.5); let e = clamp(1.0 - fwidth(an) * 5.0, 0.0, 1.0); col = mix(col, vec3f(0.150, 0.062, 0.042), (smoothstep(0.050, 0.022, q) * 0.72 + smoothstep(0.030, 0.012, q2) * 0.45) * e * (0.6 + 0.4 * c.g)); col = mix(col, vec3f(0.215, 0.165, 0.110), smoothstep(0.35, 0.85, a.g * 0.5 + b.b * 0.5) * 0.40); col *= 0.62 + 0.48 * smoothstep(0.15, 0.75, info.y); if (sk) { col = mix(col, vec3f(0.165, 0.112, 0.070), smoothstep(0.86, 0.64, p.y + (c.g - 0.5) * 0.05) * 0.55); } r = 0.95; }
   if (m == 2 || m == 9) {
     let dark = select(vec3f(0.0300, 0.0165, 0.0105), vec3f(0.0220, 0.0120, 0.0080), m == 9); let warm = select(vec3f(0.0640, 0.0350, 0.0215), vec3f(0.0560, 0.0285, 0.0170), m == 9);
-    col = mix(dark, warm, clamp(a.g * 0.55 + b.r * 0.45, 0.0, 1.0)); col *= 0.70 + 0.30 * smoothstep(0.28, 0.55, c.b);
-    let rub = clamp(ridge * 0.85 + smoothstep(0.66, 0.80, b.b * 0.6 + a.r * 0.4) * 0.14 * occ, 0.0, 1.0); col = mix(col, vec3f(0.150, 0.092, 0.056), rub * (0.45 + 0.4 * c.g)); col = mix(col, vec3f(0.26, 0.17, 0.105), k.x * 0.55);
+    col = mix(dark, warm, clamp(0.25 + a.g * 0.25 + b.r * 0.25 + c.r * 0.25, 0.0, 1.0)) * 1.18; col *= 0.70 + 0.30 * smoothstep(0.28, 0.55, c.b);
+    let rub = clamp(ridge * 0.85 + smoothstep(0.55, 0.80, c.b * 0.5 + b.b * 0.5) * 0.12 * occ, 0.0, 1.0); col = mix(col, vec3f(0.150, 0.092, 0.056), rub * (0.45 + 0.4 * c.g)); col = mix(col, vec3f(0.26, 0.17, 0.105), k.x * 0.55);
     r = 0.50 + 0.20 * b.g + 0.12 * rub - 0.05 * c.b; col = mix(col, col * 0.42, k.w * 0.75); col = mix(col, vec3f(0.175, 0.122, 0.074), k.z * 0.85); r = mix(r, 0.9, k.z);
   }
   if (m == 3 || m == 10) {
-    col = mix(vec3f(0.060, 0.057, 0.056), vec3f(0.138, 0.130, 0.124), a.r * 0.6 + b.r * 0.4); if (m == 10) { col *= 0.84; }
-    let stain = smoothstep(0.50, 0.78, a.b * 0.6 + b.g * 0.4); col = mix(col, vec3f(0.120, 0.102, 0.090), stain * 0.70); let rust = smoothstep(0.60, 0.74, b.r * 0.55 + a.g * 0.45) * (1.0 - ridge); col = mix(col, vec3f(0.200, 0.092, 0.042), rust * 0.62);
-    r = 0.49 + 0.20 * a.g + 0.13 * stain + 0.18 * rust; col = mix(col, vec3f(0.46, 0.445, 0.425), clamp(ridge * 0.80 + k.x * 0.80, 0.0, 1.0)); r = mix(r, 0.34, clamp(ridge * 0.8 + k.x * 0.4, 0.0, 1.0)); col *= 1.0 - 0.24 * k.y; r += 0.07 * k.y;
-    col = mix(col, vec3f(0.050, 0.040, 0.030), grime * 0.80); r = mix(r, 0.86, grime * 0.8);
+    col = mix(vec3f(0.112, 0.108, 0.106), vec3f(0.205, 0.196, 0.188), b.r * 0.5 + c.r * 0.5); if (m == 10) { col *= 0.84; }
+    let stain = smoothstep(0.50, 0.78, a.b * 0.6 + b.g * 0.4); col = mix(col, vec3f(0.098, 0.080, 0.066), stain * 0.60); col *= 0.66 + 0.60 * c.g; col = mix(col, vec3f(0.066, 0.044, 0.032), smoothstep(0.56, 0.66, c.r * 0.6 + b.g * 0.4) * 0.65); let rust = smoothstep(0.60, 0.74, b.r * 0.55 + a.g * 0.45) * (1.0 - ridge); col = mix(col, vec3f(0.200, 0.092, 0.042), rust * 0.62);
+    r = 0.56 + 0.16 * b.g + 0.13 * stain + 0.18 * rust; col = mix(col, vec3f(0.36, 0.345, 0.325), clamp(ridge * 0.70 + k.x * 0.95, 0.0, 1.0)); r = mix(r, 0.34, clamp(ridge * 0.8 + k.x * 0.4, 0.0, 1.0)); col *= 1.0 - 0.24 * k.y; r += 0.07 * k.y;
+    col = mix(col, vec3f(0.070, 0.055, 0.042), grime * 0.55); r = mix(r, 0.86, grime * 0.6);
   }
-  if (m == 4) { col = mix(vec3f(0.30, 0.016, 0.011), vec3f(0.17, 0.008, 0.008), a.g); r = 0.96; }
-  if (m == 5) { col = mix(vec3f(0.058, 0.048, 0.042), vec3f(0.030, 0.026, 0.025), a.g); r = 0.97; }
+  if (m == 4) { col = mix(vec3f(0.350, 0.017, 0.012), vec3f(0.215, 0.010, 0.009), a.g); col *= 0.84 + 0.22 * smoothstep(0.30, 0.68, c.g); col *= 0.52 + 0.60 * smoothstep(0.12, 0.72, info.y + (b.g - 0.5) * 0.2); col = mix(col, vec3f(0.400, 0.062, 0.042), smoothstep(0.62, 1.0, info.y) * 0.28); r = 0.96; }
+  if (m == 5) { col = mix(vec3f(0.072, 0.063, 0.056), vec3f(0.054, 0.047, 0.043), a.g) * (0.66 + 0.46 * smoothstep(0.2, 0.75, info.y)) * (0.88 + 0.24 * c.g); r = 0.97; }
   if (m == 6) { col = mix(vec3f(0.190, 0.158, 0.122), vec3f(0.080, 0.060, 0.042), clamp(b.g * 0.9 + grime * 0.8 - 0.1, 0.0, 1.0)); col = mix(col, vec3f(0.40, 0.350, 0.285), clamp(ridge * 0.55 + k.x * 0.4, 0.0, 1.0)); r = 0.50 + 0.22 * c.g + 0.3 * grime; }
   if (m == 8) {
     let w = p - vec3f(0.0, ${Y0.toFixed(5)}, ${Z0.toFixed(5)}); let q = vec3f(abs(w.x), w.y, w.z); let head = smoothstep(-0.16, -0.14, w.y);
-    col = mix(vec3f(0.405, 0.258, 0.192), vec3f(0.345, 0.204, 0.146), b.g * 0.6 + a.r * 0.4); r = 0.47 + 0.14 * b.g;
+    col = mix(vec3f(0.415, 0.258, 0.194), vec3f(0.345, 0.202, 0.148), b.g * 0.6 + a.r * 0.4); r = 0.47 + 0.14 * b.g;
     if (head < 0.5) { // the hand: redder knuckles, dirt in the folds
       col = mix(col, vec3f(0.40, 0.165, 0.115), ridge * 0.35); col = mix(col, vec3f(0.11, 0.065, 0.045), clamp(crease * 0.8 + smoothstep(0.52, 0.76, a.b * 0.5 + b.b * 0.5) * 0.55, 0.0, 1.0) * 0.7);
     } else {
     // blood close under it at the cheeks, the nose and the ears, cooler and darker round the eyes, a little brown from the sun
-    let de = length((q - vec3f(0.0315, 0.0, 0.080)) * vec3f(0.78, 1.25, 0.6)); let red = smoothstep(0.030, 0.004, length(q - vec3f(0.044, -0.030, 0.072))) * 0.8 + smoothstep(0.020, 0.003, length(q - vec3f(0.0, -0.038, 0.110))) + smoothstep(0.068, 0.076, q.x) * 0.9;
-    col = mix(col, vec3f(0.460, 0.180, 0.125), clamp(red, 0.0, 1.0) * (0.22 + 0.16 * b.r)); col = mix(col, vec3f(0.215, 0.112, 0.092), smoothstep(0.027, 0.010, de) * 0.62); col = mix(col, vec3f(0.250, 0.130, 0.115), smoothstep(0.010, 0.003, length((q - vec3f(0.030, -0.0145, 0.080)) * vec3f(0.5, 1.4, 0.4))) * 0.35);
-    col = mix(col, vec3f(0.225, 0.112, 0.065), smoothstep(0.62, 0.72, c.r * 0.7 + b.b * 0.3) * 0.34 * smoothstep(-0.055, -0.02, w.y)); col *= 0.90 + 0.18 * smoothstep(0.35, 0.65, c.g);
+    let de = length((q - vec3f(0.0303, 0.0, 0.080)) * vec3f(0.78, 1.25, 0.6)); let red = smoothstep(0.030, 0.004, length(q - vec3f(0.044, -0.030, 0.072))) * 0.8 + smoothstep(0.020, 0.003, length(q - vec3f(0.0, -0.038, 0.110))) + smoothstep(0.068, 0.076, q.x) * 0.9;
+    col = mix(col, vec3f(0.460, 0.180, 0.125), clamp(red, 0.0, 1.0) * (0.22 + 0.16 * b.r)); col = mix(col, vec3f(0.215, 0.112, 0.092), smoothstep(0.027, 0.010, de) * 0.36); col = mix(col, vec3f(0.250, 0.130, 0.115), smoothstep(0.010, 0.003, length((q - vec3f(0.030, -0.0145, 0.080)) * vec3f(0.5, 1.4, 0.4))) * 0.18);
+    col = mix(col, vec3f(0.225, 0.112, 0.065), smoothstep(0.58, 0.68, c.r * 0.7 + b.b * 0.3) * 0.26 * smoothstep(-0.055, -0.02, w.y)); col *= 0.88 + 0.20 * smoothstep(0.30, 0.68, c.g); col = mix(col, vec3f(0.370, 0.175, 0.125), smoothstep(0.52, 0.72, b.b * 0.5 + c.b * 0.5) * 0.18);
     // lips
-    let dl = w.y + 0.0712; let up1 = dl > 0.0; let half1 = select(0.0100, 0.0068 * (0.86 + 0.14 * cos(clamp(q.x / 0.0085, 0.0, 1.6) * 3.14159 + 3.14159)), up1); let lip = smoothstep(1.12, 0.80, length(vec2f(q.x / 0.0245, dl / half1))) * step(0.070, w.z);
-    col = mix(col, mix(vec3f(0.335, 0.140, 0.112), vec3f(0.255, 0.098, 0.080), select(0.0, 1.0, up1)), lip * 0.80); col *= 1.0 - 0.62 * smoothstep(0.0016, 0.0003, abs(dl)) * step(q.x, 0.0235) * step(0.075, w.z); r = mix(r, 0.40, lip);
+    let dl = w.y + 0.0704; let up1 = dl > 0.0; let half1 = select(0.0062, 0.0046 * (0.86 + 0.14 * cos(clamp(q.x / 0.0085, 0.0, 1.6) * 3.14159 + 3.14159)), up1); let lip = smoothstep(1.12, 0.80, length(vec2f(q.x / 0.0232, dl / half1))) * step(0.070, w.z);
+    col = mix(col, mix(vec3f(0.215, 0.098, 0.076), vec3f(0.150, 0.066, 0.052), select(0.0, 1.0, up1)), lip * 0.84); col *= 1.0 - 0.62 * smoothstep(0.0016, 0.0003, abs(dl)) * step(q.x, 0.0228) * step(0.075, w.z); r = mix(r, 0.40, lip);
     // stubble: a shadow under the skin, and the hairs themselves
     let jaw = smoothstep(-0.034, -0.058, w.y + q.x * 0.10 - smoothstep(0.045, 0.066, q.x) * 0.030); let lipOn = smoothstep(-0.0470, -0.0540, w.y) * smoothstep(0.034, 0.022, q.x); let under = smoothstep(-0.155, -0.118, w.y); let ear1 = smoothstep(0.0735, 0.071, q.x);
-    let bare = smoothstep(0.030, 0.052, q.x) * smoothstep(-0.075, -0.055, w.y) * smoothstep(0.035, 0.060, w.z); let dens = clamp(max(jaw * (1.0 - 0.60 * bare), lipOn) * (1.0 - lip * 1.6) * under * ear1 * smoothstep(-0.02, 0.012, w.z), 0.0, 1.0) * (0.78 + 0.40 * b.g);
-    let hc = vec3f(w.x * 0.93 + w.y * 0.37 + b.r * 0.004, (w.y * 0.93 - w.x * 0.37) * 0.66 + b.b * 0.004, w.z + w.x * 0.21) / 0.00092; let hi = hh3(floor(hc)); let hd = length((fract(hc) - 0.18 - hi.xyz * 0.64) * vec3f(1.5, 0.8, 1.0)); let seen = clamp(1.0 - (fwidth(hc.x) + fwidth(hc.y)) * 0.55, 0.0, 1.0); let dot1 = mix(0.36, smoothstep(0.42, 0.24, hd) * step(hi.w, 0.80), seen);
-    col = mix(col, vec3f(0.128, 0.088, 0.074), dens * 0.82); col = mix(col, vec3f(0.036, 0.023, 0.016), dens * dot1 * 0.62); r = mix(r, 0.68, dens * 0.6);
+    let bare = smoothstep(0.030, 0.052, q.x) * smoothstep(-0.075, -0.055, w.y) * smoothstep(0.035, 0.060, w.z); var dens = clamp(max(jaw * (1.0 - 0.60 * bare), lipOn) * (1.0 - lip * 1.6) * under * ear1 * smoothstep(-0.02, 0.012, w.z), 0.0, 1.0) * (0.70 + 0.55 * b.g); dens = clamp(dens + (smoothstep(0.010, 0.004, length((q.xy - vec2f(0.0, -0.0865)) * vec2f(0.8, 1.0))) * 0.5 + lipOn * smoothstep(-0.066, -0.058, w.y) * 0.35 * smoothstep(0.002, 0.007, q.x) + smoothstep(-0.092, -0.102, w.y) * 0.3 * smoothstep(0.03, 0.02, q.x)) * step(0.03, w.z) * (1.0 - lip), 0.0, 1.0);
+    let sx = sign(w.x); let sp = vec2f(w.x - w.z * 0.55 * sx, w.y + w.z * 0.30); var dot1 = 0.0; let hf = clamp(1.25 - (fwidth(sp.x) + fwidth(sp.y)) * 600.0, 0.0, 1.0);
+    let px = clamp((fwidth(sp.x) + fwidth(sp.y)) * 0.5 / 0.0034, 0.0, 0.2); for (var i = 0; i < 9; i++) { let f = f32(i); let off = vec2f(f * 0.371, f * 0.613); let g = sp / 0.0034 + off; let id = floor(g); let h = hh3(vec3f(id, f + 5.0)); let e = fract(g) - 0.5 - (h.xy - 0.5) * 0.36; let cx = (id.x + 0.5 - off.x) * 0.0034 + 0.040 * sx; let an = clamp(cx * 26.0, -0.9, 0.9) + (h.z - 0.5) * 1.1; let di = vec2f(sin(an), -cos(an)); let al = dot(e, di); let ac = dot(e, vec2f(di.y, -di.x)) + al * al * (h.w - 0.5) * 0.8; dot1 = max(dot1, (1.0 - smoothstep(0.022, 0.050 + px, abs(ac) + max(al, 0.0) * 0.05)) * (1.0 - smoothstep(0.24, 0.33, abs(al))) * (0.55 + 0.45 * h.w)); }
+    dot1 = mix(0.40, dot1, hf);
+    col = mix(col, vec3f(0.128, 0.088, 0.074), dens * 0.68); col = mix(col, vec3f(0.024, 0.015, 0.011), clamp(dens * 1.4, 0.0, 1.0) * dot1 * 0.96); r = mix(r, 0.68, dens * 0.6);
     // an old cut across the left cheek, never quite pale again
-    let S0 = vec2f(0.0385, -0.0165); let S1 = vec2f(0.0590, -0.0375); let sv = S1 - S0; let st = clamp(dot(w.xy - S0, sv) / dot(sv, sv), 0.0, 1.0); let sd = length(w.xy - S0 - sv * st + vec2f(0.0009, 0.0009) * sin(st * 9.0)); let scar = smoothstep(0.0017, 0.0005, sd) * step(0.0, w.z); col = mix(col, vec3f(0.330, 0.105, 0.080), smoothstep(0.0042, 0.0010, sd) * 0.45 * step(0.0, w.z)); col = mix(col, vec3f(0.520, 0.310, 0.250), scar * 0.65);
+    let S0 = vec2f(0.0350, -0.0225); let S1 = vec2f(0.0515, -0.0335); let sv = S1 - S0; let st = clamp(dot(w.xy - S0, sv) / dot(sv, sv), 0.0, 1.0); let T0 = vec2f(0.0480, -0.0240); let T1 = vec2f(0.0425, -0.0425); let tv = T1 - T0; let tt = clamp(dot(w.xy - T0, tv) / dot(tv, tv), 0.0, 1.0); let sd = min(length(w.xy - S0 - sv * st + vec2f(0.0005, 0.0007) * sin(st * 11.0)) + 0.0004 * abs(st - 0.5), length(w.xy - T0 - tv * tt + vec2f(0.0006, 0.0) * sin(tt * 8.0)) + 0.0004 + 0.0005 * tt); col = mix(col, vec3f(0.330, 0.110, 0.080), smoothstep(0.0036, 0.0004, sd) * 0.50 * step(0.0, w.z)); col = mix(col, vec3f(0.165, 0.032, 0.024), smoothstep(0.00085, 0.00020, sd) * step(0.0, w.z) * 0.80);
     // old dirt
     col = mix(col, vec3f(0.150, 0.096, 0.066), smoothstep(0.60, 0.82, a.b * 0.5 + b.b * 0.5) * 0.14);
     // the brows, dark and straight, hair by hair
-    let u = clamp((q.x - 0.0110) / 0.0420, 0.0, 1.0); let my = mix(0.0148, 0.0172, smoothstep(0.0, 0.6, u)) - smoothstep(0.62, 1.0, u) * 0.0068; let th = 0.0058 * (1.0 - 0.55 * u * u); let hair = sin((q.x * 1.0 + (q.y - my) * mix(-0.7, 1.7, u)) * 1900.0 + c.r * 22.0 + b.r * 15.0 + c.b * 12.0);
-    let brow = smoothstep(1.15, 0.45, abs(q.y - my + (c.g - 0.5) * 0.003) / th) * smoothstep(0.0090, 0.0135, q.x) * smoothstep(0.0555, 0.0480, q.x) * step(0.03, w.z); col = mix(col, vec3f(0.024, 0.015, 0.010), brow * (0.84 + 0.16 * hair)); r = mix(r, 0.7, brow);
+    let u = clamp((q.x - 0.0110) / 0.0420, 0.0, 1.0); let my = mix(0.0098, 0.0124, smoothstep(0.0, 0.6, u)) - smoothstep(0.62, 1.0, u) * 0.0060; let th = 0.0060 * (1.0 - 0.60 * u * u); let hair = sin((q.x * 1.0 + (q.y - my) * mix(-0.7, 1.7, u)) * 1900.0 + c.r * 22.0 + b.r * 15.0 + c.b * 12.0);
+    let brow = smoothstep(1.15, 0.45, abs(q.y - my + (c.g - 0.5) * 0.003) / th) * smoothstep(0.0090, 0.0135, q.x) * smoothstep(0.0555, 0.0480, q.x) * step(0.03, w.z); col = mix(col, vec3f(0.024, 0.015, 0.010), brow * (0.90 + 0.10 * hair)); r = mix(r, 0.7, brow);
     // hair on the skull itself, so nothing pale shows between the locks
     let scalp = max(smoothstep(0.036, 0.010, w.z + max(0.0, -w.y) * 0.9) * smoothstep(-0.085, -0.060, w.y + max(0.0, w.z) * 1.2) * (1.0 - smoothstep(0.0705, 0.0725, q.x) * step(-0.045, w.y) * step(w.y, 0.012) * step(-0.028, w.z)), smoothstep(0.030, 0.040, w.y)); col = mix(col, vec3f(0.022, 0.014, 0.010), scalp * 0.92); r = mix(r, 0.6, scalp);
     }
   }
   if (m == 0) { col = vec3f(0.035, 0.022, 0.016); }
   let mud = smoothstep(0.26, 0.04, p.y + (a.g - 0.5) * 0.22 + (b.b - 0.5) * 0.12) * step(p.y, 0.5); col = mix(col, mix(vec3f(0.105, 0.070, 0.038), vec3f(0.185, 0.135, 0.075), c.g), mud * 0.85); r = mix(r, 0.96, mud);
-  col = mix(col, vec3f(0.150, 0.105, 0.066), dirt * 0.50); if (m != 3 && m != 10 && m != 4) { col *= 1.0 - 0.40 * grime; } col *= 0.42 + 0.58 * smoothstep(0.0, 0.70, occ); r = mix(r, 0.95, dirt * 0.55);
+  col = mix(col, vec3f(0.150, 0.105, 0.066), dirt * 0.50); if (m != 3 && m != 10 && m != 4) { col *= 1.0 - 0.40 * grime; } col *= select(0.42 + 0.58 * smoothstep(0.0, 0.70, occ), 0.74 + 0.26 * occ, m == 3 || m == 10); r = mix(r, 0.95, dirt * 0.55);
   return vec4f(col, clamp(r, 0.10, 1.0));
 }
 fn heroNor(p: vec3f, n: vec3f, m0: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, k: vec4f) -> vec3f {
   let m = i32(m0 + 0.5); var o = n;
   if (m == 1) { let q = fract((p.x + p.z * 0.35) * 26.0) - 0.5; o += vec3f(sign(q) * smoothstep(0.02, 0.0, abs(q) - 0.10) * -0.35 * (0.5 - abs(q)) * 2.0, 0.0, 0.0); o += weave(p, n, 430.0) * 0.08 + (b.xyz - 0.5) * 0.45; }
-  if (m == 4 || m == 5) { o += weave(p, n, 330.0) * 0.09 + (a.xyz - 0.5) * 0.7; }
+  if (m == 4 || m == 5) { o += weave(p, n, 330.0) * 0.16 + (a.xyz - 0.5) * 0.7 + (b.xyz - 0.5) * 0.35 + (c.xyz - 0.5) * 0.40; }
   if (m == 2 || m == 9) { o += (b.xyz - 0.5) * 0.38 + (c.xyz - 0.5) * 0.44 + d.xyz * 0.22; o -= n * 0.0; o += vec3f(0.0, 0.0, 0.0) + (c.zxy - 0.5) * 0.25 * k.w; }
-  if (m == 3 || m == 10) { o += (b.xyz - 0.5) * 0.16 + (c.xyz - 0.5) * 0.08 + (a.xyz - 0.5) * 0.14 + d.xyz * 0.46 + (b.zxy - 0.5) * k.x * 0.35; }
+  if (m == 3 || m == 10) { o += (b.xyz - 0.5) * 0.34 + (c.xyz - 0.5) * 0.16 + (a.xyz - 0.5) * 0.14 + (c.zxy - 0.5) * 0.20 + d.xyz * 0.62 + (b.zxy - 0.5) * k.x * 0.35; }
   if (m == 6) { o += (b.xyz - 0.5) * 0.22 + d.xyz * 0.16; }
   if (m == 8) { o += (c.xyz - 0.5) * 0.20 + (b.xyz - 0.5) * 0.08 + (d.xyz * 0.0); let pf = clamp(1.0 - length(fwidth(p)) * 900.0, 0.0, 1.0); let pc = p / 0.0014; let ph = hh3(floor(pc)); let pd = fract(pc) - 0.5 - (ph.xyz - 0.5) * 0.4; o += pd * smoothstep(0.42, 0.10, length(pd)) * 0.55 * pf; }
   return normalize(o);
@@ -145,7 +147,7 @@ fn heroFace(p: vec3f, mood: vec4f) -> vec3f {
   const P = varying(pos), N = normalize(varying(nor)).toVar(), I = varying(info.xy);
   const near = wgslFn(`fn heroPart(a: vec4f, b: vec4f, c: vec4f) -> vec2f {
     var d = array<f32, 12>(a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w, c.x, c.y, c.z, c.w); var m = 0; var d1 = 9.0; var d2 = 9.0;
-    for (var i = 0; i < 12; i++) { if (d[i] < d1) { d2 = d1; d1 = d[i]; m = i; } else { d2 = min(d2, d[i]); } }
+    for (var i = 0; i < 12; i++) { if (d[i] < d1) { d1 = d[i]; m = i; } } let twin = select(select(-1, 3, m == 10), 10, m == 3); for (var i = 0; i < 12; i++) { if (i != m && i != twin) { d2 = min(d2, d[i]); } }
     return vec2f(f32(m), d2 - d1); }`)({ a: varying(attribute('aMa', 'vec4')), b: varying(attribute('aMb', 'vec4')), c: varying(attribute('aMc', 'vec4')) }).toVar(), id = near.x;
   const rim = smoothstep(0.0, 0.07, near.y);                // a dark line where two things meet
   const noi = texture(noise), s = sampler(noi), a = tri({ p: P, n: N, tex: noi, s, scale: float(0.9) }).toVar(), b = tri({ p: P, n: N, tex: noi, s, scale: float(0.23) }).toVar(), c = tri({ p: P, n: N, tex: noi, s, scale: float(0.06) }).toVar();
@@ -155,15 +157,16 @@ fn heroFace(p: vec3f, mood: vec4f) -> vec3f {
   const cut = float(0);
   const nf = wgslFn('fn heroN2(p: vec3f, n: vec3f, m0: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, k: vec4f) -> vec3f { return heroNor(p, n, m0, a, b, c, d, k); }', [cloth]);
   const bent = nf({ p: P, n: N, m0: id, a, b, c, d: dent, k }).toVar(), is = (q) => id.sub(q).abs().lessThan(0.5), edge = float(0);
+  const fray = wgslFn('fn heroFray(p: vec3f, m0: f32, tex: texture_2d<f32>, s: sampler) -> f32 { let an = atan2(abs(p.x) - 0.085, p.z - 0.016); let y = p.y / 1.05 - 0.644 - 0.0125 * sin(an * 3.0 + p.x * 9.0); let t = textureSample(tex, s, vec2f(an * 3.1, p.y * 0.5)).g; let t2 = textureSample(tex, s, vec2f(an * 0.35, 0.3)).b; return select(1.0, y - 0.030 * t * t - 0.050 * smoothstep(0.55, 0.8, t2), m0 > 0.5 && m0 < 1.5 && p.y < 0.80 && abs(p.x) < 0.30); }')({ p: P, m0: id, tex: noi, s });
   m.colorNode = mix(col.xyz.mul(rim.mul(0.7).add(0.3)), vec3(0.70, 0.71, 0.74), cut.mul(0.85)).mul(edge.mul(0.75).oneMinus()); m.roughnessNode = mix(col.w, float(0.24), cut);
-  m.metalnessNode = is(3).or(is(6)).or(is(10)).select(0.92, 0);
+  m.metalnessNode = is(3).or(is(6)).or(is(10)).select(0.74, 0);
   const world = (v) => normalize(c0.mul(v.x).add(c1.mul(v.y)).add(c2.mul(v.z)));
   m.normalNode = transformNormalToView(world(bent));
   m.receivedShadowPositionNode = positionWorld.add(world(N).mul(0.014));     // the shadow is asked for a little off the skin: no steps on what turns from the sun
   m.aoNode = I.x.mul(0.8).add(0.2);
   m.emissiveNode = vec3(1, 0.9, 0.7).mul(u.flash).add(vec3(1, 0.96, 0.86).mul(cut).mul(u.glint).mul(7));
-  m.thin = { transmit: is(8).select(vec3(0.022, 0.006, 0.004), is(4).select(vec3(0.045, 0.002, 0.0015), vec3(0))), wrap: 0.9, specular: is(8).select(0.42, is(4).select(0.2, 1)), skySheen: is(8).select(0.6, is(4).select(0.4, 1)) };
-  m.userData.u = u;
+  m.thin = { transmit: is(8).select(vec3(0.022, 0.006, 0.004), is(4).select(vec3(0.045, 0.002, 0.0015), vec3(0))), wrap: 0.9, specular: is(8).select(0.42, is(4).select(0.2, 1)), skySheen: is(8).select(0.6, is(4).select(0.4, 1)), fill: is(8).select(1.35, is(1).select(2.3, is(2).select(3.4, 3.0))) };
+  m.maskNode = fray.greaterThan(0); m.userData.u = u;
   return m;
 }
 
@@ -185,14 +188,14 @@ export class Features {
     const col = wgslFn(/* wgsl */`
 fn eyeCol(p: vec3f, noi: texture_2d<f32>, s: sampler) -> vec4f {
   let r = length(p.xy); let a = atan2(p.y, p.x); let f = textureSampleLevel(noi, s, vec2f(a * 0.9, r * 0.35), 0.0); let v = textureSampleLevel(noi, s, p.xy * 0.9 + 0.3, 0.0);
-  var c = mix(vec3f(0.36, 0.325, 0.295), vec3f(0.27, 0.135, 0.110), smoothstep(0.60, 0.95, r) * 0.8 + smoothstep(0.62, 0.72, v.b) * 0.25);
+  var c = mix(vec3f(0.285, 0.252, 0.226), vec3f(0.150, 0.070, 0.056), smoothstep(0.55, 0.92, r) * 0.85 + smoothstep(0.62, 0.72, v.b) * 0.25);
   let iris = mix(vec3f(0.034, 0.038, 0.038), vec3f(0.118, 0.126, 0.116), smoothstep(0.30, 0.75, f.g) * smoothstep(0.47, 0.20, r)); let ring1 = mix(iris, vec3f(0.012, 0.022, 0.028), smoothstep(0.42, 0.52, r));
   let gold1 = mix(ring1, vec3f(0.150, 0.115, 0.070), smoothstep(0.27, 0.18, r) * 0.45); let k = step(0.0, p.z); c = mix(c, gold1, smoothstep(0.545, 0.515, r) * k); c = mix(c, vec3f(0.003), smoothstep(0.185, 0.160, r) * k);
   return vec4f(c, 0.07);
 }`)({ p, noi, s: sampler(noi) }).toVar(); em.colorNode = col.xyz; em.roughnessNode = col.w;
-    const lm = new ThinMaterial({ side: THREE.DoubleSide }), n2 = texture(noise, p.xy.mul(0.23)), lash = smoothstep(0.17, 0.05, p.y);
+    const lm = new ThinMaterial({ side: THREE.DoubleSide }), n2 = texture(noise, p.xy.mul(0.23)), lash = smoothstep(0.17, 0.05, p.y.add(p.x.mul(p.x).mul(0.36)));
     lm.colorNode = mix(mix(vec3(0.262, 0.142, 0.108), vec3(0.205, 0.104, 0.080), n2.g), vec3(0.020, 0.011, 0.008), lash.mul(0.92)); lm.roughnessNode = float(0.5).add(lash.mul(0.3)); lm.thin = { transmit: vec3(0.03, 0.007, 0.004), wrap: 0.9, specular: 0.5, skySheen: 0.5 };
-    const half = new THREE.SphereGeometry(1, 30, 12, 0, Math.PI * 2, 0, Math.PI * 0.5); this.eyes = [];
+    const half = new THREE.SphereGeometry(1, 30, 12, 0, Math.PI * 2, 0, Math.PI * 0.5); this.eyes = []; { const v = half.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), yy = y - 0.36 * x * x * (1 - y), l = Math.hypot(x, yy, z); v.setXYZ(i, x / l, yy / l, z / l); } half.computeVertexNormals(); }
     for (const g of [1, -1]) { const o = new THREE.Group(), b = new THREE.Mesh(ball, em), hi = new THREE.Mesh(half, lm), lo = new THREE.Mesh(half, lm); b.scale.setScalar(eyeR); hi.scale.setScalar(eyeR * 1.075); lo.scale.setScalar(eyeR * 1.055); o.add(b, hi, lo); o.matrixAutoUpdate = false; for (const x of [b, hi, lo]) x.receiveShadow = true; this.group.add(o); this.eyes.push({ o, b, hi, lo, g }); }
     const sm = starMaterial(noise, glint); this.star = new THREE.Mesh(starShape3(0.0400, 0.0120), sm); this.brow = new THREE.Mesh(starShape3(0.0165, 0.0050), sm); for (const x of [this.star, this.brow]) { x.castShadow = x.receiveShadow = true; x.matrixAutoUpdate = false; this.group.add(x); } this.browAt = brow; void time;
   }
@@ -203,7 +206,7 @@ fn eyeCol(p: vec3f, noi: texture_2d<f32>, s: sampler) -> vec4f {
     rig.point('head', 0, this.eye[1], this.eye[2], _a); if (look) { _b.copy(look).sub(_a).applyQuaternion(_q.copy(q).invert()).normalize(); const y = Math.max(-0.44, Math.min(0.44, Math.atan2(_b.x, Math.max(_b.z, 0.05)))), x = Math.max(-0.30, Math.min(0.46, Math.asin(_b.y))); _g.set(y, x); } else _g.set(0, 0);
     if (this.t > (this.dartAt ?? 0)) { this.dartAt = this.t + 0.4 + Math.random() * 1.7; this.dart = [(Math.random() - 0.5) * 0.07, (Math.random() - 0.5) * 0.045]; } _g.x += this.dart?.[0] ?? 0; _g.y += this.dart?.[1] ?? 0; this.gaze.lerp(_g, 1 - Math.exp(-dt * 26));
     for (const e of this.eyes) { rig.point('head', this.eye[0] * e.g, this.eye[1], this.eye[2], _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1)); e.o.matrixWorldNeedsUpdate = true; e.b.rotation.set(-this.gaze.y, this.gaze.x - e.g * 0.01, 0, 'YXZ');
-      const up = -this.gaze.y * 0.6; e.hi.rotation.set(0.24 * (1 - op) + op * (-0.11 + up), 0, e.g * -0.07); e.lo.rotation.set(Math.PI + 0.10 * (1 - op) + op * (0.31 - this.low * 0.26 + up * 0.4), 0, e.g * 0.05); }
+      const up = -this.gaze.y * 0.6; e.hi.rotation.set(0.24 * (1 - op) + op * (-0.075 + up), 0, e.g * -0.07); e.lo.rotation.set(Math.PI + 0.10 * (1 - op) + op * (0.31 - this.low * 0.26 + up * 0.4), 0, e.g * 0.05); }
     rig.point('chest', ...this.starAt, _a); _q2.setFromEuler(_e.set(-0.34, -0.20, 0.06)); this.star.matrix.compose(_a, _q.copy(rig.turn('chest')).multiply(_q2), _s.set(1, 1, 1)); this.star.matrixWorldNeedsUpdate = true;
     rig.point('head', ...this.browAt, _a); _q2.setFromEuler(_e.set(-0.32, 0, 0)); this.brow.matrix.compose(_a, _q.copy(q).multiply(_q2), _s); this.brow.matrixWorldNeedsUpdate = true;
   }

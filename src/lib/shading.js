@@ -28,7 +28,7 @@ class ThinLightingModel extends THREE.PhysicalLightingModel {
   indirect(builder) {
     super.indirect(builder);
     // Rough leaves have no mirror-like sky sheen at grazing angles.
-    builder.context.reflectedLight.indirectSpecular.mulAssign(this.params.skySheen ?? 0.18);
+    builder.context.reflectedLight.indirectSpecular.mulAssign(this.params.skySheen ?? 0.18); if (this.params.fill) builder.context.reflectedLight.indirectDiffuse.mulAssign(this.params.fill);
   }
 }
 

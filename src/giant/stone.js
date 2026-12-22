@@ -73,7 +73,7 @@ fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1:
   let hill = select(1.0, clamp(smoothstep(10.6, 12.2, p.y) + smoothstep(0.1, -1.2, p.z) * 0.8, 0.0, 1.0) * step(0.9, mossy) + (1.0 - step(0.9, mossy)) * 0.5, turf < 0.5);
   let face = smoothstep(1.35, 1.8, p.z) * smoothstep(10.6, 11.2, p.y) * step(0.9, mossy) * (1.0 - turf);
   let want = green * (0.55 + 0.5 * s2.g) - face * 1.5 * (1.0 - green) + up * 0.75 + n.y * 0.25 + (s1.g - 0.5) * 0.9 + (s2.b - 0.5) * 0.5 + (h - 0.5) * 0.25;
-  var moss = smoothstep(0.80 - hill * 0.55, 1.02 - hill * 0.52, want) * (1.0 - broke) * (1.0 - smoothstep(0.55, 0.95, seam));
+  var moss = smoothstep(0.80 - hill * 0.55, 1.02 - hill * 0.52, want) * (1.0 - broke * (1.0 - green)) * (1.0 - smoothstep(0.55, 0.95, seam));
   moss *= step(0.001, mossy);
   let mc = mix(vec3f(0.050, 0.082, 0.016), vec3f(0.155, 0.195, 0.036), smoothstep(0.25, 0.75, s2.g * 0.6 + d2.w * 0.4)) * (0.55 + 0.9 * d2.w);
   c = mix(c, mc, moss);
@@ -92,8 +92,8 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
   let pulse = 0.82 + 0.18 * sin(time * 1.7 - length(p - vec3f(0.0, 10.0, 0.0)) * 0.9);
   var e = deep * deep * vein * (0.10 + heat * 1.9) * pulse;
   // where armour has gone, the light shows through the raw rock itself
-  let raw1 = smoothstep(0.50, 0.64, s2.g * 0.55 + s1.b * 0.45);
-  e += broke * (raw1 * 0.7 + deep * 1.2) * (0.35 + heat * 1.3) * pulse;
+  var raw1 = smoothstep(0.53, 0.66, s2.g * 0.55 + s1.b * 0.45);
+  raw1 *= smoothstep(0.52, 0.66, s1.g * 0.6 + s1.r * 0.4 + near * 0.06); e += broke * (raw1 * 0.42 + deep * 1.1) * (0.35 + heat * 0.95) * pulse;
   // inside him: dark rock with fine burning veins
   let v1 = 1.0 - smoothstep(0.0, 0.085, abs(s1.g - 0.5 + (s2.g - 0.5) * 0.22)); let v2 = 1.0 - smoothstep(0.0, 0.05, abs(s2.r - 0.47));
   let patch1 = smoothstep(0.46, 0.66, s1.g * 0.6 + s1.b * 0.4 + near * 0.10 + heat * 0.16);
@@ -101,7 +101,7 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
   let core = exp(-dot(p - heart, p - heart) * 3.0) * heat;
   e += core * 2.0;
   // old light, the colour of a low sun through honey
-  return mix(vec3f(0.86, 0.43, 0.125), vec3f(1.0, 0.70, 0.33), clamp(e * 0.75, 0.0, 1.0)) * min(e, 1.6) * mix(1.5, 3.4, clamp(heat, 0.0, 1.0));
+  return mix(vec3f(0.84, 0.385, 0.100), vec3f(1.0, 0.565, 0.175), clamp(e * 0.6, 0.0, 1.0)) * min(e, 1.4) * mix(1.5, 2.0, clamp(heat, 0.0, 1.0));
 }
 `);
 

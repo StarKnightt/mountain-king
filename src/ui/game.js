@@ -1,0 +1,62 @@
+// What the page is doing: the quiet valley behind the main menu, the fight, and the screens that lie over it.
+import { Player } from '../fight/player.js';
+import { Auto } from '../fight/auto.js';
+import { Sound } from '../audio/sound.js';
+import { Ears } from '../audio/ears.js';
+
+const KEEP = 'mountain-king', load = () => { try { return JSON.parse(localStorage.getItem(KEEP)) ?? {}; } catch { return {}; } }, save = (o) => { try { localStorage.setItem(KEEP, JSON.stringify(o)); } catch {} };
+const key = (k, pad, on) => `<kbd>${on ? pad : k}</kbd> `;
+
+export function runGame({ ui, canvas, api }) {
+  const hands = new Player(), kept = load(); let mode = 'start', from = 'start', actx = null, out = null, ears = null, muted = false, tries = 0, skipped = 0, overAt = 0, had = false, stop = false, odd = 0, bank = 0, told = {}, seen = {};
+  const F = () => api.play.fight, D = () => api.play.check, playing = () => mode === 'play' || mode === 'watch';
+  // ---- sound
+  const audio = () => { if (!actx) { actx = new AudioContext({ latencyHint: 'interactive' }); out = actx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(actx.destination); ears = new Ears(new Sound(actx, out), api.camera); } actx.resume(); };
+  const hush = (q, glide = 0.12) => ears?.sound.master.gain.setTargetAtTime(q ? 0 : 0.9, actx.currentTime, glide), mute = () => { muted = !muted; out?.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.04); ui.muted(muted); };
+  // ---- the mouse belongs to the fight while it lasts; Esc gives it back
+  const locked = () => document.pointerLockElement === canvas, free = () => { if (locked()) document.exitPointerLock(); }, grab = (again = true) => { const missed = () => { if (again) setTimeout(() => { if (mode === 'play' && !locked()) grab(false); }, 1400); }; try { canvas.requestPointerLock()?.catch?.(missed); } catch { missed(); } };
+
+  function begin({ intro, watch = false }) {
+    audio(); hush(false, 0.05); hands.letGo(); told = {}; seen = {}; ui.say(''); const carry = intro && D()?.mode === 'menu' ? D().from : null; api.begin({ intro, pilot: watch ? new Auto({ skill: 0.97 }) : hands }); if (carry) D().from = carry;
+    F().on = (n, p, v) => { ears.hear(n, p, v, actx.currentTime + 0.004); if (n === 'hit') ui.struck(); if (n === 'hurt' || n === 'grab') ui.hurt(); if (n === 'over') told.ring = 9; if (n === 'parry') told.parry = (told.parry ?? 0) + 2; if (n === 'hit') told.cut = (told.cut ?? 0) + 1; };
+    D().onMode = (m) => { if (m === 'over') lost(); if (m === 'won') setTimeout(won, 900); }; mode = watch ? 'watch' : 'play'; if (watch) free(); else { tries++; grab(); } ui.show(mode); ui.hud(F(), intro);
+  }
+  const fight = () => begin({ intro: true }), again = () => begin({ intro: false }), watch = () => begin({ intro: true, watch: true });
+  function home() { mode = 'start'; free(); hands.letGo(); hush(false, 0.3); api.begin({ quiet: true }); F().on = null; tries = 0; ui.best(kept.time, kept.stone ?? 100); ui.show('start'); }
+  function pause() { if (mode !== 'play') return; mode = 'paused'; stop = true; free(); hands.letGo(); hush(true); ui.show('paused'); }
+  function resume() { if (mode !== 'paused') return; mode = 'play'; audio(); hush(false); grab(); ui.show('play'); }
+  const controls = () => { from = mode; mode = 'controls'; ui.show('controls'); }, back = () => { mode = from; ui.show(from, 2); };
+  function lost() { if (mode === 'watch') return begin({ intro: false, watch: true }); if (mode !== 'play') return; mode = 'lost'; overAt = performance.now(); free(); hands.letGo(); const s = F().stone / (F().phase === 2 ? 1 : 1), best = kept.stone ?? 100; ui.lost({ stone: s, best }); if (s < best) { kept.stone = s; save(kept); } setTimeout(() => { if (mode === 'lost') ui.show('lost'); }, 1000); }
+  function won() { if (!playing()) return; const mine = mode === 'play', n = D().count, first = mine && !(kept.time < n.time); mode = 'won'; overAt = performance.now(); free(); hands.letGo(); if (first) { kept.time = n.time; save(kept); } ui.won({ time: n.time, parries: n.parries, tries: mine ? tries : 1, first }); tries = 0; setTimeout(() => { if (mode === 'won') ui.show('won'); }, 3300); }
+  const skip = () => { if (playing() && /valley|wake/.test(D().mode)) { const w = mode === 'watch'; tries = Math.max(0, tries - (w ? 0 : 1)); begin({ intro: false, watch: w }); return true; } return false; };
+  ui.bind({ fight, watch, again, home, resume, controls, back, mute });
+
+  // ---- keys, mouse, pad
+  const MOVES = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }, early = () => (mode === 'lost' && performance.now() - overAt < 900) || (mode === 'won' && performance.now() - overAt < 3000);
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyM' && !e.repeat) return mute(); const go = e.code === 'Enter' || e.code === 'Space';
+    if (playing()) { if (e.code === 'Escape') return mode === 'watch' ? home() : pause(); if (e.code === 'Tab') return e.preventDefault(); if (e.code === 'Enter' && !e.repeat && skip()) return; if (mode === 'play' && (HOLDS(e.code) || PRESSES(e.code))) { e.preventDefault(); if (!e.repeat) hands.key(e.code, true); } return; }
+    if (early() || (e.repeat && go)) return e.preventDefault(); if (MOVES[e.code]) { e.preventDefault(); ui.move(MOVES[e.code]); } else if (go && !ui.chosen) { e.preventDefault(); ui.choose(); } else if (e.code === 'Escape') { if (mode === 'paused') resume(); else if (mode === 'controls') back(); else if (mode !== 'start') home(); }
+  });
+  const HOLDS = (c) => /^(Key[WASDK]|Arrow.*|Shift.*)$/.test(c), PRESSES = (c) => /^(Space|Key[FELJRK])$/.test(c);
+  addEventListener('keyup', (e) => hands.key(e.code, false)); canvas.addEventListener('mousedown', (e) => { if (mode !== 'play') return; e.preventDefault(); if (!locked()) grab(); hands.button(e.button, true); }); addEventListener('mouseup', (e) => { if (e.button === 2) hands.button(2, false); }); addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('mousemove', (e) => { if (mode === 'play' && locked()) hands.mouse(e.movementX, e.movementY); }); document.addEventListener('pointerlockchange', () => { if (locked()) { had = true; if (mode !== 'play') free(); } else if (had) { had = false; pause(); } });
+  addEventListener('blur', () => { hands.letGo(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { hands.letGo(); pause(); actx?.suspend(); } else actx?.resume(); });
+  function pad() { const b = hands.poll(); if (!b.length) return; if (mode === 'play') { if (b.includes(9)) return pause(); if (b.includes(0) && skip()) return; hands.pressed(b); } else if (mode === 'watch') { if (b.includes(1) || b.includes(9)) home(); } else if (!early()) { if (b.includes('up') || b.includes(12)) ui.move(-1); if (b.includes('down') || b.includes(13)) ui.move(1); if (b.includes(0)) ui.choose(); else if (b.includes(1) || b.includes(9)) { if (mode === 'paused') resume(); else if (mode === 'controls') back(); else if (mode !== 'start') home(); } } }
+
+  /** One line of help, only while it is of use. */
+  function hint() {
+    const f = F(), d = D(), A = f.king.act, p = hands.onPad, n = A?.name; if (mode === 'watch') return ''; if (d.mode === 'kneel') return d.may ? key('left click', 'X', p) + 'climb his sword arm' : 'he is down. run to his sword'; if (d.mode !== 'fight') return ''; if (A && seen.A !== A) { seen.A = A; seen[n] = (seen[n] ?? 0) + 1; }
+    if (n === 'stomp' && A.t < 2.3 && !(told.ring > 0)) return key('F', 'A', p) + 'jump over the ring'; if (/smash|sweep|combo/.test(n) && A.t < 2.1 && !(told.parry > 3) && (seen.smash ?? 0) + (seen.sweep ?? 0) + (seen.combo ?? 0) < 7) return key('right click', 'LB', p) + 'as his sword reaches you'; if (/reel|stagger/.test(n) && !(told.cut > 5)) return key('left click', 'X', p) + 'cut him while he is off balance'; if (n === 'grab' && A.t < 1.6 && seen.grab < 3) return key('space', 'B', p) + 'roll away from his hand'; if (f.hp < 45 && f.heals === 3) return key('R', 'd-pad', p) + 'heal'; return '';
+  }
+  // ---- every frame
+  const frame = (dt) => {
+    pad(); const shown = mode === 'controls' ? from : mode;
+    if (playing()) { api.step(dt); const d = D(); if (d) { const quiet = /valley|wake/.test(d.mode), end = /climb|finish|rest|won/.test(d.mode); ui.hud(F(), quiet || end); ui.say(end || quiet ? '' : hint()); ui.skip(quiet && d.at > 1 ? key('enter', 'A', hands.onPad) + 'skip' : mode === 'watch' && !end && !quiet ? '<kbd>esc</kbd> main menu' : ''); } }
+    else if (shown === 'start' || shown === 'won') { bank += dt; if (odd++ % 2) { api.step(bank); bank = 0; } }                         // half the pictures are enough for wind in the grass; the menu keeps the rest of the machine
+    else if (shown === 'lost' && performance.now() - overAt < 1500) api.step(dt * 0.5);
+    else if (stop) { stop = false; api.step(0); }                                                                                       // behind the pause nothing is drawn: the last picture stands
+    if (ears && shown !== 'paused') ears.update(F(), D(), api.play.t, actx.currentTime + 0.01); skipped = 0;
+  };
+  void skipped; addEventListener('resize', () => { stop = true; }); home(); return { frame, fight, watch, again, home, pause, resume, hands, get mode() { return mode; }, get ears() { return ears; } };
+}

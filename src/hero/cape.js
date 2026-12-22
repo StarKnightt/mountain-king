@@ -99,10 +99,14 @@ export function capeMaterial({ noise, sun, trim = 1 }) {
   const f = wgslFn(/* wgsl */`
 fn capeCol(uv: vec2f, noi: texture_2d<f32>, s: sampler, trim: f32) -> vec4f {
   let a = textureSample(noi, s, uv * vec2f(0.7, 0.9)); let b = textureSample(noi, s, uv * vec2f(4.0, 5.0)); let c = textureSample(noi, s, uv * vec2f(14.0, 16.0));
-  var col = mix(vec3f(0.265, 0.013, 0.009), vec3f(0.135, 0.006, 0.006), a.g);
+  var col = mix(vec3f(0.330, 0.016, 0.011), vec3f(0.205, 0.009, 0.008), a.g);
   col *= 0.80 + 0.36 * b.b + 0.10 * (c.g - 0.5);
   col *= 0.90 + 0.16 * smoothstep(0.35, 0.65, textureSample(noi, s, uv * vec2f(60.0, 1.6)).g);
-  let fo = sin(uv.x * 61.0 + sin(uv.y * 3.1 + uv.x * 9.0) * 1.3) * (0.55 + 0.45 * sin(uv.x * 17.0 + 1.0)); col *= 0.80 + 0.26 * smoothstep(-0.9, 0.7, fo) ;
+  let fo = sin(uv.x * 61.0 + sin(uv.y * 3.1 + uv.x * 9.0) * 1.3) * (0.55 + 0.45 * sin(uv.x * 17.0 + 1.0)); col *= 0.50 + 0.72 * smoothstep(-0.95, 0.75, fo); let fo2 = sin(uv.x * 127.0 + uv.y * 4.0 + sin(uv.x * 23.0) * 2.0); col *= 0.84 + 0.22 * smoothstep(-0.8, 0.8, fo2);
+  // coarse wool: thread over thread, and thicker threads here and there
+  let tw = vec2f(uv.x * mix(0.80, 1.75, uv.y), uv.y * 1.24) * 420.0; let tf = clamp(1.0 - (fwidth(tw.x) + fwidth(tw.y)) * 0.9, 0.0, 1.0); let thread = sin((tw.x + tw.y) * 3.14159) * 0.5 + 0.5; col *= mix(0.88, 0.66 + 0.44 * thread + 0.24 * (c.r - 0.5), tf); let slub = textureSample(noi, s, uv * vec2f(5.0, 90.0)).b; col *= 0.88 + 0.24 * smoothstep(0.35, 0.70, slub);
+  // rubbed pale along the folds that stand out, and at the edges
+  let worn = smoothstep(0.55, 1.0, fo) * smoothstep(0.42, 0.70, b.g) * 0.42 + smoothstep(0.030, 0.0, min(uv.x, 1.0 - uv.x)) * 0.35; col = mix(col, vec3f(0.400, 0.062, 0.042), worn);
   // a woven border, half worn off: along the hem and up both open edges. measured in metres
   let W = mix(0.80, 1.75, pow(uv.y, 0.8)); let H = 1.24; let eh = (1.0 - uv.y) * H - 0.045; let ex = min(uv.x, 1.0 - uv.x) * W - 0.012; let side = ex < eh; let d = min(ex, eh); let along = select(uv.x * W, uv.y * H, side);
   let zig = abs(fract(along / 0.052) - 0.5) * 2.0; let z1 = 0.014 + zig * 0.026; let on = smoothstep(0.0036, 0.0018, abs(d - z1)) + smoothstep(0.0024, 0.0010, abs(d - 0.0045)) * 0.9 + smoothstep(0.0022, 0.0008, abs(d - 0.050)) * 0.7; let thr = 0.72 + 0.28 * sin(along * 2600.0);
@@ -110,13 +114,13 @@ fn capeCol(uv: vec2f, noi: texture_2d<f32>, s: sampler, trim: f32) -> vec4f {
   // mud at the hem
   col = mix(col, vec3f(0.15, 0.085, 0.05), smoothstep(0.82, 1.06, uv.y + (a.b - 0.5) * 0.3) * 0.50 * trim);
   // torn: long rips from the hem, threads, a few holes
-  let rip = textureSample(noi, s, vec2f(uv.x * 5.0, 0.31)).g; let teeth = textureSample(noi, s, vec2f(uv.x * 34.0, uv.y * 0.6)).b; let hem = 1.0 - (0.006 + 0.16 * pow(smoothstep(0.42, 0.78, rip), 1.5) + 0.060 * teeth * teeth + 0.016 * c.b) * trim; var hole = 0.0; for (var i = 0; i < 6; i++) { let f = f32(i); let hq = vec2f(fract(f * 0.377 + 0.19), 0.66 + 0.22 * fract(f * 0.618)); let hd = (uv - hq) * vec2f(110.0, 34.0) * (0.8 + 0.5 * fract(f * 0.71)); hole = max(hole, step(length(hd) + (c.g - 0.5) * 0.9, 0.42)); } hole *= trim; let sidecut = 0.0015 + 0.004 * c.g;
+  let rip = textureSample(noi, s, vec2f(uv.x * 5.0, 0.31)).g; let teeth = textureSample(noi, s, vec2f(uv.x * 34.0, uv.y * 0.6)).b; let hem = 1.0 - (0.006 + 0.16 * pow(smoothstep(0.42, 0.78, rip), 1.5) + 0.060 * teeth * teeth + 0.050 * pow(textureSample(noi, s, vec2f(uv.x * 118.0, uv.y * 0.35 + 0.4)).g, 2.0) + 0.016 * c.b) * trim; var hole = 0.0; for (var i = 0; i < 6; i++) { let f = f32(i); let hq = vec2f(fract(f * 0.377 + 0.19), 0.66 + 0.22 * fract(f * 0.618)); let hd = (uv - hq) * vec2f(110.0, 34.0) * (0.8 + 0.5 * fract(f * 0.71)); hole = max(hole, step(length(hd) + (c.g - 0.5) * 0.9, 0.42)); } hole *= trim; let sidecut = 0.0015 + 0.004 * c.g;
   return vec4f(col, step(uv.y, hem) * (1.0 - hole) * step(sidecut, min(uv.x, 1.0 - uv.x)));
 }
-fn capeNor(uv: vec2f, n: vec3f, noi: texture_2d<f32>, s: sampler) -> vec3f { let a = textureSample(noi, s, uv * vec2f(3.0, 2.0)).xyz - 0.5; let c = textureSample(noi, s, uv * vec2f(22.0, 26.0)).xyz - 0.5; return normalize(n + a * 0.30 + c * 0.24); }
+fn capeNor(uv: vec2f, n: vec3f, noi: texture_2d<f32>, s: sampler) -> vec3f { let a = textureSample(noi, s, uv * vec2f(3.0, 2.0)).xyz - 0.5; let c = textureSample(noi, s, uv * vec2f(22.0, 26.0)).xyz - 0.5; let tw = vec2f(uv.x * mix(0.80, 1.75, uv.y), uv.y * 1.24) * 420.0; let tf = clamp(1.0 - (fwidth(tw.x) + fwidth(tw.y)) * 0.9, 0.0, 1.0); return normalize(n + a * 0.42 + c * 0.40 + vec3f(cos((tw.x + tw.y) * 3.14159), 0.4 * sin(tw.y * 3.14159), 0.0) * 0.20 * tf); }
 `);
   const c = f({ uv, noi, s: sampler(noi), trim: float(trim) }).toVar(), g = wgslFn('fn capeN2(uv: vec2f, n: vec3f, noi: texture_2d<f32>, s: sampler) -> vec3f { return capeNor(uv, n, noi, s); }', [f]);
   m.colorNode = vec4(c.xyz, c.w); m.alphaTest = 0.5; m.normalNode = transformNormalToView(g({ uv, n, noi, s: sampler(noi) })).mul(faceDirection);
-  m.thin = { transmit: c.xyz.mul(vec3(1.3, 0.6, 0.45)).mul(0.16), wrap: 0.4, skySheen: 0.5 }; m.shadowSide = THREE.DoubleSide; void sun; void positionWorld; void b;
+  m.thin = { transmit: c.xyz.mul(vec3(1.3, 0.6, 0.45)).mul(0.30), wrap: 0.9, skySheen: 0.5, fill: 2.7 }; m.shadowSide = THREE.DoubleSide; void sun; void positionWorld; void b;
   return m;
 }

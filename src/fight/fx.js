@@ -104,6 +104,8 @@ export class Fx {
   parry(p, dir) { this.burst(6, 120, p, 0.06, dir, 15, 1.2, 0.6, 0.040, { drag: 1.7, weight: 0.7 }); this.burst(6, 40, p, 0.06, UP, 9, 1.4, 0.9, 0.032, { drag: 0.9, weight: 0.9 }); this.burst(1, 26, p, 0.2, dir, 8, 1.1, 1.0, 0.05, { drag: 0.5, weight: 1, spin: 14 }); this.burst(0, 5, p, 0.3, dir, 4, 1.1, 0.8, 0.22, { drag: 3, weight: 0, grow: 2.6 }); }
   crumble(p, n, power) { this.burst(1, Math.round(18 * power), p, 0.5 * power, n, 3.4, 1.0, 1.3, 0.07, { drag: 0.3, weight: 1, spin: 10 }); this.burst(0, Math.round(7 * power), p, 0.5 * power, n, 1.8, 1.0, 1.3, 0.45, { drag: 2.4, weight: 0.1, grow: 2.2 }); }
   splash(p, power) { this.burst(3, Math.round(60 * power), p, 0.5 * power, UP, 6.5 * power, 0.7, 0.95, 0.045, { drag: 0.5, weight: 1 }); this.burst(4, Math.round(9 * power), p, 0.6 * power, UP, 2.4, 0.9, 1.3, 0.5 * power, { drag: 2.2, weight: 0.12, grow: 1.8 }); }
+  /** The clock starts again: nothing may be left hanging in the air. */
+  clear() { for (const P of Object.values(this.pools)) { for (let k = 0; k < P.n; k++) { P.data[k * 16 + 3] = -99; P.data[k * 16 + 7] = 0.01; } P.attr.needsUpdate = true; } }
   update(time) { this.now.value = time; }
 }
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), UP = new THREE.Vector3(0, 1, 0);
