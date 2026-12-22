@@ -1,0 +1,28 @@
+// The eye: low behind the warrior, far enough back that both fit, and never inside a stone.
+import * as THREE from 'three/webgpu';
+const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), clamp = (x, l, h) => Math.min(h, Math.max(l, x)), lerp = (x, y, t) => x + (y - x) * t;
+const noise = (t, s) => Math.sin(t * 1.0 + s * 12.9) * 0.5 + Math.sin(t * 2.3 + s * 4.1) * 0.3 + Math.sin(t * 4.1 + s * 7.7) * 0.2;
+
+export class Eye {
+  constructor(camera, heightAt) { this.camera = camera; this.heightAt = heightAt; this.p = new THREE.Vector3(); this.t = new THREE.Vector3(); this.fov = 55; this.trauma = 0; this.kick = new THREE.Vector3(); this.kickV = new THREE.Vector3(); this.first = true; this.time = 0; this.side = 1; this.turn = 0; this.rise = 0; }
+  shake(x) { this.trauma = Math.min(1, this.trauma + x); }
+  push(dir, power) { this.kickV.addScaledVector(dir, power); }
+  /** hero: place of the warrior, king: { x, z, top }, blocks: columns to keep out of */
+  follow(dt, hero, king, blocks = [], solid = null) {
+    a.set(king.x - hero.x, 0, king.z - hero.z); const D = Math.max(a.length(), 0.01); a.divideScalar(D); const an = Math.atan2(a.x, a.z) + this.turn; a.set(Math.sin(an), 0, Math.cos(an));
+    const h = 1.75, fov = 56, room = (fov * 0.86 * Math.PI) / 180; let d = 5.2; for (; d < 15; d += 0.25) { const up = Math.atan2(king.top - hero.y - h, D + d), dn = Math.atan2(-h, d); if (up - dn < room) break; }
+    this.d = lerp(this.d ?? d, d, 1 - Math.exp(-dt * 2.2)); const rx = Math.cos(an), rz = -Math.sin(an), off = 1.25 * this.side;
+    b.set(hero.x - a.x * this.d - rx * off, 0, hero.z - a.z * this.d - rz * off);
+    for (const o of blocks) { if (o.down) continue; const dx = b.x - o.x, dz = b.z - o.z, l = Math.hypot(dx, dz), R = o.r + 0.9; if (l < R) { b.x = o.x + (dx / l) * R; b.z = o.z + (dz / l) * R; } }
+    b.y = Math.max(this.heightAt(b.x, b.z) + 0.7, hero.y + h);
+    const up = Math.atan2(king.top - b.y, Math.hypot(king.x - b.x, king.z - b.z)), dn = Math.atan2(hero.y - 0.15 - b.y, this.d), mid = clamp((up + dn) / 2, -0.3, 0.75);
+    c.set(lerp(hero.x, king.x, 0.45) - b.x, 0, lerp(hero.z, king.z, 0.45) - b.z).normalize(); const look = c.multiplyScalar(10); look.y = Math.tan(mid) * 10; look.add(b);
+    const k = this.first ? 1 : 1 - Math.exp(-dt * 6.5), k2 = this.first ? 1 : 1 - Math.exp(-dt * 7.5); this.p.lerp(b, k); this.t.lerp(look, k2); this.fov = lerp(this.fov, fov, k2); this.first = false; if (solid) solid(this.p); this.p.y = Math.max(this.p.y, this.heightAt(this.p.x, this.p.z) + 0.6); this.apply(dt);
+  }
+  /** A shot of its own. */
+  shot(dt, p, t, fov) { this.p.copy(p); this.t.copy(t); this.fov = fov; this.apply(dt); }
+  apply(dt) {
+    this.time += dt; this.trauma = Math.max(0, this.trauma - dt * 1.15); const s = this.trauma * this.trauma, w = this.time * 17; this.kickV.addScaledVector(this.kick, -260 * dt); this.kickV.multiplyScalar(Math.exp(-dt * 17)); this.kick.addScaledVector(this.kickV, dt);
+    const C = this.camera; C.position.copy(this.p).add(this.kick); C.position.x += noise(w, 1) * s * 0.22; C.position.y += noise(w, 2) * s * 0.26; C.fov = this.fov; C.updateProjectionMatrix(); C.lookAt(this.t); C.rotateZ(noise(w, 3) * s * 0.035); C.rotateX(noise(w, 4) * s * 0.022); C.updateMatrixWorld();
+  }
+}

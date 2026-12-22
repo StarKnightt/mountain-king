@@ -1,0 +1,149 @@
+// What has grown on him while he slept: turf on back and shoulders, a few pines, and a thread of water off his shoulder blade.
+import * as THREE from 'three/webgpu';
+import { attribute, varying, vec3, vec4, float, Fn, wgslFn, texture, sampler, normalize, transformNormalToView, positionWorld, mix, smoothstep, uniform, pow, storage } from 'three/tsl';
+import { BladeMaterial } from '../lib/shading.js';
+import { grow, barkMaterial, leafMaterial, leafTexture, SPECIES } from '../lib/trees.js';
+import { ENV } from '../world/env.js';
+
+const rnd = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+const blade = wgslFn(/* wgsl */`
+fn tuft(root: vec3f, n0: vec3f, v: vec2f, h: vec4f, t: f32) -> vec3f {
+  // springs from the stone, then turns up to the light, hanging a little
+  let up = normalize(n0 * 0.75 + vec3f(0.0, 0.75, 0.0)); let yaw = h.x * 6.2831853;
+  var side = normalize(cross(up, vec3f(cos(yaw), 0.13, sin(yaw)))); let face = cross(side, up);
+  let w = sin(t * (2.0 + h.y) + root.x * 1.3 + root.z * 0.9) * 0.10 + 0.12 + sin(t * 5.1 + h.x * 40.0) * 0.04;
+  let lean = face * (0.25 + 0.55 * h.y) + vec3f(0.86, -0.3, 0.51) * w;
+  let u = v.x; let H = h.z;
+  return root + (up * u + lean * u * u * 0.8 - vec3f(0.0, 0.22, 0.0) * u * u * u) * H + side * v.y * 0.034 * h.w * pow(1.0 - u, 0.6);
+}
+`);
+
+export class Growth {
+  constructor({ geometry, skin, time, wind, amount = 1, mound = false }) {
+    this.group = new THREE.Group(); this.skin = skin; this.bloom = uniform(0);
+    const P = geometry.getAttribute('position').array, N = geometry.getAttribute('normal').array, B = geometry.getAttribute('aBone').array, W = geometry.getAttribute('aWeight').array, I = geometry.getAttribute('aInfo').array, r = rnd(77), n = P.length / 3;
+    const mossy = (i) => {
+      if (mound) return I[i * 4 + 1] > 0.4 ? 0 : Math.max(0, Math.min(1, (N[i * 3 + 1] - 0.42) * 2.4)) * Math.min(1, P[i * 3 + 1] * 0.8);
+      const y = P[i * 3 + 1], z = P[i * 3 + 2], up = N[i * 3 + 1] * 0.86 - N[i * 3 + 2] * 0.5;
+      if (y > 14.4 || y < 5.5 || I[i * 4 + 1] > 0.3 || (z > 0.9 && y < 14)) return 0;
+      const hill = Math.min(1, Math.max(0, (y - 10.4) / 1.6)) + Math.min(1, Math.max(0, (-0.2 - z) / 1.2)) * 0.8;
+      return Math.max(0, Math.min(1, (up - 0.62 + hill * 0.36) * 2.6)) * Math.min(1, hill * 1.4);
+    };
+    const want = Math.round(15000 * amount), pick = []; let guard = 0;
+    while (pick.length < want && guard++ < want * 60) { const i = Math.floor(r() * n), m = mossy(i); if (m > 0.05 && r() < m * m) pick.push(i); }
+    const root = new Float32Array(pick.length * 4), nor = new Float32Array(pick.length * 3), bon = new Uint8Array(pick.length * 4), wgt = new Uint8Array(pick.length * 4), h = new Float32Array(pick.length * 4);
+    pick.forEach((i, k) => {
+      for (let q = 0; q < 3; q++) { root[k * 4 + q] = P[i * 3 + q] + (r() - 0.5) * 0.08 * (q !== 1); nor[k * 3 + q] = N[i * 3 + q]; }
+      root[k * 4 + 3] = I[i * 4 + 2]; for (let q = 0; q < 4; q++) { bon[k * 4 + q] = B[i * 4 + q]; wgt[k * 4 + q] = W[i * 4 + q]; }
+      h.set([r(), r(), (0.16 + 0.34 * r() ** 1.5) * (0.6 + 0.5 * mossy(i)), 0.7 + 0.7 * r()], k * 4);
+    });
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.5, 0, 0, 0.5, 0, 0.4, -0.5, 0, 0.4, 0.5, 0, 0.75, -0.5, 0, 0.75, 0.5, 0, 1, 0, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
+    g.setAttribute('aRoot', new THREE.InstancedBufferAttribute(root, 4)); g.setAttribute('aNor', new THREE.InstancedBufferAttribute(nor, 3)); g.setAttribute('aBn', new THREE.InstancedBufferAttribute(bon, 4)); g.setAttribute('aWt', new THREE.InstancedBufferAttribute(wgt, 4, true)); g.setAttribute('aH', new THREE.InstancedBufferAttribute(h, 4)); g.instanceCount = pick.length;
+    const m = new BladeMaterial({ side: THREE.DoubleSide }), v = attribute('position', 'vec3'), hh = attribute('aH', 'vec4'), rt = attribute('aRoot', 'vec4'), M = skin.matrix(attribute('aBn', 'uvec4'), attribute('aWt', 'vec4'));
+    const wn = varying(vec3());
+    m.positionNode = Fn(() => {
+      const mm = M.toVar(), nn = normalize(mm.mul(vec4(attribute('aNor', 'vec3'), 0)).xyz).toVar(); wn.assign(nn);
+      const keep = skin.plateState.element(rt.w.max(0).toUint()).lessThan(0.5).select(1, 0);
+      return blade({ root: mm.mul(vec4(rt.xyz, 1)).xyz, n0: nn, v: v.xy, h: vec4(hh.xy, hh.z.mul(keep), hh.w), t: time });
+    })();
+    const u = varying(v.x), id = varying(hh.y), base = mix(vec3(0.105, 0.165, 0.030), vec3(0.24, 0.235, 0.075), id.mul(id));
+    m.colorNode = base.mul(mix(float(0.42), float(1.25), u));
+    m.normalNode = transformNormalToView(normalize(wn.add(vec3(0, 0.7, 0))));
+    m.thin = { transmit: base.mul(vec3(1.5, 1.2, 0.45)).mul(u).mul(0.5), wrap: 0.3, sky: vec3(...ENV.mid).mul(0.36) };
+    m.receivedShadowPositionNode = positionWorld.add(vec3(0, 0.06, 0));
+    this.turf = new THREE.Mesh(g, m); this.turf.frustumCulled = false; this.turf.receiveShadow = true; this.group.add(this.turf);
+
+    if (mound) return;
+    // pines: each stands on one spot of rock
+    const spots = [[2.6, 12.4, -0.5, 1.9], [3.3, 12.3, -0.2, 1.35], [1.75, 12.3, -1.15, 2.5], [-3.1, 12.4, -0.5, 1.55], [-1.7, 12.2, -1.3, 2.1], [-2.35, 12.3, -0.9, 1.2], [0.7, 11.9, -1.9, 1.7], [-0.9, 11.2, -2.1, 1.3], [1.7, 10.4, -2.2, 1.1]];
+    const spec = { ...SPECIES.spruce, radius: 0.5, leaf: 0x4a6a34, leafDry: 0x74823e }, atm = { uniforms: { sunDir: vec3(...ENV.sunCol).normalize() } };
+    const map = leafTexture('conifer', 5), bark = barkMaterial(spec), leaf = leafMaterial(spec, map, atm, wind);
+    this.pines = spots.map(([x, y, z, size]) => {
+      let best = -1, bd = 1e9; for (let i = 0; i < n; i += 3) { const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 * 0.4 + (P[i * 3 + 2] - z) ** 2 - N[i * 3 + 1] * 0.5; if (d < bd && I[i * 4 + 1] < 0.2) { bd = d; best = i; } }
+      return { i: best, size, p: new THREE.Vector3(P[best * 3], P[best * 3 + 1] - 0.12, P[best * 3 + 2]), plate: I[best * 4 + 2], b: [0, 1, 2, 3].map((q) => B[best * 4 + q]), w: [0, 1, 2, 3].map((q) => W[best * 4 + q] / 255), yaw: r() * 6.28, sway: new THREE.Vector2(), sv: new THREE.Vector2(), last: new THREE.Vector3(), lv: new THREE.Vector3() };
+    });
+    this.trees = [];
+    for (let k = 0; k < 3; k++) { const { trunk, leaves } = grow(spec, 41 + k * 7, 1), list = this.pines.filter((_, i) => i % 3 === k); for (const [geo, mat] of [[trunk, bark], [leaves, leaf]]) { const im = new THREE.InstancedMesh(geo, mat, list.length); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.userData.list = list; this.trees.push(im); this.group.add(im); } }
+
+    // the waterfall: water keeps the speed it had when it left him
+    this.n = 40; this.life = 1.75; const wp = new Float32Array((this.n + 1) * 2 * 3), wu = new Float32Array((this.n + 1) * 2 * 2), wi = [];
+    for (let i = 0; i <= this.n; i++) { wu.set([0, i / this.n, 1, i / this.n], i * 4); if (i < this.n) { const a = i * 2; wi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const wg = new THREE.BufferGeometry(); this.wa = new THREE.BufferAttribute(wp, 3); this.wa.setUsage(THREE.DynamicDrawUsage); wg.setAttribute('position', this.wa); wg.setAttribute('uv', new THREE.BufferAttribute(wu, 2)); wg.setIndex(wi);
+    const wm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.flow = uniform(1); this.wt = time;
+    this.wm = wm; this.fall = new THREE.Mesh(wg, wm); this.fall.frustumCulled = false; this.fall.renderOrder = 6; this.group.add(this.fall);
+    this.hist = []; this.src = { p: new THREE.Vector3(1.35, 10.9, -2.25), bone: 'chest' };
+  }
+  paintFall(noise) {
+    const noi = texture(noise), f = wgslFn(/* wgsl */`
+fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f {
+  // threads that pull apart as they fall
+  let y = uv.y; let v = pow(y, 0.6) * 1.6 - t * 1.05;
+  let a = textureSample(noi, s, vec2f(uv.x * 0.16 + 0.1, v * 0.42)).g; let b = textureSample(noi, s, vec2f(uv.x * 0.42 + 0.6, v * 0.95)).b; let c = textureSample(noi, s, vec2f(uv.x * 0.9, v * 0.22)).b;
+  let edge = 1.0 - pow(abs(uv.x * 2.0 - 1.0), 2.2);
+  let th = mix(0.30, 0.56, y);
+  let k = smoothstep(th, th + 0.24, a * 0.4 + b * 0.3 + c * 0.3 + (edge - 0.7) * 0.22) * edge;
+  let col = vec3f(0.62, 0.80, 0.98) * 0.62 + vec3f(6.3, 5.15, 3.75) * 0.13 * (0.4 + b);
+  return vec4f(col, clamp(k * mix(0.95, 0.5, y) * flow, 0.0, 1.0) * smoothstep(0.0, 0.04, y) * smoothstep(1.0, 0.86, y));
+}`)({ uv: attribute('uv', 'vec2'), t: this.wt, noi, s: sampler(noi), flow: this.flow });
+    this.wm.colorNode = f.xyz; this.wm.opacityNode = f.w;
+  }
+  /** After the king has moved. */
+  update(rig, dt, camera, heightAt, now) {
+    const D = this.skin.data, a = _a, b = _b, m = _m, q = _q, s = _s;
+    for (const t of this.pines) {
+      const e = m.elements; e.fill(0); for (let k = 0; k < 4; k++) for (let j = 0; j < 16; j++) e[j] += D[t.b[k] * 16 + j] * t.w[k];
+      a.copy(t.p).applyMatrix4(m); m.extractRotation(m); q.setFromRotationMatrix(m);
+      // the trunk lags behind the shoulder
+      if (dt > 0 && dt < 0.1) { b.copy(a).sub(t.last).divideScalar(dt); const ax = b.x - t.lv.x, az = b.z - t.lv.z; t.lv.copy(b); t.sv.x += (-ax * 0.09 - t.sway.x * 90 * dt * 0.6 - t.sv.x * 3.2 * dt); t.sv.y += (-az * 0.09 - t.sway.y * 90 * dt * 0.6 - t.sv.y * 3.2 * dt); t.sway.addScaledVector(t.sv, dt * 0.35); t.sway.clampLength(0, 0.4); }
+      t.last.copy(a); q.premultiply(_q2.setFromEuler(_e.set(t.sway.y, 0, -t.sway.x))).multiply(_q2.setFromAxisAngle(_y, t.yaw));
+      const gone = t.plate >= 0 && this.skin.plates[t.plate] > 0.5; t.m ??= new THREE.Matrix4(); t.m.compose(a, q, s.set(t.size * 1.35, gone ? 0.0001 : t.size, t.size * 1.35));
+    }
+    for (const im of this.trees) { im.userData.list.forEach((t, i) => im.setMatrixAt(i, t.m)); im.instanceMatrix.needsUpdate = true; }
+    // water
+    const S = rig.point(this.src.bone, this.src.p.x, this.src.p.y, this.src.p.z, _c.clone()), h = this.hist, back = _d.set(0.12, 0.1, -1).applyQuaternion(rig.turn(this.src.bone));
+    const prev = h[0]; if (prev && Math.abs(now - prev.t) > 0.25) h.length = 0;
+    const vel = h.length && dt > 0 ? a.copy(S).sub(h[0].p).divideScalar(Math.max(now - h[0].t, 1e-3)).clampLength(0, 9).clone() : new THREE.Vector3();
+    h.unshift({ t: now, p: S.clone(), v: vel.multiplyScalar(0.6).addScaledVector(back, 0.95) }); while (h.length > 2 && now - h[h.length - 1].t > this.life + 0.2) h.pop();
+    let k = 0; const arr = this.wa.array; let floor = false;
+    for (let i = 0; i <= this.n; i++) {
+      const age = (i / this.n) * this.life; while (k < h.length - 1 && now - h[k].t < age) k++;
+      const e = h[k], tt = age; a.copy(e.p).addScaledVector(e.v, tt); a.y -= 4.4 * tt * tt; const g = heightAt(a.x, a.z) + 0.05; if (a.y < g) { a.y = g; floor = true; }
+      b.copy(camera.position).sub(a).cross(_y).normalize(); const w = 0.16 + 0.42 * Math.sqrt(i / this.n);
+      arr.set([a.x - b.x * w, a.y, a.z - b.z * w, a.x + b.x * w, a.y, a.z + b.z * w], i * 6);
+    }
+    this.foot = floor ? a.clone() : null; this.wa.needsUpdate = true;
+  }
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _y = new THREE.Vector3(0, 1, 0);
+void smoothstep; void pow; void storage;
+
+/** Eyes: amber lit from inside, deep in the sockets, with lids of stone. */
+export class Eyes {
+  constructor({ places, time, lid }) {
+    this.open = 0; this.group = new THREE.Group(); this.fire = uniform(1); this.places = places; this.eyes = [];
+    const g = new THREE.SphereGeometry(1, 40, 28), m = new THREE.MeshBasicNodeMaterial(), p = attribute('position', 'vec3');
+    m.colorNode = wgslFn(/* wgsl */`
+fn iris(p: vec3f, t: f32, fire: f32) -> vec3f {
+  let r = length(p.xy) / 0.92; let a = atan2(p.y, p.x);
+  let rays = 0.55 + 0.25 * sin(a * 23.0 + sin(a * 7.0) * 2.0) + 0.20 * sin(a * 41.0 + r * 9.0);
+  let pupil = smoothstep(0.17, 0.27, length(p.xy * vec2f(1.35, 0.8)));
+  let ring = smoothstep(0.86, 0.60, r);
+  let hot = mix(vec3f(1.0, 0.30, 0.03), vec3f(1.0, 0.72, 0.28), smoothstep(0.75, 0.22, r));
+  return hot * (0.25 + 1.6 * rays) * pupil * (0.12 + ring) * (3.4 + 0.5 * sin(t * 2.3)) * fire + vec3f(0.012, 0.005, 0.0);
+}`)({ p: varying(p), t: time, fire: this.fire });
+    for (const c of places) {
+      const o = new THREE.Group(); const ball = new THREE.Mesh(g, m); ball.scale.setScalar(0.33); o.add(ball);
+      const half = new THREE.SphereGeometry(0.375, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hi = new THREE.Mesh(half, lid), lo = new THREE.Mesh(half, lid); o.add(hi, lo); hi.castShadow = lo.castShadow = false; hi.receiveShadow = lo.receiveShadow = true;
+      o.matrixAutoUpdate = false; this.group.add(o); this.eyes.push({ o, ball, hi, lo, c });
+    }
+  }
+  update(rig, look) {
+    const q = rig.turn('head');
+    for (const e of this.eyes) {
+      rig.point('head', e.c[0], e.c[1], e.c[2] - 0.16, _a); e.o.matrix.compose(_a, q, _s.set(1, 1, 1));
+      if (look) { _b.copy(look).sub(_a).applyQuaternion(_q.copy(q).invert()).normalize(); e.ball.rotation.set(-Math.max(-0.5, Math.min(0.42, Math.asin(_b.y))), Math.max(-0.5, Math.min(0.5, Math.atan2(_b.x, _b.z))), 0); }
+      // lids meet a little below the middle; open, the upper one keeps a frown
+      const f = THREE.MathUtils.lerp; e.hi.rotation.set(f(0.16, -0.40, this.open), 0, e.c[0] > 0 ? 0.16 : -0.16); e.lo.rotation.set(Math.PI + f(0.18, 0.52, this.open), 0, 0);
+    }
+  }
+}

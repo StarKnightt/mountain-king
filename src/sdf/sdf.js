@@ -6,9 +6,11 @@
 //   { t: 'box', c, b, rr, q? }             box with rounded edges, half sizes b
 //   { t: 'cone', a, b, ra, rb, f? }        limb from a to b, radii ra and rb, f = [x, z] squash in its own frame
 //   { t: 'spire', c, h, r, tip, q?, n? }   n-sided spike standing on c, height h
+//   { t: 'tub', c, r, h, rr?, q? }         upright cylinder, half height h, rounded rim rr
+//   { t: 'ring', c, R, b, f?, rr?, q? }     band round y: middle radius R, half sizes b = [through, up], f = [x, z] stretch
 //   op: 'u' (melt in, default) or 's' (carve out), k: how soft the seam is, w: { bone: share }, m: material number
 
-const T = { ell: 0, box: 1, cone: 2, spire: 3 };
+const T = { ell: 0, box: 1, cone: 2, spire: 3, tub: 4, ring: 5 };
 
 /** Rotation from Euler angles in degrees (x, then y, then z), as rows of the inverse. */
 export function rows(e = [0, 0, 0]) {
@@ -57,6 +59,8 @@ export function compile(solids, bones) {
       c = s.c;
       if (s.t === 'ell') { f[o + 13] = s.r[0]; f[o + 14] = s.r[1]; f[o + 15] = s.r[2]; rad = Math.max(...s.r); }
       if (s.t === 'box') { const rr = s.rr ?? 0.1; f[o + 13] = s.b[0] - rr; f[o + 14] = s.b[1] - rr; f[o + 15] = s.b[2] - rr; f[o + 16] = rr; f[o + 17] = s.taper ?? 0; f[o + 18] = s.b[1]; rad = Math.hypot(...s.b); }
+      if (s.t === 'tub') { const rr = s.rr ?? 0.03; f[o + 13] = s.r - rr; f[o + 14] = s.h - rr; f[o + 15] = rr; rad = Math.hypot(s.r, s.h); }
+      if (s.t === 'ring') { const rr = s.rr ?? 0.004, fx = s.f?.[0] ?? 1, fz = s.f?.[1] ?? 1; f[o + 13] = s.R; f[o + 14] = s.b[0] - rr; f[o + 15] = s.b[1] - rr; f[o + 16] = 1 / fx; f[o + 17] = 1 / fz; f[o + 18] = rr; f[o + 19] = Math.min(fx, fz, 1); rad = (s.R + s.b[0]) * Math.max(fx, fz) + s.b[1]; }
       if (s.t === 'spire') { f[o + 13] = s.h; f[o + 14] = s.r; f[o + 15] = s.tip ?? 0.1; f[o + 16] = s.n ?? 5; f[o + 17] = s.flat ?? 1; rad = s.h + s.r * 1.5; }
       f[o + 21] = c[0]; f[o + 22] = c[1]; f[o + 23] = c[2];
     }
@@ -101,6 +105,15 @@ export function dist1(S, i, X, Y, Z) {
       else if (k > a * L) d = Math.sqrt(q * q + (y - L) * (y - L)) - rb;
       else d = q * a + y * b - ra;
       return d * f[o + 20];
+    }
+    case 4: {
+      const qx = Math.sqrt(x * x + z * z) - f[o + 13], qy = Math.abs(y) - f[o + 14], ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
+      return Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - f[o + 15];
+    }
+    case 5: {
+      const ux = x * f[o + 16], uz = z * f[o + 17], q = Math.sqrt(ux * ux + uz * uz), g = q > 1e-6 ? Math.sqrt((ux * f[o + 16]) ** 2 + (uz * f[o + 17]) ** 2) / q : 1;
+      const qx = Math.abs(q - f[o + 13]) / Math.max(g, 0.2) - f[o + 14], qy = Math.abs(y) - f[o + 15], ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
+      return Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - f[o + 18];
     }
     default: {
       const h = f[o + 13], r = f[o + 14], tip = f[o + 15], n = f[o + 16];

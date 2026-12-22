@@ -67,7 +67,12 @@ export class Mesher {
     const shelf = lerp(l0, l1, sstep(0.82, 1.0, lf)) - 0.5 + (0.5 - lf) * 0.18;
     const big = facets(x * 0.62, y * 0.62, z * 0.62, 3), mid = facets(x * 1.7 + 5, y * 1.9, z * 1.7, 17), small = facets(x * 4.6, y * 5.2 + 2, z * 4.6, 41);
     h += a * (big * st.big + mid * st.mid + small * st.small + shelf * st.shelf + noise3(x * 7, y * 9, z * 7) * 0.012);
-    return h - groove * st.groove;
+    h -= groove * st.groove;
+    if (st.flute) { // a column: shallow channels, worn away here and there
+      const an = Math.atan2(z, x), w = sstep(-0.25, 0.25, noise3(x * 0.8, y * 0.9, z * 0.8) + 0.12);
+      h -= st.flute * Math.sqrt(Math.abs(Math.sin(an * 9))) * w * sstep(st.fluteTo, st.fluteTo - 0.06, Math.abs(y));
+    }
+    return h;
   }
 
   /** Full distance at a point. */
@@ -75,7 +80,8 @@ export class Mesher {
     const d = dist(this.S, this.list, n, x, y, z), st = this.style;
     if (st.kind === 'rock') { if (d > st.reach || d < -st.reach) return d; return (d - this.rock(x, y, z, sn)) * 0.8; }
     if (st.wrinkle) return d - st.wrinkle * (noise3(x * 9, y * 5, z * 9) + 0.5 * noise3(x * 22, y * 12, z * 22));
-    return d;
+    if (st.folds && d < 0.03 && d > -0.03 && last.id >= 0) { const w = st.folds[this.S.mat[last.id]]; if (w) { const q = noise3(x * w[1], y * w[2], z * w[1]) + 0.55 * noise3(x * w[1] * 2.1 + 7, y * w[2] * 1.9, z * w[1] * 2.1); return d - w[0] * (1 - Math.abs(q) * 2.6); } }
+    return d + (st.inset ?? 0);
   }
 
   seedsNear(x, y, z, r) {
@@ -90,7 +96,7 @@ export class Mesher {
   block(ox, oy, oz, N, v) {
     const S = this.S, st = this.style, half = (N * v) / 2, R = half * 1.7321, cx = ox + half, cy = oy + half, cz = oz + half;
     const reach = st.kind === 'rock' ? st.reach : 0.02;
-    let n = cull(S, cx, cy, cz, R, reach + v * 2, this.list);
+    let n = cull(S, cx, cy, cz, R, reach + (st.inset ?? 0) + v * 2, this.list);
     if (!n) return null;
     const mid = dist(S, this.list, n, cx, cy, cz);
     if (mid > R * 1.05 + reach + v || mid < -(R * 1.6 + reach + v)) return null;
@@ -137,7 +143,7 @@ export class Mesher {
     // drop vertices no triangle uses
     const used = new Int32Array(count).fill(-1); let m = 0;
     for (const t of tri) if (used[t] < 0) used[t] = m++;
-    const P = new Float32Array(m * 3), Nn = new Float32Array(m * 3), W = new Uint8Array(m * 4), B = new Uint8Array(m * 4), A = new Float32Array(m * 4), M = new Uint8Array(m);
+    const P = new Float32Array(m * 3), Nn = new Float32Array(m * 3), W = new Uint8Array(m * 4), B = new Uint8Array(m * 4), A = new Float32Array(m * 4), M = new Uint8Array(m), K = st.kind === 'cloth' ? new Uint8Array(m * 12) : null;
     const e = v * (st.normalEps ?? 0.75), occ = st.occ ?? 1, far = cull(S, cx, cy, cz, R, 2.6 * occ, this.near), nb = S.nb;
     for (let i = 0; i < count; i++) {
       const o = used[i];
@@ -179,9 +185,14 @@ export class Mesher {
       A[o * 4 + 1] = gro;
       A[o * 4 + 2] = own.plate;
       A[o * 4 + 3] = mat;
+      if (st.kind === 'cloth') { // which two materials meet here and how far off the border is, so borders are drawn clean between vertices
+        const best = this.best ??= new Float32Array(16); best.fill(9);
+        for (let q = 0; q < n; q++) { const s = this.list[q], dd = dist1(S, s, x, y, z); if (S.carve[s]) { for (let e2 = 0; e2 < 12; e2++) if (best[e2] < -dd) best[e2] = -dd; continue; } if (dd < best[S.mat[s]]) best[S.mat[s]] = dd; }
+        for (let q = 0; q < 12; q++) K[o * 12 + q] = Math.round(Math.min(1, Math.max(0, (best[q] + 0.006) / 0.036)) * 255);
+      }
     }
     const I = Uint32Array.from(tri, (t) => used[t]);
-    return { P, N: Nn, W, B, A, I };
+    return { P, N: Nn, W, B, A, I, K };
   }
 }
 

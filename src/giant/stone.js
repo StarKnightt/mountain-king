@@ -1,6 +1,6 @@
 // How living stone looks: layered rock, lichen, moss on what faces the sky, and gold light deep in the seams.
 import * as THREE from 'three/webgpu';
-import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3 } from 'three/tsl';
+import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3, modelWorldMatrix, cross, dFdx, dFdy, Discard, positionWorld, dot } from 'three/tsl';
 
 /** Bone matrices and the state of every plate, shared by everything that rides on the giant. */
 export class Skin {
@@ -38,7 +38,7 @@ fn triSoft(p: vec3f, n: vec3f, tex: texture_2d<f32>, s: sampler, scale: f32) -> 
 `);
 
 const look = wgslFn(/* wgsl */`
-fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1: vec4f, s2: vec4f, mossy: f32, broke: f32, tone: vec3f) -> vec4f {
+fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1: vec4f, s2: vec4f, mossy: f32, broke: f32, tone: vec3f, turf: f32) -> vec4f {
   // info: open sky, seam, plate, material
   let sky = info.x;
   let seam = info.y;
@@ -70,8 +70,9 @@ fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1:
   c = mix(c, vec3f(0.50, 0.29, 0.075) * (0.6 + 0.7 * h), li2 * 0.6);
   // moss and turf on everything that looks up, thickest where he is most like a hill
   // he is a hill from behind and above, and bare rock in front
-  let hill = clamp(smoothstep(10.6, 12.2, p.y) + smoothstep(0.1, -1.2, p.z) * 0.8, 0.0, 1.0) * step(0.9, mossy) + (1.0 - step(0.9, mossy)) * 0.5;
-  let want = up * 0.75 + n.y * 0.25 + (s1.g - 0.5) * 0.9 + (s2.b - 0.5) * 0.5 + (h - 0.5) * 0.25;
+  let hill = select(1.0, clamp(smoothstep(10.6, 12.2, p.y) + smoothstep(0.1, -1.2, p.z) * 0.8, 0.0, 1.0) * step(0.9, mossy) + (1.0 - step(0.9, mossy)) * 0.5, turf < 0.5);
+  let face = smoothstep(1.35, 1.8, p.z) * smoothstep(10.6, 11.2, p.y) * step(0.9, mossy) * (1.0 - turf);
+  let want = -face * 1.5 + up * 0.75 + n.y * 0.25 + (s1.g - 0.5) * 0.9 + (s2.b - 0.5) * 0.5 + (h - 0.5) * 0.25;
   var moss = smoothstep(0.80 - hill * 0.55, 1.02 - hill * 0.52, want) * (1.0 - broke) * (1.0 - smoothstep(0.55, 0.95, seam));
   moss *= step(0.001, mossy);
   let mc = mix(vec3f(0.050, 0.082, 0.016), vec3f(0.155, 0.195, 0.036), smoothstep(0.25, 0.75, s2.g * 0.6 + d2.w * 0.4)) * (0.55 + 0.9 * d2.w);
@@ -83,7 +84,7 @@ fn stoneLook(p: vec3f, n: vec3f, up: f32, info: vec4f, d1: vec4f, d2: vec4f, s1:
 `);
 
 const gold = wgslFn(/* wgsl */`
-fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32, time: f32, heart: vec3f) -> vec3f {
+fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32, time: f32, heart: vec3f, inner: f32) -> vec3f {
   // light runs through the deepest seams, nearest the heart first
   let near = exp(-max(length((p - vec3f(0.0, 9.9, 0.4)) * vec3f(0.62, 0.42, 1.0)) - 0.4, 0.0) * 0.55);
   let vein = smoothstep(0.62 - near * 0.36 - heat * 0.34, 0.86 - near * 0.30 - heat * 0.34, s1.g * 0.62 + s1.r * 0.38);
@@ -93,6 +94,10 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
   // where armour has gone, the light shows through the raw rock itself
   let raw1 = smoothstep(0.50, 0.64, s2.g * 0.55 + s1.b * 0.45);
   e += broke * (raw1 * 0.7 + deep * 1.2) * (0.35 + heat * 1.3) * pulse;
+  // inside him: dark rock with fine burning veins
+  let v1 = 1.0 - smoothstep(0.0, 0.085, abs(s1.g - 0.5 + (s2.g - 0.5) * 0.22)); let v2 = 1.0 - smoothstep(0.0, 0.05, abs(s2.r - 0.47));
+  let patch1 = smoothstep(0.46, 0.66, s1.g * 0.6 + s1.b * 0.4 + near * 0.10 + heat * 0.16);
+  e = mix(e, (v1 * v1 * 0.8 + v2 * 0.3 * heat) * patch1 * (0.3 + near * 0.6 + heat * 1.6) * pulse, inner);
   let core = exp(-dot(p - heart, p - heart) * 3.0) * heat;
   e += core * 2.0;
   return mix(vec3f(1.0, 0.36, 0.055), vec3f(1.0, 0.68, 0.26), clamp(e * 0.55, 0.0, 1.0)) * e * 7.0;
@@ -100,12 +105,12 @@ fn stoneGold(p: vec3f, info: vec4f, s1: vec4f, s2: vec4f, heat: f32, broke: f32,
 `);
 
 /** Material for anything made of this stone. */
-export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], scale = 1, heart = [0, -99, 0], skinned = true, time, rigid = null }) {
+export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], scale = 1, heart = [0, -99, 0], skinned = true, time, rigid = null, moving = false, core = false, grew = [0, 0.86, -0.5], bare = false, turf = false, life = null }) {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
-  const u = { heat: uniform(0.25), flash: uniform(0) };
-  const rest = attribute('position', 'vec3'), rn = attribute('normal', 'vec3'), info = attribute('aInfo', 'vec4');
-  const vRest = varying(rest, 'vRest'), vN = varying(rn, 'vRestN'), vInfo = varying(info, 'vInfo');
-  let c0, c1, c2, vBroke = float(0);
+  const u = { heat: uniform(0.25), flash: uniform(0), life: life ?? uniform(1) };
+  const rest = attribute('position', 'vec3'), rn = attribute('normal', 'vec3'), info = bare ? vec4(0.9, 0, 3, 0) : attribute('aInfo', 'vec4');
+  const vRest = varying(rest, 'vRest'), vN = varying(rn, 'vRestN'), vInfo = core ? vec4(varying(info.x, 'vSky').mul(0.5).add(0.45), 0.12, 7, 0) : varying(info, 'vInfo');
+  let c0, c1, c2, vBroke = float(0), glow = float(0);
   if (skinned) {
     const M = skin.matrix(attribute('aBone', 'uvec4'), attribute('aWeight', 'vec4'));
     const broke = skin.plateState.element(info.z.max(0).toUint());
@@ -118,7 +123,9 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
     })();
     c0 = varying(M.element(0).xyz, 'vC0'); c1 = varying(M.element(1).xyz, 'vC1'); c2 = varying(M.element(2).xyz, 'vC2');
   } else if (rigid) {
-    ({ c0, c1, c2 } = rigid(m, rest));
+    ({ c0, c1, c2, broke: vBroke, glow } = rigid(m, rest));
+  } else if (moving) {
+    c0 = modelWorldMatrix.element(0).xyz; c1 = modelWorldMatrix.element(1).xyz; c2 = modelWorldMatrix.element(2).xyz;
   } else { c0 = vec3(1, 0, 0); c1 = vec3(0, 1, 0); c2 = vec3(0, 0, 1); }
   const tex = texture(rock), noi = texture(noise), s = sampler(tex), sn = sampler(noi);
   const n0 = normalize(vN).toVar();
@@ -130,12 +137,17 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
   const bent = normalize(n0.add(d1.xyz.mul(0.62)).add(vec3(d2.y, d2.z, d2.x).mul(0.42))).toVar();
   const world = (v) => normalize(c0.mul(v.x).add(c1.mul(v.y)).add(c2.mul(v.z)));
   const wn0 = world(n0).toVar();
-  const L = look({ p: P, n: n0, up: wn0.y, info: vInfo, d1, d2, s1, s2, mossy: float(mossy), broke: vBroke, tone: vec3(...tone) }).toVar();
-  m.colorNode = L.xyz;
+  const L = look({ p: P, n: n0, up: dot(n0, vec3(...grew)), info: vInfo, d1, d2, s1, s2, mossy: float(mossy), broke: vBroke, tone: vec3(...tone), turf: float(turf ? 1 : 0) }).toVar();
+  m.colorNode = skinned && !core ? Fn(() => {
+    // where two plates have been pulled apart the skin between them is gone, and one sees the glowing stone inside
+    const a = cross(dFdx(positionWorld), dFdy(positionWorld)).length(), b = cross(dFdx(vRest), dFdy(vRest)).length();
+    Discard(a.greaterThan(b.mul(2.4)));
+    return L.xyz;
+  })() : L.xyz;
   m.normalNode = transformNormalToView(world(normalize(bent.add(n0.mul(L.w.mul(1.4))))));
   m.roughnessNode = float(0.94).sub(d1.w.mul(0.14)).add(L.w.mul(0.06));
   m.aoNode = vInfo.x.mul(0.85).add(0.15).mul(float(1).sub(vInfo.y.mul(0.55)));
-  m.emissiveNode = gold({ p: vRest, info: vInfo, s1, s2, heat: u.heat, broke: vBroke, time, heart: vec3(...heart) }).add(vec3(1, 0.62, 0.25).mul(u.flash));
+  m.emissiveNode = gold({ p: vRest, info: vInfo, s1, s2, heat: u.heat, broke: vBroke, time, heart: vec3(...heart), inner: float(core ? 1 : 0) }).mul(u.life).add(vec3(1, 0.62, 0.25).mul(u.flash)).add(vec3(1, 0.42, 0.10).mul(glow).mul(s2.x.mul(1.6).pow(3)).mul(3));
   m.userData.u = u;
   return m;
 }

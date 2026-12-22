@@ -21,7 +21,7 @@ export const SPECIES = {
 };
 
 // ------------------------------------------------------------------ leaf textures (canvas, once)
-function leafTexture(kind, seed) {
+export function leafTexture(kind, seed) {
   const size = 512;
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -128,7 +128,7 @@ function card(geo, p, out, size, rng, crown, droop = 0) {
 
 /** Grows one prototype of height 1 (scaled per instance). Returns { trunk, leaves } geometries. */
 /** sparse = 1 for the near model; below 1 for a far model with fewer, bigger cards and a plainer trunk. */
-function grow(spec, seed, sparse = 1) {
+export function grow(spec, seed, sparse = 1) {
   const rng = new Rng(seed);
   const sides = sparse < 1 ? 4 : 7;
   const enlarge = 1 / Math.sqrt(sparse);
@@ -241,7 +241,7 @@ function solid(spec, seed) {
 }
 
 // ------------------------------------------------------------------ materials
-function barkMaterial(spec) {
+export function barkMaterial(spec) {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
   const base = new THREE.Color(spec.bark);
   // Darker toward the root, with vertical streaks.
@@ -250,7 +250,7 @@ function barkMaterial(spec) {
   return m;
 }
 
-function leafMaterial(spec, map, atmosphere, wind, solidCrown = false) {
+export function leafMaterial(spec, map, atmosphere, wind, solidCrown = false, dim = 1) {
   const u = atmosphere.uniforms;
   const m = new ThinMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
   const crown = attribute('aCrown', 'vec4');
@@ -259,7 +259,7 @@ function leafMaterial(spec, map, atmosphere, wind, solidCrown = false) {
   const own = hash(instanceIndex.add(7));
   // Sunlit top of the crown a little yellower; each tree its own shade.
   const tint = mix(vec3(leaf), vec3(dry), crown.w.mul(0.35).add(own.mul(0.35)));
-  const shade = tex.r.mul(1.1).add(0.25);
+  const shade = solidCrown ? tex.r.mul(0.5).add(0.42) : tex.r.mul(1.2).add(0.45).mul(dim);
   // Mipmaps average the leaf alpha down with distance, so an alpha-tested crown thins to nothing and leaves its
   // trunk standing alone (a forest of pixel streaks). Scale alpha up by the mip level to keep the crown's coverage,
   // then sharpen the edge to one pixel.
@@ -287,8 +287,8 @@ function leafMaterial(spec, map, atmosphere, wind, solidCrown = false) {
     return positionLocal.add(vec3(dx.mul(wind.uniforms.dir.x), 0, dx.mul(wind.uniforms.dir.y)));
   })();
   const into = pow(dot(normalize(positionWorld.sub(cameraPosition)), u.sunDir).saturate(), 3);
-  m.thin = { transmit: vec3(tint).mul(vec3(1.4, 1.25, 0.6)).mul(0.55).mul(into.mul(0.6).add(0.4)), wrap: 0.22 };
-  m.aoNode = mix(float(0.5), float(1), smoothstep(0, 0.8, crown.w));
+  m.thin = { transmit: vec3(tint).mul(vec3(1.4, 1.25, 0.6)).mul(solidCrown ? 0.12 : 0.34 * dim * dim).mul(into.mul(0.5).add(0.5)), wrap: 0.42, skySheen: 0.5 };
+  m.aoNode = mix(float(0.7), float(1), smoothstep(0, 0.8, crown.w));
   return m;
 }
 
@@ -331,9 +331,9 @@ export function createTrees({ trees, heightAt, atmosphere, wind, species = {}, v
     const protoSeed = seed * 101 + Number(variant) * 17 + name.length;
     const { trunk, leaves } = far === '2' ? solid(spec, protoSeed) : grow(spec, protoSeed, far === '1' ? 0.45 : 1);
     const mats = materials.get(name) ?? materials.set(name, [barkMaterial(spec), leafMaterial(spec, maps[spec.kind], atmosphere, wind),
-      leafMaterial(spec, maps[spec.kind], atmosphere, wind, true)]).get(name);
-    const [barkMat, cardMat, solidMat] = mats;
-    const leafMat = far === '2' ? solidMat : cardMat;
+      leafMaterial(spec, maps[spec.kind], atmosphere, wind, true), leafMaterial(spec, maps[spec.kind], atmosphere, wind, false, 0.6)]).get(name);
+    const [barkMat, cardMat, solidMat, midMat] = mats;
+    const leafMat = far === '2' ? solidMat : far === '1' ? midMat : cardMat;
     const trunkMesh = new THREE.InstancedMesh(trunk, barkMat, list.length);
     const leafMesh = new THREE.InstancedMesh(leaves, leafMat, list.length);
     list.forEach((t, i) => {

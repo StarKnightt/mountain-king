@@ -6,6 +6,7 @@ import { SunlitGroundMaterial } from '../lib/groundlight.js';
 import { smoothstep as ss, lerp } from '../lib/core.js';
 import { nearHeight, growth, riverDist } from './ground.js';
 import { SUN } from './sun.js';
+import { meadowTint } from './meadow.js';
 
 const SIZE = 18000, N = 1024;
 export const NEAR = 220;               // metres covered by the near map
@@ -29,9 +30,7 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   let wet = nr.z * isNear;
 
   // meadow: three greens and some straw, in drifts
-  var g = mix(vec3f(0.150, 0.205, 0.042), vec3f(0.085, 0.142, 0.028), smoothstep(0.35, 0.7, tA.r));
-  g = mix(g, vec3f(0.235, 0.225, 0.070), smoothstep(0.50, 0.78, n256.g * 0.6 + tA.g * 0.4) * 0.65);
-  g = mix(g, vec3f(0.052, 0.098, 0.026), smoothstep(0.55, 0.8, n32.r) * 0.55);
+  var g = meadowTint(xz, noi, s);
   let lod = smoothstep(20.0, 260.0, dist);
   g *= 0.72 + 0.56 * mix(n8.g * 0.5 + n2.b * 0.5, tB.b, lod);
   // close by, this is what lies between the blades: old stalks and shade
@@ -84,7 +83,7 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   let gr = grow * (1.0 - torn) * (1.0 - smoothstep(0.25, 0.6, crack));
   return vec4f(c, gr);
 }
-`);
+`, [meadowTint]);
 
 const groundNor = wgslFn(/* wgsl */`
 fn groundNor(wp: vec3f, cam: vec3f, n0: vec3f, far: texture_2d<f32>, slo: texture_2d<f32>, s: sampler, scar: texture_2d<f32>) -> vec3f {
@@ -150,8 +149,7 @@ export class Land {
     return out.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
   }
 
-  mesh({ textures, scar, trample }) {
-    void trample;
+  mesh({ textures, scar }) {
     const seg = 1152, radii = [0];
     for (let r = 0.3; r < 8800; ) { radii.push(r); r += r < 58 ? 0.34 : 0.34 + (r - 58) * 0.0165; }
     const rows = radii.length, pos = new Float32Array(rows * (seg + 1) * 3), nor = new Float32Array(pos.length), idx = new Uint32Array((rows - 1) * seg * 6);
@@ -168,7 +166,7 @@ export class Land {
     g.setIndex(new THREE.BufferAttribute(idx, 1));
 
     const m = new SunlitGroundMaterial({ roughness: 1, metalness: 0 });
-    const far = texture(this.farMap), near = texture(this.nearMap), noi = texture(textures.noise), slo = texture(textures.normal), sc = texture(scar);
+    const far = texture(this.farMap), near = texture(this.nearMap), noi = texture(textures.noise), slo = texture(textures.normal), sc = scar;
     const n0 = normalize(attribute('normal', 'vec3'));
     const nn = groundNor({ wp: positionWorld, cam: cameraPosition, n0, far, slo, s: sampler(noi), scar: sc }).toVar();
     const col = groundCol({ wp: positionWorld, cam: cameraPosition, nn, far, near, noi, s: sampler(noi), scar: sc }).toVar();

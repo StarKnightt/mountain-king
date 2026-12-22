@@ -50,8 +50,15 @@ export class Rig {
     const cos = Math.min(1, Math.max(-1, (la * la + L * L - lb * lb) / (2 * la * L))), sin = Math.sqrt(1 - cos * cos);
     const B = t2.copy(A).addScaledVector(d, la * cos).addScaledVector(n, la * sin), C = t3.copy(A).addScaledVector(d, L);
     this.wp[ib].copy(B); this.wp[ic].copy(C);
-    this.aim(ia, this.off[ib], t4.copy(B).sub(A), n, a, b, c);
-    this.aim(ib, this.off[ic], t4.copy(C).sub(B), n, a, b, c);
+    if (this.swing?.[a]) {   // arms: turn by way of a comfortable middle place, so stone and cloth twist as little as they can
+      const F = this.wq[this.parent[ia]], to = t4.copy(B).sub(A).applyQuaternion(q0.copy(F).invert()).normalize(), mid = this.swing[a];
+      this.wq[ia].setFromUnitVectors(mid, to).multiply(q0.setFromUnitVectors(t0.copy(this.off[ib]).normalize(), mid)).premultiply(F);
+      const U = this.wq[ia]; to.copy(C).sub(B).applyQuaternion(q0.copy(U).invert()).normalize();
+      this.wq[ib].setFromUnitVectors(t0.copy(this.off[ic]).normalize(), to).premultiply(U);
+    } else {
+      this.aim(ia, this.off[ib], t4.copy(B).sub(A), n, a, b, c);
+      this.aim(ib, this.off[ic], t4.copy(C).sub(B), n, a, b, c);
+    }
     this.free[ia] = this.free[ib] = 1;
     return dist - L;
   }

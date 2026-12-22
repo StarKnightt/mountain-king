@@ -1,20 +1,34 @@
 // Builds everything that stands in the valley, in order.
 import * as THREE from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { uniform, vec3 } from 'three/tsl';
 import { config } from './config.js';
 import { createNoiseTextures } from './lib/noise-textures.js';
 import { makeCloudNoise } from './world/cloudnoise.js';
 import { Sky } from './world/sky.js';
-import { ENV } from './world/env.js';
+import { ENV, SUN } from './world/env.js';
 import { Land } from './world/land.js';
+import { Marks } from './world/marks.js';
+import { Meadow } from './world/meadow.js';
+import { Rubble, buildRuins, scatterBoulders } from './world/rubble.js';
+import { River } from './world/river.js';
+import { growth, riverX } from './world/ground.js';
+import { createTrees, scatterTrees } from './lib/trees.js';
+import { Crust } from './giant/crust.js';
+import { Growth, Eyes } from './giant/growth.js';
+import { Hero } from './hero/hero.js';
 import { createLighting } from './world/lighting.js';
 import { makeRockTexture } from './core/rocktex.js';
 import { sculpt } from './sdf/build.js';
-import { SOLIDS, BONES, STYLE, BOX, HEART, SWORD } from './giant/body.js';
+import { SOLIDS, BONES, STYLE, BOX, HEART, SWORD, EYES } from './giant/body.js';
 import { Skin, stoneMaterial } from './giant/stone.js';
+import { KingPose, REST } from './giant/pose.js';
+import { CLIPS } from './giant/clips.js';
+import { Fight } from './fight/fight.js';
+
+const ONE = new THREE.Vector3(1, 1, 1), V0 = new THREE.Vector3();
 
 export class World {
-  constructor(renderer, camera) { this.renderer = renderer; this.camera = camera; this.scene = new THREE.Scene(); this.time = uniform(0); }
+  constructor(renderer, camera) { this.renderer = renderer; this.camera = camera; this.scene = new THREE.Scene(); this.time = uniform(0); this.life = uniform(0); }
 
   async build(say) {
     const { renderer, scene, camera } = this;
@@ -30,22 +44,78 @@ export class World {
     this.lighting.apply({ sunColor: ENV.sunCol, sky: [0.42, 0.62, 1.0], ground: [0.30, 0.34, 0.13], fill: 0.55, env: 0.8 });
     await raise;
     say(0.4, 'mountains');
-    const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-    scene.add(this.land.mesh({ textures: this.textures, scar: blank }));
+    this.marks = new Marks(renderer, this.textures.noise);
+    scene.add(this.land.mesh({ textures: this.textures, scar: this.marks.scar }));
+    this.meadow = new Meadow({ land: this.land, textures: this.textures, marks: this.marks, time: this.time, amount: config.grass });
+    scene.add(this.meadow.group);
     say(0.5, 'ground');
+    const H = this.land.heightAt;
+    this.wind = { uniforms: { time: this.time, strength: uniform(1), dir: uniform(new THREE.Vector2(0.86, 0.51)) } };
+    this.rubble = new Rubble({ rock: this.rock, noise: this.textures.noise, time: this.time, heightAt: H });
+    await this.rubble.make({ slab: 90, lump: 110, shard: 70, boulder: 110, drum: 34, stump: 12, plinth: 9, capital: 6, lintel: 3 });
+    this.columns = buildRuins(this.rubble); scatterBoulders(this.rubble, growth, riverX);
+    scene.add(this.rubble.group);
+    const woods = scatterTrees({
+      bounds: [-620, -620, 620, 620], spacing: 11, seed: 21, clumping: 1,
+      accept: (x, z) => { const r = Math.hypot(x, z), n = this.land.normalAt(x, z, V0, 3), h = H(x, z); if (r < 74 || h > 330 || n.y < 0.72 || Math.abs(x - riverX(z)) < 11) return 0; return r < 130 ? 0.10 : 0.10 + 0.5 * Math.min(1, Math.max(0, (h - 8) / 40)); },
+      pick: (x, z, r) => (r.next() < 0.75 ? 'spruce' : 'pine'),
+    });
+    scene.add(createTrees({ trees: woods, heightAt: H, atmosphere: { uniforms: { sunDir: vec3(...SUN) } }, wind: this.wind, lod: { center: [0, 0], distance: 125, solid: 230 }, species: { spruce: { kind: 'conifer', height: [11, 21], crown: 0.9, radius: 0.24, leaf: 0x4a6a34, leafDry: 0x6b7c3a, bark: 0x4a3a2e }, pine: { kind: 'conifer', height: [10, 17], crown: 0.8, radius: 0.24, leaf: 0x5a7a38, leafDry: 0x84904a, bark: 0x5a4636 } } }).group);
+    this.river = new River({ renderer, scene, land: this.land, textures: this.textures, time: this.time });
+    this.river.shoot();
+    scene.add(this.river.mesh);
+    say(0.6, 'river');
     const king = await sculpt({ name: 'king', solids: SOLIDS, bones: BONES, style: STYLE, box: BOX, voxel: config.voxel });
     this.skin = new Skin(BONES.length, king.seeds.length / 4);
-    const mat = stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, time: this.time });
+    const mat = stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time });
     this.king = new THREE.Mesh(king.geometry, mat);
-    this.king.castShadow = this.king.receiveShadow = true; this.king.frustumCulled = false;
-    this.king.position.set(0, this.land.heightAt(0, 0), 0);
+    this.kingSeeds = king.seeds; this.kingPlateW = king.plateW; this.king.castShadow = this.king.receiveShadow = true; this.king.frustumCulled = false;
+    this.pose = new KingPose(this.land.heightAt);
+    const inner = await sculpt({ name: 'core', solids: SOLIDS, bones: BONES, style: { kind: 'plain', inset: 0.2, soft: 0.5 }, box: BOX, voxel: Math.max(0.1, config.voxel * 1.8) });
+    this.core = new THREE.Mesh(inner.geometry, stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, heart: HEART, life: this.life, time: this.time, core: true }));
+    this.core.frustumCulled = false; this.core.receiveShadow = true; scene.add(this.core);
     scene.add(this.king);
+    this.growth = new Growth({ geometry: king.geometry, skin: this.skin, time: this.time, wind: this.wind, amount: config.grass });
+    this.growth.paintFall(this.textures.noise); scene.add(this.growth.group);
+    this.eyes = new Eyes({ places: EYES, time: this.time, lid: stoneMaterial({ skin: this.skin, rock: this.rock, noise: this.textures.noise, mossy: 0, time: this.time, skinned: false, moving: true, bare: true }) });
+    this.eyes.open = 1; scene.add(this.eyes.group);
     say(0.8, 'king');
     const sw = await sculpt({ name: 'sword', ...SWORD, voxel: config.voxel * 0.8 });
-    const smat = stoneMaterial({ skin: new Skin(1, sw.seeds.length / 4), rock: this.rock, noise: this.textures.noise, mossy: 0.35, time: this.time });
+    const smat = stoneMaterial({ skin: new Skin(1, sw.seeds.length / 4), rock: this.rock, noise: this.textures.noise, mossy: 0.35, grew: [0.3, 0, 0.8], time: this.time, skinned: false, moving: true, life: this.life });
     this.sword = new THREE.Mesh(sw.geometry, smat); this.sword.castShadow = this.sword.receiveShadow = true;
-    this.sword.position.set(-9, 3, 0); scene.add(this.sword);
+    this.sword.matrixAutoUpdate = false; scene.add(this.sword); this.setPose({});
+    this.crust = new Crust(); await this.crust.make({ rock: this.rock, noise: this.textures.noise, time: this.time, voxel: Math.max(0.1, config.voxel * 1.9), heightAt: H, x: 0, z: -14, yaw: 0 });
+    this.crustTurf = new Growth({ geometry: this.crust.geometry, skin: this.crust.skin, time: this.time, wind: this.wind, amount: config.grass * 1.3, mound: true });
+    scene.add(this.crust.mesh, this.crustTurf.group); this.crust.mesh.visible = false; this.crustTurf.group.visible = false;
+    this.hero = new Hero({ heightAt: H, noise: this.textures.noise }); await this.hero.make(config.heroVoxel); scene.add(this.hero.group); this.breeze = new THREE.Vector3(3.6, 0.35, 2.1);
     say(1, 'done');
   }
-  update(t) { this.time.value = t; this.sky.turn.value = t * 0.00016; }
+  /** Starts the fight's world: controller, effects, eye. */
+  begin() { this.fight = new Fight(this, this.camera); return this.fight; }
+  /** Puts the king in one pose (tools, stills). */
+  setPose(p) { this.life.value = 1;
+    this.pose.apply({ ...REST, ...p });
+    this.showKing();
+  }
+  /** Everything as it was before he woke, or in the middle of waking (tools). */
+  sleep(t = 0) {
+    this.pose.x = 0; this.pose.z = -14; this.crust.mesh.visible = this.crustTurf.group.visible = true;
+    this.scrub('wake', t); this.eyes.open = t > 1 ? 1 : 0; this.life.value = t > 1 ? 1 : 0;
+  }
+  /** The warrior alone, run forward in small steps from standing (tools). plan(t) gives what the player asks for. */
+  heroRun(until, plan, x = 0, z = 30, yaw = Math.PI) {
+    this.hero.place(x, z, yaw); const n = Math.round(until * 60); let k = 0;
+    for (let i = 0; i < n; i++) { const p = plan(i / 60, this.hero) ?? {}; this.hero.update(1 / 60, { ...p, wind: this.breeze, time: i / 60 }); k++; } return k;
+  }
+  scrub(name, t) { this.life.value = 1; this.pose.apply(CLIPS[name].sample(t, {})); this.showKing(); }
+  showKing() {
+    this.pose.rig.skin(this.skin.data); this.skin.attr.needsUpdate = true;
+    this.sword.matrix.compose(this.pose.sword.p, this.pose.sword.q, ONE); this.sword.matrixWorldNeedsUpdate = true;
+  }
+  update(t, dt = 1 / 60) {
+    this.time.value = t; this.sky.turn.value = t * 0.00016;
+    this.rubble.update(dt); this.river.update(dt);
+    this.growth.update(this.pose.rig, dt, this.camera, this.land.heightAt, t); this.eyes.update(this.pose.rig, this.camera.position);
+    this.marks.update(dt); this.meadow.update(this.camera, dt);
+  }
 }

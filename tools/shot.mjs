@@ -22,7 +22,25 @@ if (fail) await bye(1, fail);
 const js = arg('js', null) ? fs.existsSync(String(arg('js'))) ? fs.readFileSync(String(arg('js')), 'utf8') : String(arg('js')) : null;
 if (js) console.log('[js]', JSON.stringify(await page.evaluate(`(async () => { ${js} })()`)));
 const files = [];
-for (const [i, c] of String(arg('cams', '')).split(';').filter(Boolean).entries()) for (const t of String(arg('t', '5')).split(',').map(Number)) {
+// --strip clip:from:to:n   the king's clip in n frames from the first camera
+if (arg('strip', null)) {
+  const [clip, from, to, n] = String(arg('strip')).split(':'), pose = String(arg('cams')).split(';')[0].split(',').map(Number);
+  for (let i = 0; i < Number(n); i++) {
+    const t = Number(from) + ((Number(to) - Number(from)) * i) / (Number(n) - 1);
+    await page.evaluate(([c, t, p]) => { window.__mk.world.scrub(c, t); return window.__mk.still(5, p); }, [clip, t, pose]);
+    const file = path.join(out, `${name}-${files.length}.png`); await page.screenshot({ path: file }); files.push(file);
+  }
+}
+// --hero "plan":from:to:n   the warrior following a plan (js: (t, hero) => ({...})), camera moves along
+if (arg('hero', null)) {
+  const [from, to, n] = String(arg('span', '0:1:12')).split(':').map(Number), pose = String(arg('cams')).split(';')[0].split(',').map(Number);
+  for (let i = 0; i < n; i++) {
+    const t = from + ((to - from) * i) / (n - 1);
+    await page.evaluate(([t, p, plan]) => { const h = window.__mk.world; h.heroRun(t, (0, eval)(plan)); const o = h.hero.pos; return window.__mk.still(5, [p[0] + o.x, p[1] + o.y, p[2] + o.z, p[3] + o.x, p[4] + o.y, p[5] + o.z, p[6]]); }, [t, pose, String(arg('hero'))]);
+    const file = path.join(out, `${name}-${files.length}.png`); await page.screenshot({ path: file }); files.push(file);
+  }
+}
+if (!arg('strip', null) && !arg('hero', null)) for (const [i, c] of String(arg('cams', '')).split(';').filter(Boolean).entries()) for (const t of String(arg('t', '5')).split(',').map(Number)) {
   const pose = c.split(',').map(Number);
   await page.evaluate(([t, p]) => window.__mk.still(t, p), [t, pose]);
   const file = path.join(out, `${name}-${files.length}.png`);

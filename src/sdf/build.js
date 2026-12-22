@@ -36,10 +36,10 @@ async function run(model, onProgress = () => {}) {
   parts.sort((a, b) => a[0] - b[0]);
   let nv = 0, ni = 0;
   for (const [, p] of parts) { nv += p.P.length / 3; ni += p.I.length; }
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), wgt = new Uint8Array(nv * 4), bon = new Uint8Array(nv * 4), att = new Float32Array(nv * 4), idx = new Uint32Array(ni);
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), wgt = new Uint8Array(nv * 4), bon = new Uint8Array(nv * 4), att = new Float32Array(nv * 4), idx = new Uint32Array(ni), kinds = parts[0]?.[1].K ? new Uint8Array(nv * 12) : null;
   let ov = 0, oi = 0;
   for (const [, p] of parts) {
-    pos.set(p.P, ov * 3); nor.set(p.N, ov * 3); wgt.set(p.W, ov * 4); bon.set(p.B, ov * 4); att.set(p.A, ov * 4);
+    pos.set(p.P, ov * 3); nor.set(p.N, ov * 3); wgt.set(p.W, ov * 4); bon.set(p.B, ov * 4); att.set(p.A, ov * 4); if (kinds) kinds.set(p.K, ov * 12);
     for (let i = 0; i < p.I.length; i++) idx[oi + i] = p.I[i] + ov;
     ov += p.P.length / 3; oi += p.I.length;
   }
@@ -49,6 +49,7 @@ async function run(model, onProgress = () => {}) {
   geometry.setAttribute('aWeight', new THREE.BufferAttribute(wgt, 4, true));
   geometry.setAttribute('aBone', new THREE.BufferAttribute(bon, 4));
   geometry.setAttribute('aInfo', new THREE.BufferAttribute(att, 4));   // open sky, seam, plate, material
+  if (kinds) { const ib = new THREE.InterleavedBuffer(kinds, 12); ['aMa', 'aMb', 'aMc'].forEach((n, i) => geometry.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4, true))); }   // how far each material is from here
   geometry.setIndex(new THREE.BufferAttribute(idx, 1));
   geometry.computeBoundingSphere();
   console.log(`[sculpt] ${model.name}: ${(ni / 3000).toFixed(0)}k triangles, ${seeds ? seeds.length / 4 : 0} plates, ${Math.round(performance.now() - t0)} ms`);

@@ -166,12 +166,12 @@ for (const s of [...mid.slice(headFrom), ...left.slice(headFromL)]) {
 export const SOLIDS = [...mid, ...left, ...left.map(mirror)];
 
 /** Where the work is finer: r = reach, a = how rough the rock may get, s = size of the plates. */
-const fine = [{ c: put([0, 12.9, 1.6]), r: 1.95, a: 0.1, s: 1.2 }, { c: put([0, 14.9, 1.0]), r: 1.5, a: 0.35, s: 1.0 }, { c: [2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [-2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }, { c: [-4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }];
+const fine = [{ c: put([0, 12.9, 1.6]), r: 1.95, a: 0.1, s: 1.2 }, { c: put([0, 14.9, 1.0]), r: 1.6, a: 0.16, s: 1.0 }, { c: [2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [-2.1, 0.4, 1.2], r: 1.5, a: 0.55, s: 0.9 }, { c: [4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }, { c: [-4.95, 4.0, 0.5], r: 1.7, a: 0.3, s: 0.62 }];
 /** Where he bends: here the seams stand open. */
 const joints = [];
 for (const [n, r] of [['armL', 1.5], ['foreL', 1.25], ['handL', 0.9], ['thighL', 1.5], ['shinL', 1.3], ['footL', 1.1]]) joints.push({ c: J[n], r }, { c: [-J[n][0], J[n][1], J[n][2]], r });
 joints.push({ c: [0, 7.4, 0], r: 1.9 }, { c: [0, 11.3, 0.4], r: 1.3 });
-export const STYLE = { kind: 'rock', reach: 0.5, soft: 0.16, stiff: 2.6, spacing: 1.75, plate: 0.8, layer: 0.5, groove: 0.17, big: 0.15, mid: 0.085, small: 0.032, shelf: 0.1, fine, joints, occ: 1 };
+export const STYLE = { kind: 'rock', reach: 0.5, soft: 0.3, stiff: 1.6, spacing: 1.75, plate: 0.8, layer: 0.5, groove: 0.17, big: 0.15, mid: 0.085, small: 0.032, shelf: 0.1, fine, joints, occ: 1 };
 export const BOX = [-6.6, -0.5, -3.2, 6.6, 17.4, 4.4];
 export const EYES = [put([0.40, 13.32, 1.9]), put([-0.40, 13.32, 1.9])];
 export const HEART = put([0, 14.3, 0.98]);       // the light in the crown
@@ -180,16 +180,20 @@ export const HEART = put([0, 14.3, 0.98]);       // the light in the crown
 export const SWORD = {
   bones: ['sword'],
   solids: [
-    box([0, 5.6, 0], [0.78, 4.5, 0.27], { sword: 1 }, { rr: 0.1, k: 0.2, taper: 0.06 }),
-    box([0.42, 5.4, 0], [0.55, 4.2, 0.14], { sword: 1 }, { rr: 0.05, k: 0.25, q: [0, 0, -1.2] }),
-    box([0.2, 9.9, 0], [0.62, 1.1, 0.2], { sword: 1 }, { rr: 0.06, k: 0.3, q: [0, 0, 22], taper: 0.4 }),
-    box([0, 1.25, 0], [1.08, 0.36, 0.42], { sword: 1 }, { rr: 0.12, k: 0.18, q: [0, 0, 3] }),
-    cone([0, 1.2, 0], [0, -1.95, 0], 0.3, 0.25, { sword: 1 }, { k: 0.15 }),
-    ell([0, -2.1, 0], [0.42, 0.36, 0.42], { sword: 1 }, { k: 0.12 }),
-    { t: 'box', op: 's', c: [-0.95, 7.4, 0], b: [0.32, 0.5, 0.6], rr: 0.1, q: [0, 0, 35], k: 0.1 },
-    { t: 'box', op: 's', c: [1.18, 4.1, 0], b: [0.3, 0.34, 0.6], rr: 0.1, q: [0, 0, 50], k: 0.1 },
-    { t: 'box', op: 's', c: [1.12, 8.3, 0], b: [0.24, 0.28, 0.6], rr: 0.1, q: [0, 0, 40], k: 0.1 },
+    // a long flagstone: flat faces, one edge knocked thin, the point broken off slantwise
+    box([-0.12, 5.7, 0], [0.86, 4.6, 0.25], { sword: 1 }, { rr: 0.07, k: 0.1, taper: 0.07 }),
+    box([0.62, 5.5, 0], [0.55, 4.35, 0.12], { sword: 1 }, { rr: 0.03, k: 0.16, q: [0, 0, 1.0] }),
+    box([0.16, 10.3, 0], [0.6, 1.0, 0.17], { sword: 1 }, { rr: 0.04, k: 0.12, q: [0, 0, 27], taper: 0.5 }),
+    box([-0.55, 9.6, 0], [0.42, 0.9, 0.2], { sword: 1 }, { rr: 0.05, k: 0.12, q: [0, 0, -8], taper: 0.3 }),
+    // the guard is just where he stopped cutting
+    box([0.1, 1.15, 0], [1.22, 0.34, 0.4], { sword: 1 }, { rr: 0.09, k: 0.1, q: [0, 0, 4], taper: 0.12 }),
+    cone([0, 1.2, 0], [0, -1.95, 0], 0.33, 0.27, { sword: 1 }, { k: 0.12 }),
+    box([0, -2.15, 0], [0.42, 0.34, 0.42], { sword: 1 }, { rr: 0.14, k: 0.1, q: [0, 20, 6] }),
+    { t: 'box', op: 's', c: [-1.12, 7.5, 0], b: [0.3, 0.46, 0.6], rr: 0.05, q: [0, 0, 32], k: 0.05 },
+    { t: 'box', op: 's', c: [1.3, 4.2, 0], b: [0.26, 0.3, 0.6], rr: 0.05, q: [0, 0, 48], k: 0.05 },
+    { t: 'box', op: 's', c: [1.3, 6.4, 0], b: [0.2, 0.2, 0.6], rr: 0.04, q: [0, 0, 30], k: 0.05 },
+    { t: 'box', op: 's', c: [1.3, 8.4, 0], b: [0.26, 0.3, 0.6], rr: 0.05, q: [0, 0, 40], k: 0.05 },
   ],
-  style: { kind: 'rock', reach: 0.4, soft: 0.2, spacing: 1.5, plate: 0.35, layer: 0.62, groove: 0.075, big: 0.13, mid: 0.085, small: 0.035, shelf: 0.05, fine: [{ c: [0, -0.4, 0], r: 1.6, a: 0.3, s: 1.2 }], occ: 0.6 },
-  box: [-1.7, -2.8, -1.0, 1.7, 11.6, 1.0],
+  style: { kind: 'rock', reach: 0.34, soft: 0.2, spacing: 2.2, plate: 0.15, layer: 0.55, groove: 0.05, big: 0.05, mid: 0.05, small: 0.028, shelf: 0.03, fine: [{ c: [0, -0.4, 0], r: 1.7, a: 0.35, s: 1.4 }], occ: 0.6 },
+  box: [-1.8, -2.8, -0.9, 1.8, 12.0, 0.9],
 };
