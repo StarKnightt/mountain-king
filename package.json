@@ -13,7 +13,8 @@
     "audio": "node tools/audio-check.mjs",
     "check": "node tools/world-check.mjs",
     "build:test": "vite build --mode test",
-    "hunt": "node tools/hunt.mjs"
+    "hunt": "node tools/hunt.mjs",
+    "record": "node tools/record.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

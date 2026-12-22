@@ -132,6 +132,18 @@ Verdict: "a beautiful, readable boss fight with a superb ending, but not ready t
 - his own bar was thin: wider and thicker, still quiet
 - not changed: what a parry is worth
 
+### Round 4, the last one (23 Dec 2026)
+
+Verdict: "a strong indie game, clearly below big-studio level. The wide valley shots and the waking giant would stop someone scrolling, but up close and in fast poses his body falls apart."
+Three major points were left. All were worked on afterwards, and **no critic has judged these answers**; I looked at the pictures myself:
+
+- his joints tore into shreds: every stone follows one bone now and keeps its shape; where the armour has burst one sees a closed dark core with thin gold veins instead of a ragged skin. A few loose scraps are still there in the widest poses
+- the slab hid the parry at the moment it happened: it opens in front of him, only as wide as he is, and the eye steps to the side of a blow that is coming
+- the warrior was lost in the crown after the last blow: what stands before him there opens too
+
+And from its smaller points: fewer stomps in a row, thinner gold, the waterfall is only spray while he moves fast, knees up in the jump, darker chips.
+Not done: near trees still look like stacked strips, the middle slopes are softer than the grass, close to him his crown can leave the frame.
+
 ## Starknight's helm (HERO-HELM.md, replaces every face note)
 
 - The face is gone. A closed helm sculpted to the proportions measured on sheet-3 (width 0.17 m, height 0.245 m, one slit that falls 18 mm to

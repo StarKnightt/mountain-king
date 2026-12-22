@@ -43,7 +43,7 @@ async function main() {
   let pace = null, wait = 0; resize(); addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(resize, 90); });
   // the picture gives way before the frame rate does
   const auto = config.picture === 'auto';
-  pace = new Pace({ slow: config.slow, on: auto, step: Number(config.params.get('step') ?? config.start), apply: (S, n) => { world.detail(S); post.detail(S); if (auto) config.keep({ card, tier: config.tier, step: n }); }, say: (way, n, ms) => console.log(`[pace] ${way} to step ${n} (${ms.toFixed(1)} ms)`) });
+  pace = new Pace({ slow: config.slow, on: auto || (config.tier === 'low' && !config.params.has('hold')), step: Number(config.params.get('step') ?? config.start), apply: (S, n) => { world.detail(S); post.detail(S); if (auto || config.picture === 'low') config.keep({ card, tier: config.tier, step: n }); }, say: (way, n, ms) => console.log(`[pace] ${way} to step ${n} (${ms.toFixed(1)} ms)`) });
   const done = () => renderer.backend.device.queue.onSubmittedWorkDone();
   const place = (p) => { camera.position.set(p[0], p[1], p[2]); camera.fov = p[6] ?? 50; camera.updateProjectionMatrix(); camera.lookAt(p[3], p[4], p[5]); camera.updateMatrixWorld(); world.lighting.cameraChanged(); };
   const draw = (t, dt) => { world.update(t, dt); world.lighting.beforeRender(); post.render(); };
@@ -84,7 +84,7 @@ async function main() {
   /** A fight without pictures, as fast as the machine can think: how hard is he? */
   const sim = ({ skill = 0.7, max = 420, pilot = null, once, way } = {}) => { begin({ intro: false, pilot: pilot ?? new Auto({ skill }), once, way }); const F = play.fight, C = play.check; let t = 0; while (t < max && !['lost', 'climb'].includes(C.mode)) { tick(false); t += STEP; } return { end: C.mode, t: +F.t.toFixed(0), hp: Math.round(F.hp), stone: Math.round(F.stone), ...C.count, by: C.log.filter((l) => /HURT/.test(l[1])).map((l) => l[1].slice(5)).join(' '), moves: C.log.map((l) => l[1]).filter((n) => /^(smash|sweep|combo|stomp|grab|throw|leap)$/.test(n)).length }; };
   Object.assign(window.__mk, { play, step, tick, begin, sim, listen, pace, config, STEPS, strength, ...(import.meta.env.MODE === 'test' ? { again, row, seed, aside, Player, Auto, between: () => play.between } : {}) }); if (config.params.has('check')) begin();
-  else if (!config.params.has('hold')) { ui?.loading(0.91, 'warm'); await warm(); if (ui) await ui.rehearse(); if (auto) await trial(); }
+  else if (!config.params.has('hold')) { ui?.loading(0.91, 'warm'); await warm(); if (ui) await ui.rehearse(); if (pace.on) await trial(); }
   place([0, 1.8, 34, 0, 6, -20, 50]);
   // fixed cameras for the world-check tool
   const looks = { valley: [[2.1, 1.4, 17.1, 0.2, 5.2, -14, 50], 0], river: [[20, 2.2, 14, 34, 1.2, -16, 50], 0], gate: [[-1, 1.7, 22, -4, 3.4, 40, 50], 0], awake: [[3.2, 1.0, 13.5, 0.5, 6.6, -14, 52], 13.2], fight: [null, 20.55] };
@@ -102,7 +102,7 @@ async function main() {
       if (ms < config.slow * 0.80 || pace.step >= STEPS.length - 1) break; pace.set(pace.step + (ms > config.slow * 2 ? 3 : ms > config.slow * 1.3 ? 2 : 1));
     } begin({ quiet: true });
   }
-  let game = null; if (ui) { ui.loading(1, 'done'); await new Promise((r) => setTimeout(r, 900)); game = runGame({ ui, canvas, api: { begin, step, play, camera, world, weak: () => config.tier === 'low' || pace.step > 4, picture: { now: () => config.picture, built: config.tier, set(p) { config.picture = p; config.keep({ picture: p, step: 0 }); const same = p === 'auto' ? auto : p === config.tier; pace.on = p === 'auto'; pace.set({ low: config.tier === 'low' ? 0 : 9, medium: config.tier === 'high' ? 3 : 0, high: 0, auto: pace.step }[p]); return same; } } } }); if (before?.fight && Date.now() - before.at < 60000) game.back(before.fight); if (before && Date.now() - before.at > 180000) session.set(null); Object.assign(window.__mk, { game, ui }); } else if (!config.params.has('hold') && !config.params.has('check')) begin();
+  let game = null; if (ui) { ui.loading(1, 'done'); await new Promise((r) => setTimeout(r, 900)); game = runGame({ ui, canvas, api: { begin, step, play, camera, world, weak: () => config.tier === 'low' || pace.step > 4, picture: { now: () => config.picture, built: config.tier, set(p) { config.picture = p; config.keep({ picture: p, step: 0 }); const same = p === 'auto' ? auto : p === config.tier; pace.on = p === 'auto' || p === 'low'; pace.set({ low: config.tier === 'low' ? (pace.on && config.kept.step > 0 ? config.kept.step : 0) : 9, medium: config.tier === 'high' ? 3 : 0, high: 0, auto: pace.step }[p]); return same; } } } }); if (before?.fight && Date.now() - before.at < 60000) game.back(before.fight); if (before && Date.now() - before.at > 180000) session.set(null); Object.assign(window.__mk, { game, ui }); } else if (!config.params.has('hold') && !config.params.has('check')) begin();
   window.__mk.ready = true;
   let last = performance.now(), t = 0, asked = 0;
   const ask = () => { const s = performance.now(); done().then(() => pace.heard(performance.now() - s)); };
