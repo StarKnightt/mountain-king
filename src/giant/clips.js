@@ -61,20 +61,21 @@ export const CLIPS = {
   smash: clip([
     [0, { ...HOLD }],
     [0.45, { hy: -1.0, hz: -0.3, hw: -12, sw: -14, sp: 18, azR: 30, elR: -22, rR: 0.72, tip: 0, bp: 38, by: -12 }],
-    [0.95, { hy: -0.4, hz: -0.75, hp: -3, hw: -12, sp: -6, sw: -10, np: 14, two: 1, azR: 2, elR: 40, rR: 0.7, bp: 112, by: 2, luR: 8, luL: 8, azL: 6, elL: 40, rL: 0.72, fL: 1 }],
+    [0.95, { hy: -0.5, hz: -0.95, hp: -3, hw: -22, sp: -6, sw: -20, np: 14, two: 1, azR: 2, elR: 40, rR: 0.7, bp: 112, by: 2, luR: 8, luL: 8, azL: 6, elL: 40, rL: 0.72, fL: 1 }],
     // the breath at the top
-    [1.35, { hy: -0.15, hz: -1.0, hp: -6, sp: -16, sw: -6, np: 24, azR: -4, elR: 66, rR: 0.74, bp: 142, by: 0, luR: 12, luL: 12, ry: 0, rz: -0.9, rp: 0 }],
-    [1.54, { hy: -0.12, hz: -0.85, sp: -18, elR: 70, bp: 148, ry: 0.9, rz: 0.5, rp: 12 }],
+    [1.35, { hy: -0.32, hz: -1.25, hp: -6, hw: -24, sp: -16, sw: -18, np: 24, azR: -4, elR: 66, rR: 0.74, bp: 142, by: 0, luR: 12, luL: 12, ry: 0, rz: -0.9, rp: 0 }],
+    [1.54, { hy: -0.25, hz: -0.8, hw: -18, sp: -18, sw: -12, elR: 70, bp: 148, ry: 1.0, rz: 1.0, rp: 12 }],
+    [1.67, { ry: 0, rz: 3.0, rp: 0, hy: -0.95, hz: 0.25, hw: -4 }],
     // hips drop, back folds, arms come over, the blade arrives last
-    [1.76, { hy: -1.5, hz: 0.75, hp: 20, hw: 2, sp: 26, sw: 4, np: -8, azR: -8, elR: 14, rR: 0.93, bp: 72, by: 0, ry: 0, rz: 2.5, rp: 0, luR: 0, luL: 0, tip: 0 }],
-    [1.88, { hy: -1.95, hz: 1.0, hp: 26, sp: 44, elR: -20, rR: 0.92, bp: -18, tip: 1, ty: -0.25 }],
-    [2.1, { hy: -2.2, hp: 27, sp: 48, np: -16, elR: -24, ty: -0.55 }],
-    [2.8, { hy: -2.05, sp: 46, np: -20, two: 1, tip: 1, ty: -0.5 }],
+    [1.76, { hy: -1.6, hz: 0.95, hp: 22, hw: 2, sp: 26, sw: 4, np: -8, azR: -8, elR: 14, rR: 0.93, bp: 72, by: 0, luR: 0, luL: 0, tip: 0 }],
+    [1.88, { hy: -2.15, hz: 1.3, hp: 29, sp: 46, elR: -20, rR: 0.92, bp: -18, tip: 1, ty: -0.25 }],
+    [2.1, { hy: -2.45, hp: 31, sp: 51, np: -16, elR: -24, ty: -0.55 }],
+    [2.8, { hy: -2.25, sp: 48, np: -20, two: 1, tip: 1, ty: -0.5 }],
     // the blade is stuck: a tug, and out it comes
     [3.2, { hy: -1.7, hz: 0.3, sp: 38, two: 0.9, ty: -0.2, by: 0 }],
     [3.65, { hy: -0.9, hz: 0.2, hp: 10, sp: 20, np: 0, two: 0, azR: 28, elR: -46, rR: 0.82, ty: 1.4, by: -14, fL: 0.5 }],
-    [4.4, { ...REST, rz: 2.5 }],
-  ], [[0.1, 'heave', 0.6], [1.56, 'swing'], [1.76, 'step', { foot: 'R', power: 0.8 }], [1.88, 'slam', { near: 5, far: 15 }], [3.2, 'pull']], { active: [1.66, 1.92] }),
+    [4.4, { ...REST, rz: 3.0 }],
+  ], [[0.1, 'heave', 0.6], [1.56, 'swing'], [1.67, 'step', { foot: 'R', power: 1.0 }], [1.88, 'slam', { near: 5, far: 15 }], [3.2, 'pull']], { active: [1.66, 1.92] }),
 
   // ------------------------------------------------------------ one hand, wide and flat, from his right to his left
   sweep: clip([
@@ -96,13 +97,16 @@ export const CLIPS = {
     [0.16, { hw: -8, sw: -22, sp: 10, azR: 56, elR: 0, rR: 0.92, tip: 0, bp: 26, by: -62, np: -8, hy: -1.1 }],
     [0.5, { hw: -26, sw: -44, sp: -14, sr: -9, hp: -6, hz: -0.9, hx: -0.5, azR: 80, elR: 22, rR: 0.9, bp: 54, by: -128, er: 80, np: -14, nw: 20, hy: -0.7, azL: 70, elL: 0, rL: 0.9, fL: 0.1, luL: 8, jaw: 14, ry: 0, rz: -0.9 }],
     [0.78, { ry: 1.0, rz: -2.6, hz: -1.7, sp: -18, bp: 40, by: -138 }],
-    [1.05, { ry: 0, rz: -4.3, rx: -2.9, hz: -2.3, hy: -1.7, sp: 2, hp: 6, azL: 60, elL: -16, bp: 0, by: -120, elR: -14, np: 8, tip: 0 }],
-    [1.35, { hy: -2.25, sp: 24, hp: 14, np: 14, tip: 1, ty: 0.2, bp: -14, elR: -34, azR: 66, jaw: 6 }],
-    // he hangs there, breathing, wide open
-    [2.6, { hy: -2.1, sp: 27, np: 10, jaw: 8, azL: 48, elL: -46, by: -96, er: 60 }],
-    [3.3, { hy: -1.4, hz: -1.7, sp: 18, jaw: 0, ty: 0.6 }],
-    [4.2, { ...REST, rz: -3.2, rx: -2.7, hz: -1.0 }],
-  ], [[0, 'parried'], [1.05, 'step', { foot: 'R', power: 1.3 }], [1.3, 'groan']]),
+    [1.02, { ry: 0, rz: -4.3, rx: -2.7, rp: 18, hz: -2.2, hy: -1.5, sp: 8, hp: 8, azL: 60, elL: -16, bp: 0, by: -120, elR: -14, np: 8, tip: 0, lz: 0.9, ly: 0 }],
+    [1.18, { ly: 0.8, lz: -0.2, lp: 14 }],
+    [1.38, { ly: 0, lz: -0.9, lp: 0, rp: 50, hz: -2.5, hy: -2.95, sp: 38, hp: 22, np: 20, tip: 1, ty: 0.2, bp: -14, elR: -34, azR: 66, jaw: 8, gL: 1, gxL: 3.5, gyL: 0.95, gzL: 1.4, fL: 0.4 }],
+    [1.55, { hy: -3.1, sp: 43, np: 26 }],
+    // he hangs there, breathing, wide open; the head comes up last
+    [2.1, { hy: -2.95, sp: 40, np: 22 }],
+    [2.75, { hy: -3.05, sp: 42, np: 20, jaw: 8, by: -96, er: 60, gL: 1 }],
+    [3.2, { hy: -2.1, hz: -2.2, sp: 28, np: -6, jaw: 0, ty: 0.6, gL: 0, azL: 48, elL: -46, fL: 0.35, rp: 26 }],
+    [4.2, { ...REST, rz: -3.4, rx: -2.6, lz: -0.9, hz: -2.0 }],
+  ], [[0, 'parried'], [1.02, 'step', { foot: 'R', power: 1.3 }], [1.38, 'step', { foot: 'L', power: 0.9 }], [1.42, 'groan']]),
 
   // ------------------------------------------------------------ enough small blows, and the leg gives
   stagger: clip([
@@ -152,12 +156,13 @@ export const CLIPS = {
     [0.5, { hy: -1.0, hz: -0.3, hw: 14, sw: 18, sp: 8, azL: 70, elL: -6, rL: 0.9, fL: 0, np: 10, wcL: -20 }],
     [0.95, { hy: -0.9, hz: -0.65, hw: 20, sw: 27, sp: 0, azL: 80, elL: 14, rL: 0.96 }],
     [1.18, { hy: -0.95, hw: 21, sw: 28 }],
-    [1.44, { hy: -2.6, hz: 1.0, hp: 26, hw: -10, sw: -16, sp: 44, gL: 1, gxL: 0.6, gyL: 1.5, gzL: 7.2, fL: 0.05, wcL: -30, np: -22 }],
-    [1.62, { fL: 0.85, hy: -2.7 }],
-    [2.0, { hy: -2.5, fL: 1 }],
-    [2.6, { gL: 0, azL: 40, elL: -40, rL: 0.86, hy: -1.3, sp: 22, hp: 10, hw: 0, sw: 0, fL: 0.6, wcL: 0, np: 4 }],
-    [3.3, { ...REST }],
-  ], [[0.1, 'heave', 0.5], [1.24, 'swing']], { active: [1.30, 1.66], hits: [], aims: 1.16 }),
+    [1.31, { ly: 0.9, lz: 2.4, lp: 8 }],
+    [1.44, { ly: 0, lz: 3.2, lp: 0, hy: -2.95, hz: 1.9, hp: 31, hw: -10, sw: -16, sp: 47, gL: 1, gxL: 0.6, gyL: 1.5, gzL: 7.2, fL: 0.05, wcL: -30, np: -22 }],
+    [1.62, { fL: 0.85, hy: -3.05 }],
+    [2.0, { hy: -2.8, fL: 1 }],
+    [2.6, { gL: 0, azL: 40, elL: -40, rL: 0.86, hy: -1.3, sp: 22, hp: 10, hw: 0, sw: 0, fL: 0.6, wcL: 0, np: 4, hz: 1.7 }],
+    [3.3, { ...REST, lz: 3.2, hz: 1.1 }],
+  ], [[0.1, 'heave', 0.5], [1.24, 'swing'], [1.44, 'step', { foot: 'L', power: 1.0 }]], { active: [1.30, 1.66], hits: [], aims: 1.16 }),
   // caught: up to his eyes, a long look, and away with you
   squeeze: clip([
     [0, { hy: -2.6, hz: 1.0, hp: 26, hw: -10, sw: -16, sp: 44, gL: 1, gxL: 0.6, gyL: 1.5, gzL: 7.2, fL: 0.85, np: -22 }],
@@ -185,11 +190,14 @@ export const CLIPS = {
   // ------------------------------------------------------------ the mountain leaves the ground
   leap: clip([
     [0, { ...HOLD }],
-    [0.55, { hy: -2.6, hz: -0.3, hp: 18, sp: 36, np: 8, azL: 60, elL: -64, azR: 56, elR: -50, tip: 0, bp: 14, by: -56 }],
-    [0.90, { hy: -3.0, sp: 40, np: 4 }],
-    [1.10, { hy: 0.5, hz: 0.5, sp: 6, hp: 8, lp: 34, rp: 34, ly: 0.4, ry: 0.4, azL: 40, elL: 10, elR: 30, azR: 12, bp: 84, by: -10, np: 6 }],
-    [1.48, { hy: 4.6, hz: 0, ly: 4.1, ry: 4.5, lz: 1.6, rz: -1.8, lp: 22, rp: 26, sp: -10, hp: -4, azL: 6, elL: 40, two: 1, azR: 0, elR: 62, rR: 0.74, bp: 140, by: 0, np: 20 }],
-    [1.80, { hy: 2.9, ly: 3.0, ry: 2.9, sp: -14, elR: 68, bp: 146 }],
+    [0.55, { hy: -2.7, hz: -0.5, hp: 24, sp: 44, np: -4, azL: 116, elL: -36, rL: 0.9, azR: 98, elR: -42, tip: 0, bp: 8, by: -92 }],
+    [0.90, { hy: -3.15, sp: 49, np: -10, hp: 28 }],
+    // the hips leave first, the toes last
+    [1.03, { hy: -0.6, hz: 0.5, sp: 18, hp: 14, lp: 36, rp: 36, azL: 70, elL: -20 }],
+    [1.10, { hy: 0.6, hz: 0.6, sp: 0, hp: 4, lp: 48, rp: 48, ly: 0.3, ry: 0.4, azL: 36, elL: 16, elR: 30, azR: 12, bp: 84, by: -10, np: 2 }],
+    // one knee high, the other leg behind him
+    [1.48, { hy: 4.6, hz: 0, ly: 6.3, ry: 4.3, lz: 2.5, rz: -3.1, lp: 10, rp: 62, sp: -16, hp: -8, azL: 6, elL: 40, two: 1, azR: 0, elR: 62, rR: 0.74, bp: 140, by: 0, np: 20 }],
+    [1.80, { hy: 2.9, ly: 3.3, ry: 2.7, lz: 2.3, rz: -1.8, lp: 0, rp: 24, sp: -16, elR: 68, bp: 146 }],
     [2.00, { hy: -1.2, ly: 0, ry: 0, lz: 1.8, rz: -0.6, lp: 0, rp: 0, sp: 24, hp: 14, elR: 14, rR: 0.93, bp: 64, lx: 2.7, rx: -2.7 }],
     [2.13, { hy: -2.7, hz: 0.7, sp: 46, hp: 24, elR: -22, bp: -18, tip: 1, ty: -0.2, np: -12 }],
     [2.35, { hy: -2.95, sp: 50, ty: -0.5 }],
@@ -239,7 +247,10 @@ export const CLIPS = {
   // ------------------------------------------------------------ the light goes out of the crown. He puts the sword down, lies down, and is a hill
   rest: clip([
     [0, { hy: -3.1, hz: 0.1, hp: 24, sp: 46, np: 4, gR: 1, gxR: -2.0, gyR: 1.75, gzR: 6.0, bp: -4, by: 8, er: 90, tip: 1, ty: 0.32, gL: 1, gxL: 4.1, gyL: 0.95, gzL: 3.6, fL: 0.9, ry: 0, rz: -3.3, rp: 50, lz: 1.9, lx: 2.4, fR: 1 }],
-    [0.35, { np: -24, sp: 38, jaw: 16, hy: -2.95 }],
+    [0.07, { np: 26, sp: 52, hy: -3.3, luL: 10, luR: 10 }],
+    [0.32, { np: 22, sp: 50 }],
+    [0.72, { np: -24, sp: 37, jaw: 18, hy: -2.9, luL: 0, luR: 0 }],
+    [1.1, { np: -20, sp: 39 }],
     [1.9, { np: 6, sp: 46, jaw: 0, hy: -3.1 }],
     [3.2, { fR: 0.05, np: 14 }],
     [4.6, { gxR: -3.4, gzR: 5.2, gyR: 0.8, hy: -3.4, sp: 50 }],

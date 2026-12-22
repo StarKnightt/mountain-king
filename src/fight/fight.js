@@ -171,7 +171,8 @@ export class Fight {
   toHero(p, q) { const h = this.hero.pos, up = this.hero.ch.lift ?? 0; let best = 1e9; for (const y of [0.4, 1.0, 1.6]) { c.set(h.x, h.y + y + up, h.z); d.copy(q).sub(p); const t = clamp(e.copy(c).sub(p).dot(d) / d.lengthSq(), 0, 1); const L = d.multiplyScalar(t).add(p).distanceTo(c); if (L < best) { best = L; this.touch = (this.touch ?? V()).copy(d).lerp(c, 0.7); } } e.copy(this.touch); return best; }
   /** A perfect parry: the whole swing goes into the ground through one small person. */
   turned(p) {
-    const K = this.king; const q = this.hero.along(0.55, V()); a.copy(q).sub(p).setY(0.4).normalize(); this.fx.parry(q, a.set(K.pose.x - q.x, 3, K.pose.z - q.z).normalize()); this.hero.play('turned', Math.atan2(K.pose.x - this.hero.pos.x, K.pose.z - this.hero.pos.z)); this.hero.glint = 1; this.turnedCount++; K.play('reel'); this.hold(0.17); this.slowly(0.42, 0.55); this.eye.shake(0.9); this.eye.push(b.set(this.hero.pos.x - K.pose.x, 0, this.hero.pos.z - K.pose.z).normalize(), 7); this.fx.ring(this.hero.pos, 14, 1.0, 9, 0.26, 0.9); this.world.marks.press(q.x, q.z, q.x + 0.1, q.z, 3.6, 1); this.world.meadow.gust(q.x, q.z, 1.0); this.sound('parry', q, 1); this.brain?.parried?.('blade');
+    const K = this.king; const q = this.hero.along(0.55, V()); a.copy(q).sub(p).setY(0.4).normalize(); this.fx.parry(q, a.set(K.pose.x - q.x, 3, K.pose.z - q.z).normalize()); this.hero.play('turned', Math.atan2(K.pose.x - this.hero.pos.x, K.pose.z - this.hero.pos.z)); this.hero.glint = 1; this.turnedCount++; K.play('reel'); this.hold(0.17); this.slowly(0.42, 0.55); this.eye.shake(0.9); this.eye.push(b.set(this.hero.pos.x - K.pose.x, 0, this.hero.pos.z - K.pose.z).normalize(), 7); this.fx.ring(this.hero.pos, 14, 1.0, 9, 0.26, 0.9); this.world.marks.press(q.x, q.z, q.x + 0.1, q.z, 3.6, 1); { const y = this.hero.act.yaw, bx = -Math.sin(y), bz = -Math.cos(y); for (const f of ['L', 'R']) { const p1 = this.hero.feet[f].p; this.world.marks.cut(p1.x, p1.z, p1.x + bx * 0.95, p1.z + bz * 0.95, 0.13, 0, 0.8); } }   // his heels plough the turf
+    this.world.meadow.gust(q.x, q.z, 1.0); this.sound('parry', q, 1); this.brain?.parried?.('blade');
   }
   /** The river on him: white water round his legs, wet leather, drops from the hem for a while. */
   soak(dt) {
@@ -208,6 +209,8 @@ export class Fight {
   /** What the eye must not have between itself and the warrior: his legs, his arms, his sword. */
   /** Loose stone big enough to stand between the eye and the warrior, as short thick lines. */
   boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; L.v = B.awake ? B.v : null; out.push(L); } return out; }
+  /** The blade while it is a threat: whatever it covers, it is never drawn see-through then. */
+  striking() { const A = this.king.act, a = A?.c.active; return a && /smash|sweep|combo|leap/.test(A.name) && A.t > a[0] - 0.45 && A.t < a[1] + 0.35 ? this.lines?.[this.lines.length - 1] ?? null : null; }
   /** The same without the arm that holds him. */
   trunk() { return (this.core ??= this.king.limbs.filter((L) => !/^(hand|fore|arm)L/.test(L.bone))); }
   solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }

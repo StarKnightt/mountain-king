@@ -81,7 +81,7 @@ export class Growth {
     const wg = new THREE.BufferGeometry(); this.wa = new THREE.BufferAttribute(wp, 3); this.wa.setUsage(THREE.DynamicDrawUsage); wg.setAttribute('position', this.wa); wg.setAttribute('uv', new THREE.BufferAttribute(wu, 2)); wg.setIndex(wi);
     const wm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.flow = uniform(1); this.wt = time;
     this.wm = wm; this.fall = new THREE.Mesh(wg, wm); this.fall.frustumCulled = false; this.fall.renderOrder = 6; this.group.add(this.fall);
-    this.hist = []; this.src = { p: new THREE.Vector3(1.35, 10.9, -2.75), bone: 'chest' };
+    this.hist = []; this.src = { p: new THREE.Vector3(3.05, 11.35, -1.75), bone: 'chest' }; this.thin = 1;
   }
   paintFall(noise) {
     const noi = texture(noise), f = wgslFn(/* wgsl */`
@@ -95,7 +95,7 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
   let col = vec3f(0.62, 0.80, 0.98) * 0.62 + vec3f(6.3, 5.15, 3.75) * 0.13 * (0.4 + b);
   return vec4f(col, clamp(k * mix(1.0, 0.72, y) * flow, 0.0, 1.0) * smoothstep(0.0, 0.04, y) * smoothstep(1.0, 0.86, y));
 }`)({ uv: attribute('uv', 'vec2'), t: this.wt, noi, s: sampler(noi), flow: this.flow });
-    this.wm.colorNode = f.xyz; this.wm.opacityNode = f.w;
+    this.wm.userData.thin = uniform(1); this.wm.colorNode = f.xyz.max(0); this.wm.opacityNode = f.w.mul(this.wm.userData.thin);
   }
   /** After the king has moved. */
   update(rig, dt, camera, heightAt, now) {
@@ -111,7 +111,8 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
     for (const im of this.trees) { im.userData.list.forEach((t, i) => im.setMatrixAt(i, t.m)); im.instanceMatrix.needsUpdate = true; }
     // water
     const S = rig.point(this.src.bone, this.src.p.x, this.src.p.y, this.src.p.z, _c.clone()), h = this.hist, back = _d.set(0.12, 0.1, -1).applyQuaternion(rig.turn(this.src.bone));
-    const prev = h[0]; if (prev && Math.abs(now - prev.t) > 0.25) h.length = 0;
+    const was = h[0], rise = was && dt > 0 ? Math.abs(S.y - was.p.y) / Math.max(now - was.t, 1e-3) : 0; this.thin += ((rise > 5 ? 0 : 1) - this.thin) * (1 - Math.exp(-Math.min(dt, 0.1) * (rise > 5 ? 14 : 1.6)));   // thrown up and down it is only spray
+    if (this.wm.userData.thin) this.wm.userData.thin.value = this.thin; const prev = h[0]; if (prev && Math.abs(now - prev.t) > 0.25) h.length = 0;
     const vel = h.length && dt > 0 ? a.copy(S).sub(h[0].p).divideScalar(Math.max(now - h[0].t, 1e-3)).clampLength(0, 9).clone() : new THREE.Vector3();
     h.unshift({ t: now, p: S.clone(), v: vel.multiplyScalar(0.22).addScaledVector(back, 1.7) }); while (h.length > 2 && now - h[h.length - 1].t > this.life + 0.2) h.pop();
     let k = 0; const arr = this.wa.array; let floor = false;

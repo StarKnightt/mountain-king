@@ -60,12 +60,15 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
     var rock = mix(vec3f(0.205, 0.185, 0.165), vec3f(0.35, 0.315, 0.27), band) * (0.5 + 0.55 * fine.g + 0.45 * fine2.b);
     rock = mix(rock, vec3f(0.12, 0.13, 0.15), smoothstep(0.55, 0.75, fine.r) * 0.5);
     let edge = (fine.b - 0.5) * 0.12 + (hz.g - 0.5) * 0.18;
-    let isRock = smoothstep(0.17, 0.30, steep + edge + smoothstep(420.0, 900.0, h) * 0.12);
+    let isRock = smoothstep(0.205, 0.275, steep + edge + (fine2.r - 0.5) * 0.10 + smoothstep(420.0, 900.0, h) * 0.12);
     // woods: closed canopy with clearings, thinning out toward the tree line
     let wood = smoothstep(0.46, 0.56, hz.r * 0.55 + tA.g * 0.45 + smoothstep(20.0, 120.0, h) * 0.10 - smoothstep(330.0, 560.0, h + hz.g * 160.0) * 0.8 - (1.0 - smoothstep(6.0, 45.0, h)) * 0.6);
     let crowns = 0.45 + 1.0 * n32.a * (0.6 + 0.8 * n8.g);
     let canopy = mix(vec3f(0.020, 0.040, 0.016), vec3f(0.050, 0.078, 0.022), tB.g) * crowns;
-    var m = mix(g, canopy, wood * (1.0 - isRock * 0.8));
+    // on the open turf: worn paths of paler grass, low bushes and grey stones, all small
+    let open1 = 1.0 - smoothstep(500.0, 1500.0, dist); let bush = smoothstep(0.30, 0.16, n32.a + (hz.r - 0.5) * 0.5) * smoothstep(0.40, 0.60, fine2.g); let stones1 = smoothstep(0.10, 0.05, n8.a) * smoothstep(0.52, 0.66, fine2.b);
+    var gm = g * (0.80 + 0.45 * fine2.g); gm = mix(gm, vec3f(0.036, 0.062, 0.020) * (0.6 + 0.9 * n8.g), bush * 0.85 * open1); gm = mix(gm, vec3f(0.33, 0.31, 0.27), stones1 * 0.7 * open1);
+    var m = mix(gm, canopy, wood * (1.0 - isRock * 0.8));
     m = mix(m, rock, isRock * (1.0 - wood * 0.35));
     let snowLine = 760.0 + (hz.g - 0.5) * 420.0 + (fine.r - 0.5) * 260.0;
     let snow = smoothstep(snowLine - 60.0, snowLine + 130.0, h) * (1.0 - smoothstep(0.30, 0.52, steep + (fine.b - 0.5) * 0.24 - smoothstep(900.0, 2100.0, h) * 0.12));

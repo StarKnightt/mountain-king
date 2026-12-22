@@ -16,13 +16,14 @@ export class Eye {
   shake(x) { this.trauma = Math.min(1, this.trauma + x); }
   push(dir, power) { this.kickV.addScaledVector(dir, power); }
   /** hero: place of the warrior, king: { x, z, top }, blocks: columns to keep out of, stones: big loose ones, seen over or gone round */
-  follow(dt, hero, king, blocks = [], stones = [], avoid = null) {
+  follow(dt, hero, king, blocks = [], stones = [], avoid = null, blade = null) {
+    this.blade = blade;
     this.posts.length = 0; for (const o of blocks) if (!o.down) this.posts.push(o.line ??= { a: new THREE.Vector3(o.x, this.heightAt(o.x, o.z), o.z), b: new THREE.Vector3(o.x, o.top, o.z), r: 0.95 }); const all = this.all; all.length = 0; if (avoid) all.push(...avoid); all.push(...stones, ...this.posts);
     a.set(king.x - hero.x, 0, king.z - hero.z); const D = Math.max(a.length(), 0.01);
     // it turns after him, but never whips round when he leaps over your head
     { const to = Math.atan2(a.x, a.z); if (this.first) this.way = to; const d = Math.atan2(Math.sin(to - this.way), Math.cos(to - this.way)), most = 3.0 * clamp((D - 1.5) / 5, 0.12, 1) * dt; this.way += clamp(d * (1 - Math.exp(-dt * 12)), -most, most); a.set(Math.sin(this.way), 0, Math.cos(this.way)); } this.swing = lerp(this.swing ?? 0, clamp((9 - D) / 5, 0, 1) * 0.42 * this.side + this.clear(hero, a, D, all), this.first ? 1 : 1 - Math.exp(-dt * (this.cover > 0.3 ? 5 : 3.2))); const an = this.way + this.turn + this.swing; a.set(Math.sin(an), 0, Math.cos(an));
-    const close = clamp((11 - D) / 7, 0, 1), h = lerp(1.75, 0.95, close), fov = lerp(56, 68, close), most = lerp(13, 9.2, close), room = (fov * lerp(0.86, 0.93, close) * Math.PI) / 180; let d = lerp(5.2, 4.6, close); const H = king.head ? clamp((king.head.x - hero.x) * Math.sin(an) + (king.head.z - hero.z) * Math.cos(an), -3, 60) : D; for (; d < most; d += 0.2) { const up = Math.atan2(king.top - hero.y - h, Math.max(H + d, 1)), dn = Math.atan2(-h, d); if (up - dn < room) break; }
-    this.d = lerp(this.d ?? d, d, 1 - Math.exp(-dt * 2.2)); const rx = Math.cos(an), rz = -Math.sin(an), off = 1.25 * this.side;
+    const close = clamp((11 - D) / 7, 0, 1), h = lerp(1.75, 0.95, close), fov = lerp(56, 68, close), most = lerp(13, 9.2, close) * (king.quick ? 1.35 : 1), room = (fov * lerp(0.86, 0.93, close) * Math.PI) / 180; let d = lerp(5.2, 4.6, close); const H = king.head ? clamp((king.head.x - hero.x) * Math.sin(an) + (king.head.z - hero.z) * Math.cos(an), -3, 60) : D; for (; d < most; d += 0.2) { const up = Math.atan2(king.top - hero.y - h, Math.max(H + d, 1)), dn = Math.atan2(-h, d); if (up - dn < room) break; }
+    this.d = lerp(this.d ?? d, d, 1 - Math.exp(-dt * (king.quick && d > this.d ? 6 : 2.2))); const rx = Math.cos(an), rz = -Math.sin(an), off = 1.25 * this.side;
     b.set(hero.x - a.x * this.d - rx * off, 0, hero.z - a.z * this.d - rz * off);
     // something stands in the way that does not move: come in front of it, while the turn round it is made
     { const ey = hero.y + h, hy = hero.y + 1.25, full = Math.hypot(b.x - hero.x, b.z - hero.z); let near = 1; for (const L of [...this.posts, ...stones]) { if (L.v || between(hero.x, hy, hero.z, b.x, ey, b.z, L) > L.r + 0.25) continue; for (let u = 0.2; u < near; u += 0.05) { const x = hero.x + (b.x - hero.x) * u, y = hy + (ey - hy) * u, z = hero.z + (b.z - hero.z) * u; if (between(x, y, z, x, y + 0.01, z, L) < L.r + 0.25) { near = u; break; } } }
@@ -48,7 +49,7 @@ export class Eye {
     const ey = dy - clamp(dy, -hh * 0.72, hh * 0.72), ep = low < -hv * 0.90 ? low + hv * 0.90 : high > hv * 0.85 ? high - hv * 0.85 : 0; if (!ey && !ep) return; const most = this.cutKeep ? 9 : (5.5 + 14 * Math.max(0, Math.hypot(ey, ep) - 0.25)) * dt, y2 = yaw + clamp(ey, -most, most), p2 = clamp(pitch + clamp(ep, -most, most), -1.3, 1.3); this.t.set(this.p.x + Math.sin(y2) * Math.cos(p2) * 10, this.p.y + Math.sin(p2) * 10, this.p.z + Math.cos(y2) * Math.cos(p2) * 10);
   }
   /** How much of him is behind something: what is in the way thins out at once and comes back slowly. */
-  hidden(dt, hero, all) { let n = 0; for (const y of [0.45, 1.05, 1.6]) { const x = hero.x + (this.p.x - hero.x) * 0.07, z = hero.z + (this.p.z - hero.z) * 0.07; if (all.some((L) => between(this.p.x, this.p.y, this.p.z, x, hero.y + y, z, L) < L.r * 1.02)) n++; } this.behind = n / 3; const want = n > 1 ? 1 : n ? 0.7 : 0; this.cover = lerp(this.cover, want, 1 - Math.exp(-dt * (want > this.cover ? 20 : 4.5))); }
+  hidden(dt, hero, all) { let n = 0, m = 0; for (const y of [0.45, 1.05, 1.6]) { const x = hero.x + (this.p.x - hero.x) * 0.07, z = hero.z + (this.p.z - hero.z) * 0.07; const by = (L) => between(this.p.x, this.p.y, this.p.z, x, hero.y + y, z, L) < L.r * 1.02; if (all.some((L) => L !== this.blade && by(L))) n++; else if (this.blade && by(this.blade)) m++; } this.behind = (n + m) / 3; const want = n > 1 ? 1 : n ? 0.7 : 0; this.cover = lerp(this.cover, want, 1 - Math.exp(-dt * (want > this.cover ? 20 : 4.5))); }
   /** Which way to step so that neither his leg nor his sword stands between the eye and the warrior. avoid: thick lines { a, b, r }. */
   clear(hero, dir, D, avoid) {
     if (!avoid) return 0; const base = Math.atan2(dir.x, dir.z) + this.turn + clamp((9 - D) / 5, 0, 1) * 0.42 * this.side, d = this.d ?? 6; let best = 0, bc = 1e9;

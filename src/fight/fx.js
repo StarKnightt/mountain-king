@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying, storage, instanceIndex, wgslFn, texture, sampler, uniform, vec3, vec4, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, positionWorld } from 'three/tsl';
 import { skyLib } from '../world/env.js';
 import { LAYER } from '../lib/globals.js';
+import { view } from '../core/view.js';
 
 export const KIND = { dust: 0, chip: 1, grass: 2, drop: 3, mist: 4, soil: 5, spark: 6, ember: 7, petal: 8 };
 const N = 3600, V = () => new THREE.Vector3(), R = Math.random;
@@ -35,7 +36,7 @@ fn fxPos(a: vec4f, b: vec4f, c: vec4f, d: vec4f, q0: vec2f, t: f32, cam: vec3f) 
 }
 `);
 const paint = wgslFn(/* wgsl */`
-fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: texture_2d<f32>, s: sampler, h: f32) -> vec4f {
+fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: texture_2d<f32>, s: sampler, h: f32, to: vec4f) -> vec4f {
   let l = length(q); let d = normalize(wp - cam); let up = max(1.0 - l * l, 0.0);
   let n1 = textureSampleLevel(noi, s, q * 0.16 + vec2f(seed * 7.1, seed * 3.7 + u * 0.10), 0.0); let n2 = textureSampleLevel(noi, s, q * 0.42 + vec2f(seed * 2.3 - u * 0.1, seed * 9.1), 0.0);
   let side = normalize(cross(d, vec3f(0.0, 1.0, 0.0))); let vv = cross(side, d);
@@ -50,7 +51,10 @@ fn fxCol(q: vec2f, u: f32, kind: f32, seed: f32, wp: vec3f, cam: vec3f, noi: tex
     let a = smoothstep(0.0, 0.60, body) * (1.0 - smoothstep(0.45, 0.98, l)) * smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.30, 1.0, u)) * smoothstep(-0.1, 1.1, h) * 1.35;
     let tone = mix(mix(vec3f(0.43, 0.35, 0.25), vec3f(0.56, 0.485, 0.375), n1.r), vec3f(0.86, 0.92, 0.98), mist);
     let c = tone * (SUNCOL * (sun * 0.25 + through * 0.32) + vec3f(0.25, 0.36, 0.52) * 0.62);
-    return vec4f(c, min(a, 1.0) * mix(0.62, 0.42, mist) * smoothstep(1.2, 5.0, length(wp - cam)));
+    // the warrior is never lost in it: what drifts between the eye and him thins out, and so does what comes near the lens
+    let ray = to.xyz - cam; let L = max(length(ray), 0.1); let rn = ray / L; let along = dot(wp - cam, rn); let off = length(wp - cam - rn * along); let clear1 = to.w * (1.0 - smoothstep(0.9, 3.0, off)) * step(0.0, along) * (1.0 - smoothstep(L - 0.6, L + 0.5, along));
+    let top = 0.82 + 0.40 * smoothstep(-0.3, 0.9, q.y + (n1.g - 0.5) * 0.8);   // lit from above, warm and darker below
+    return vec4f(c * top, min(a, 1.0) * mix(0.62, 0.42, mist) * smoothstep(1.5, mix(5.0, 9.0, to.w), length(wp - cam)) * (1.0 - 0.80 * clear1));
   }
   if (kind < 1.5) { let e = max(abs(q.x + q.y * 0.3), abs(q.y - q.x * 0.2)); return vec4f(mix(vec3f(0.20, 0.18, 0.16), vec3f(0.42, 0.37, 0.31), seed) * (SUNCOL * sun * 0.30 + vec3f(0.14, 0.20, 0.30)), step(e, 0.72)); }
   if (kind < 2.5) { return vec4f(mix(vec3f(0.09, 0.15, 0.03), vec3f(0.26, 0.26, 0.07), seed) * (SUNCOL * (sun * 0.3 + through * 0.3) + vec3f(0.12, 0.18, 0.24)), step(abs(q.x), 0.16 * (1.0 - abs(q.y)))); }
@@ -72,7 +76,7 @@ export class Fx {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }), q = attribute('position', 'vec3').xy, a = buf.element(i), b = buf.element(i.add(1)), c = buf.element(i.add(2)), d = buf.element(i.add(3));
       const P = move({ a, b, c, d, q0: q, t: this.now, cam: cameraPosition }); m.positionNode = P;
-      const noi = texture(noise), h = varying(P.y.sub(c.w).div(c.x.mul(0.8).add(0.05))), col = paint({ q: varying(q), u: varying(this.now.sub(a.w).div(b.w)), kind: varying(c.y), seed: varying(c.z), wp: positionWorld, cam: cameraPosition, noi, s: sampler(noi), h }).toVar();
+      const noi = texture(noise), h = varying(P.y.sub(c.w).div(c.x.mul(0.8).add(0.05))), col = paint({ q: varying(q), u: varying(this.now.sub(a.w).div(b.w)), kind: varying(c.y), seed: varying(c.z), wp: positionWorld, cam: cameraPosition, noi, s: sampler(noi), h, to: vec4(view.to, view.near) }).toVar();
       m.colorNode = col.xyz; m.opacityNode = col.w; if (add) m.fog = false;
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 21 : 20; mesh.layers.set(LAYER.NO_REFLECT); mesh.name = 'fx-' + name; this.group.add(mesh); this.pools[name] = { n, data, attr, i: 0, last: -9, mesh };
     }

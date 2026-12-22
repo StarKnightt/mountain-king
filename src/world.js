@@ -57,11 +57,11 @@ export class World {
     this.columns = buildRuins(this.rubble); scatterBoulders(this.rubble, growth, riverX);
     scene.add(this.rubble.group);
     const woods = scatterTrees({
-      bounds: [-620, -620, 620, 620], spacing: 11, seed: 21, clumping: 1,
+      bounds: [-620, -620, 620, 620], spacing: 11, seed: 21, clumping: 2.1,
       accept: (x, z) => { const r = Math.hypot(x, z), n = this.land.normalAt(x, z, V0, 3), h = H(x, z); if (r < 74 || h > 330 || n.y < 0.72 || Math.abs(x - riverX(z)) < 11) return 0; return r < 130 ? 0.10 : 0.10 + 0.5 * Math.min(1, Math.max(0, (h - 8) / 40)); },
       pick: (x, z, r) => (r.next() < 0.75 ? 'spruce' : 'pine'),
     });
-    this.woods = createTrees({ trees: woods, heightAt: H, atmosphere: { uniforms: { sunDir: vec3(...SUN) } }, wind: this.wind, lod: { center: [0, 0], distance: 125, solid: 230 }, species: { spruce: { kind: 'conifer', height: [11, 21], crown: 0.9, radius: 0.24, leaf: 0x4a6a34, leafDry: 0x6b7c3a, bark: 0x4a3a2e }, pine: { kind: 'conifer', height: [10, 17], crown: 0.8, radius: 0.24, leaf: 0x5a7a38, leafDry: 0x84904a, bark: 0x5a4636 } } }); scene.add(this.woods.group);
+    this.woods = createTrees({ trees: woods, heightAt: H, atmosphere: { uniforms: { sunDir: vec3(...SUN) } }, wind: this.wind, lod: { center: [0, 0], distance: 125, solid: 230 }, species: { spruce: { kind: 'conifer', height: [8, 25], crown: 0.9, radius: 0.24, leaf: 0x4a6a34, leafDry: 0x6b7c3a, bark: 0x4a3a2e }, pine: { kind: 'conifer', height: [7, 19], crown: 0.8, radius: 0.24, leaf: 0x5a7a38, leafDry: 0x84904a, bark: 0x5a4636 } } }); this.woods.group.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.userData.horizonNode ??= land.material.userData.horizonNode; }); scene.add(this.woods.group);
     this.river = new River({ renderer, scene, land: this.land, textures: this.textures, time: this.time });
     this.river.shoot();
     scene.add(this.river.mesh);

@@ -287,7 +287,7 @@ export function leafMaterial(spec, map, atmosphere, wind, solidCrown = false, di
     return positionLocal.add(vec3(dx.mul(wind.uniforms.dir.x), 0, dx.mul(wind.uniforms.dir.y)));
   })();
   const into = pow(dot(normalize(positionWorld.sub(cameraPosition)), u.sunDir).saturate(), 3);
-  m.thin = { transmit: vec3(tint).mul(vec3(1.4, 1.25, 0.6)).mul(solidCrown ? 0.12 : 0.34 * dim * dim).mul(into.mul(0.5).add(0.5)), wrap: 0.42, skySheen: 0.5 };
+  m.thin = { transmit: vec3(tint).mul(vec3(1.4, 1.25, 0.6)).mul(solidCrown ? 0.05 : 0.22 * dim * dim).mul(into.mul(0.5).add(0.5)), wrap: 0.42, skySheen: 0.38 };
   m.aoNode = mix(float(0.7), float(1), smoothstep(0, 0.8, crown.w));
   return m;
 }
@@ -382,7 +382,7 @@ export function scatterTrees({ bounds: [x0, z0, x1, z1], spacing = 9, accept, pi
     for (let x = x0; x < x1; x += spacing) {
       const px = x + (rng.next() - 0.5) * spacing * 1.6, pz = z + (rng.next() - 0.5) * spacing * 1.6;
       const clump = noise ? noise.fbm(px / 140, pz / 140, 3) * 0.9 + 0.5 : 0.5;
-      if (rng.next() > accept(px, pz) * (1 + (clump * 1.6 - 1) * clumping)) continue;
+      if (rng.next() > accept(px, pz) * Math.max(0, 1 + (clump * 1.6 - 1) * clumping)) continue;
       out.push({ x: px, z: pz, species: pick(px, pz, rng), scale: 0.75 + rng.next() * 0.5 });
     }
   }
