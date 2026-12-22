@@ -14,6 +14,8 @@ export class Player {
   button(b, down) { this.onPad = false; this.queue.push(['b', b, down ? 1 : 0]); }
   /** Browsers now and then report one wild leap of a locked mouse in the middle of a slow movement. That one is dropped. */
   mouse(x, y) { const n = Math.hypot(x, y); if (n > 160 && (this.fast ?? 0) < 30) { this.fast = n > 600 ? 0 : 31; return; } this.fast = n; this.mx += clamp(x, -400, 400); this.my += clamp(y, -400, 400); }
+  /** A key that was already down when the fight took the hands back. */
+  hold(code) { if (HOLD[code] || code === 'rmb') this.queue.push(['h', code]); }
   letGo() { this.queue.push(['x']); this.mx = this.my = 0; }
   /** What has come in since the last step takes hold now, in the order it came. */
   step(h) {
@@ -22,7 +24,7 @@ export class Player {
   take1([w, a, b]) {
     if (w === 'k') { if (b) { if (HOLD[a]) this.held.add(a); if (PRESS[a]) this.ask(PRESS[a]); } else this.held.delete(a); }
     else if (w === 'b') { if (a === 2) { if (b) { this.held.add('rmb'); this.ask('parry'); } else this.held.delete('rmb'); } else if (b) this.ask(a === 0 ? 'light' : 'heavy'); }
-    else if (w === 'm') { this.dx += a; this.dy += b; } else if (w === 'a') this.ask(a); else if (w === 'p') this.axes = a; else if (w === 'x') { this.held.clear(); this.asked = {}; this.dx = this.dy = 0; }
+    else if (w === 'm') { this.dx += a; this.dy += b; } else if (w === 'h') this.held.add(a); else if (w === 'a') this.ask(a); else if (w === 'p') this.axes = a; else if (w === 'x') { this.held.clear(); this.asked = {}; this.dx = this.dy = 0; }
   }
   /** Reads the pad once a frame. Gives the buttons that have just gone down, for the menus. */
   poll() {

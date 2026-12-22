@@ -122,7 +122,8 @@ export class World {
   }
   update(t, dt = 1 / 60) {
     this.time.value = t; this.sky.turn.value = t * 0.00016;
-    this.rubble.update(dt); this.river.update(dt);
+    if (!this.fight) this.rubble.update(dt);   // in a fight the stones fall with its steps, not with the pictures
+    this.river.update(dt);
     this.growth.update(this.pose.rig, dt, this.camera, this.land.heightAt, t); this.eyes.update(this.pose.rig, this.camera.position);
     this.marks.update(dt); this.meadow.update(this.camera, dt); if (this.hero?.pos) this.lighting.closeness(Math.hypot(this.camera.position.x - this.hero.pos.x, this.camera.position.y - this.hero.pos.y - 1.4, this.camera.position.z - this.hero.pos.z));
   }

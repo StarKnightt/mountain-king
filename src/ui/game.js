@@ -8,6 +8,7 @@ const KEEP = 'mountain-king', load = () => { try { return JSON.parse(localStorag
 const key = (k, pad, on) => `<kbd>${on ? pad : k}</kbd> `;
 
 export function runGame({ ui, canvas, api }) {
+  const down = new Set(), still = () => { for (const c of down) hands.hold(c); };   // what the fingers are on, whatever the page is showing: a key held through a scene or a pause still counts after it
   const hands = new Player(), kept = load(); let mode = 'start', from = 'start', actx = null, out = null, ears = null, muted = false, tries = 0, skipped = 0, overAt = 0, had = false, stop = false, bank = 0, told = {}, seen = {}; const knows = (kept.knows = { parry: 0, cut: 0, jump: 0, roll: 0, heal: 0, ...kept.knows }), learnt = (n) => { if (mode === 'play' && ++knows[n] <= 2) save(kept); };
   const F = () => api.play.fight, D = () => api.play.check, playing = () => mode === 'play' || mode === 'watch';
   // ---- sound
@@ -19,14 +20,14 @@ export function runGame({ ui, canvas, api }) {
   const locked = () => document.pointerLockElement === canvas, free = () => { if (locked()) document.exitPointerLock(); }, grab = (again = true) => { const missed = () => { if (again) setTimeout(() => { if (mode === 'play' && !locked()) grab(false); }, 1400); }; try { canvas.requestPointerLock()?.catch?.(missed); } catch { missed(); } };
 
   function begin({ intro, watch = false }) {
-    audio(); hush(false, 0.05); hands.letGo(); told = {}; seen = {}; ui.say(''); const carry = intro && D()?.mode === 'menu' ? D().from : null; api.begin({ intro, pilot: watch ? new Auto({ skill: 0.97 }) : hands, keep: !!carry }); if (carry) D().from = carry;
+    audio(); hush(false, 0.05); hands.letGo(); told = {}; seen = {}; ui.say(''); const carry = intro && D()?.mode === 'menu' ? D().from : null; api.begin({ intro, pilot: watch ? new Auto({ skill: 0.97 }) : hands, keep: !!carry }); if (!watch) still(); if (carry) D().from = carry;
     F().on = (n, p, v) => { api.play.notes?.heard(api.play.k, n); ears?.hear(n, p, v, actx.currentTime + 0.004); if (n === 'hit') ui.struck(); if (n === 'hurt' || n === 'grab') ui.hurt(); if (n === 'over') learnt('jump'); if (n === 'parry') learnt('parry'); if (n === 'hit' && /reel|stagger/.test(F().king.act?.name ?? '')) learnt('cut'); if (n === 'hero-heal') learnt('heal'); if (n === 'hero-roll' && F().king.act?.name === 'grab') learnt('roll'); };
     D().onMode = (m) => { if (m === 'over') lost(); }; mode = watch ? 'watch' : 'play'; if (watch) free(); else { tries++; grab(); } ui.show(mode); ui.hud(F(), intro);
   }
   const fight = () => begin({ intro: true }), again = () => begin({ intro: false }), watch = () => begin({ intro: true, watch: true });
   function home() { mode = 'start'; free(); hands.letGo(); hush(false, 0.3); api.begin({ quiet: true }); F().on = null; tries = 0; ui.best(kept.time, kept.stone ?? 100); ui.show('start'); }
   function pause() { if (mode !== 'play') return; mode = 'paused'; stop = true; free(); hands.letGo(); hush(true); ui.show('paused'); }
-  function resume() { if (mode !== 'paused') return; mode = 'play'; audio(); hush(false); grab(); ui.show('play'); }
+  function resume() { if (mode !== 'paused') return; mode = 'play'; audio(); hush(false); grab(); still(); ui.show('play'); }
   const controls = () => { from = mode; mode = 'controls'; ui.show('controls'); }, back = () => { mode = from; ui.show(from, 2); };
   function lost() { if (mode === 'watch') return begin({ intro: false, watch: true }); if (mode !== 'play') return; mode = 'lost'; overAt = performance.now(); free(); hands.letGo(); const s = F().stone / (F().phase === 2 ? 1 : 1), best = kept.stone ?? 100; ui.lost({ stone: s, best }); if (s < best) { kept.stone = s; save(kept); } setTimeout(() => { if (mode === 'lost') ui.show('lost'); }, 1000); }
   function won() { if (!playing()) return; const mine = mode === 'play', n = D().count, first = mine && !(kept.time < n.time); mode = 'won'; overAt = performance.now(); free(); hands.letGo(); if (first) { kept.time = n.time; save(kept); } ui.won({ time: n.time, parries: n.parries, tries: mine ? tries : 1, first }); tries = 0; setTimeout(() => { if (mode === 'won') ui.show('won'); }, 3300); }
@@ -42,14 +43,15 @@ export function runGame({ ui, canvas, api }) {
   // ---- keys, mouse, pad
   const MOVES = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }, early = () => (mode === 'lost' && performance.now() - overAt < 900) || (mode === 'won' && performance.now() - overAt < 3000);
   addEventListener('keydown', (e) => {
+    if (HOLDS(e.code)) down.add(e.code);
     if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyM' && !e.repeat) return mute(); if (import.meta.env.MODE === 'test' && e.code === 'KeyG' && !e.repeat && playing() && api.play.notes.mark()) return ui.noted(); const go = e.code === 'Enter' || e.code === 'Space';
     if (playing()) { if (e.code === 'Escape') return mode === 'watch' ? home() : pause(); if (e.code === 'Tab') return e.preventDefault(); if (e.code === 'Enter' && !e.repeat && skip()) return; if (mode === 'play' && (HOLDS(e.code) || PRESSES(e.code))) { e.preventDefault(); if (!e.repeat) hands.key(e.code, true); } return; }
     if (early() || (e.repeat && go)) return e.preventDefault(); if (MOVES[e.code]) { e.preventDefault(); ui.move(MOVES[e.code]); } else if (go && !ui.chosen) { e.preventDefault(); ui.choose(); } else if (e.code === 'Escape') { if (mode === 'paused') resume(); else if (mode === 'controls') back(); else if (mode !== 'start') home(); }
   });
   const HOLDS = (c) => /^(Key[WASDK]|Arrow.*|Shift.*)$/.test(c), PRESSES = (c) => /^(Space|Key[FELJRK])$/.test(c);
-  addEventListener('keyup', (e) => hands.key(e.code, false)); canvas.addEventListener('mousedown', (e) => { if (mode !== 'play') return; e.preventDefault(); if (!locked()) grab(); hands.button(e.button, true); }); addEventListener('mouseup', (e) => { if (e.button === 2) hands.button(2, false); }); addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('keyup', (e) => { down.delete(e.code); hands.key(e.code, false); }); addEventListener('mousedown', (e) => { if (e.button === 2) down.add('rmb'); }, true); canvas.addEventListener('mousedown', (e) => { if (mode !== 'play') return; e.preventDefault(); if (!locked()) grab(); hands.button(e.button, true); }); addEventListener('mouseup', (e) => { if (e.button === 2) { down.delete('rmb'); hands.button(2, false); } }); addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => { if (mode === 'play' && locked()) hands.mouse(e.movementX, e.movementY); }); document.addEventListener('pointerlockchange', () => { if (locked()) { had = true; if (mode !== 'play') free(); } else if (had) { had = false; pause(); } });
-  addEventListener('blur', () => { hands.letGo(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { hands.letGo(); pause(); actx?.suspend().catch(() => {}); } else wakeSound(); });
+  addEventListener('blur', () => { down.clear(); hands.letGo(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { hands.letGo(); pause(); actx?.suspend().catch(() => {}); } else wakeSound(); });
   function pad() { const b = hands.poll(); if (!b.length) return; if (mode === 'play') { if (b.includes(9)) return pause(); if (b.includes(0) && skip()) return; hands.pressed(b); } else if (mode === 'watch') { if (b.includes(1) || b.includes(9)) home(); } else if (!early()) { if (b.includes('up') || b.includes(12)) ui.move(-1); if (b.includes('down') || b.includes(13)) ui.move(1); if (b.includes(0)) ui.choose(); else if (b.includes(1) || b.includes(9)) { if (mode === 'paused') resume(); else if (mode === 'controls') back(); else if (mode !== 'start') home(); } } }
 
   /** One line of help, only while it is of use. */
