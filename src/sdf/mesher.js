@@ -186,6 +186,7 @@ export class Mesher {
       for (let s = 3; s > 0; s--) { const w = tot > 0 ? Math.round((this.acc2[s] / tot) * 255) : 0; W[o * 4 + s] = w; left -= w; }
       W[o * 4] = left;
       A[o * 4] = 1 - Math.min(1, (shade / sum) * (st.kind === 'rock' ? 1.05 : 1.25));
+      if (st.kind === 'cloth') { const h = st.edge ?? 0.0045, q0 = dist(S, this.list, n, x, y, z), f = (a1, b1, c1) => dist(S, this.list, n, x + a1 * h, y + b1 * h, z + c1 * h); gro = Math.min(1, Math.max(0, 0.5 + ((f(1, -1, -1) + f(-1, -1, 1) + f(-1, 1, -1) + f(1, 1, 1)) / 4 - q0) * (2 / (h * h)) / 420)); }   // how sharp an edge this is: 0.5 flat, 1 a ridge, 0 a crease
       A[o * 4 + 1] = gro;
       A[o * 4 + 2] = own.plate;
       A[o * 4 + 3] = mat;

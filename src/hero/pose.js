@@ -1,22 +1,25 @@
 // The warrior's body from numbers, in the same language as the king's. Feet are given as places in the world.
 import * as THREE from 'three/webgpu';
 import { Rig } from '../core/rig.js';
-import { JOINTS, PARENTS, GRIP, GRIP_L } from './body.js';
+import { JOINTS, PARENTS, GRIP, GRIP_L, FINGERS } from './body.js';
 
 const D = Math.PI / 180;
 /** Standing ready: left foot forward, blade low across the front. */
 export const REST = {
   mz: 0, mx: 0, lift: 0,                                  // travel from where the movement began, and height off the ground
-  hx: 0, hy: -0.065, hz: 0.0, hp: 5, hw: -14, hr: 0,
-  sp: 9, sw: -8, sr: 0, np: -4, nw: 20, nr: 0,
+  hx: 0, hy: -0.055, hz: 0.0, hp: 3, hw: -14, hr: 0,
+  sp: 4, sw: -8, sr: 0, np: -3, nw: 20, nr: 0,
   luL: 0, fwL: 4, luR: 0, fwR: 6,
   azL: 26, elL: -58, rL: 0.80, ebL: 0, azR: 14, elR: -48, rR: 0.76, ebR: 0,
   wcL: -8, wsL: 0, wrL: 0,
   two: 0, brace: 0,                                       // left hand on the grip, left palm under the blade
   bp: 24, by: 16, er: 20, sl: 0,                          // sl: the blade turns with the chest and not with the ground plan
   lx: 0.13, ly: 0, lz: 0.24, lw: 6, lp: 0, rx: -0.15, ry: 0, rz: -0.24, rw: -42, rp: 0, knL: 0, knR: 0,
+  fL: 0.42, fR: 1,                                        // fingers: 0 open, 1 closed round a grip
   tuck: 0,                                                // feet carried by the hips (a roll, a jump)
 };
+/** At rest: tall, weight on one leg, the blade hanging along the thigh. Nothing to prove. */
+export const CALM = { ...REST, hx: -0.022, hy: -0.004, hz: 0, hp: -1, hw: 5, hr: 2.2, sp: -4, sw: -3, sr: -2.4, np: 1, nw: 0, nr: 0, luL: -2, luR: -2, fwL: -2, fwR: -2, azL: 15, elL: -80, rL: 0.955, ebL: 6, azR: 17, elR: -79, rR: 0.955, ebR: 4, wcL: -6, bp: -58, by: -9, er: 10, lx: 0.120, lz: 0.055, lw: 15, rx: -0.105, rz: -0.035, rw: -13, fL: 0.30 };
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), e = new THREE.Euler();
 const a = v(), b = v(), c = v(), d = v(), t = v(), qa = q(), qb = q(), q0 = q(), M4 = new THREE.Matrix4();
 const rot = (out, x, y, z) => out.setFromEuler(e.set(x * D, y * D, z * D, 'YXZ'));
@@ -72,6 +75,11 @@ export class HeroPose {
         if (p.two > 0) r.wq[hand].slerp(q0.copy(this.sword.q).multiply(OUT), p.two);
         if (p.brace > 0) { rot(qa, -70, 10, 0); r.wq[hand].slerp(qa.premultiply(qc), p.brace); }
       }
+    }
+    for (const s of ['L', 'R']) { // sculpted half open: from there they close round the grip or fall open
+      const g = s === 'L' ? 1 : -1; let f = p['f' + s] ?? 1; if (s === 'L') { f = Math.max(f, p.two); f += (0.12 - f) * p.brace; } b.set(0, 0, 1);
+      FINGERS.forEach((F, k) => { const slack = (1 - f) * (k - 1.2) * 0.07, t = f + slack; r.q[r.id[F.n + '1' + s]].setFromAxisAngle(b, -g * (t * 86 - 20) * D); r.q[r.id[F.n + '2' + s]].setFromAxisAngle(b, -g * (t * 72 - 24) * D); r.q[r.id[F.n + '3' + s]].setFromAxisAngle(b, -g * (t * 54 - 14) * D); });
+      const o = 1 - f; rot(r.q[r.id['t1' + s]], 10 * o, -26 * o * g, 16 * o * g); rot(r.q[r.id['t2' + s]], 0, -18 * o * g, 22 * o * g); rot(r.q[r.id['t3' + s]], 0, -10 * o * g, 16 * o * g);
     }
     for (let i = 1; i < r.names.length; i++) { const pa = r.parent[i], own = r.free[i]; if (!(own && !/^(arm|thigh)/.test(r.names[i]))) r.wp[i].copy(r.off[i]).applyQuaternion(r.wq[pa]).add(r.wp[pa]); if (!own) r.wq[i].copy(r.wq[pa]).multiply(r.q[i]); }
     return this;

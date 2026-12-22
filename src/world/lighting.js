@@ -14,7 +14,7 @@ import { SUN } from './sun.js';
  * @param margin     how far behind the view the sun may cast from: at a low sun a tree casts ~10x its height
  */
 export function createLighting({ scene, camera, renderer, splits = [14, 40, 110, 320], mapSize = 2048, margin = 260 }) {
-  const SPLITS = splits;
+  const SPLITS = splits; let near0 = splits[0];
   const MAX_FAR = splits[splits.length - 1];
   const sun = new THREE.DirectionalLight(0xffffff, 5);
   sun.castShadow = true;
@@ -33,7 +33,7 @@ export function createLighting({ scene, camera, renderer, splits = [14, 40, 110,
     mode: 'custom',
     lightMargin: margin,
     customSplitsCallback: (count, near, far, target) => {
-      for (const split of SPLITS) target.push(Math.min(1, split / far));
+      for (const [i, split] of SPLITS.entries()) target.push(Math.min(1, (i === 0 ? near0 : split) / far));
     },
   });
   csm.fade = true;
@@ -68,6 +68,8 @@ export function createLighting({ scene, camera, renderer, splits = [14, 40, 110,
       const cut = camera.position.distanceToSquared(this.eye ??= camera.position.clone().addScalar(99)) > 4; this.eye.copy(camera.position); const f = (this.frame = (this.frame ?? 0) + 1);
       csm.lights.forEach((light, i) => { light.shadow.needsUpdate = cut || i < 2 || (i === 2 ? f % 2 === 0 : f % 4 === 1); });
     },
+    /** How far the finest shadow has to reach: less when the eye is close to the warrior. In steps, so that it never swims. */
+    closeness(d) { const w = d < 2.2 ? 3.4 : d < 3.6 && near0 < 5 ? 3.4 : d < 7.5 ? 10 : SPLITS[0]; if (w !== near0) { near0 = w; csm.updateFrustums(); this.eye?.addScalar(99); } },
     /** Call after the camera's fov, aspect or near/far change (a cut, a resize). */
     cameraChanged() {
       csm.updateFrustums();
