@@ -34,11 +34,14 @@ export class Cloth {
     for (let r = 0; r < this.rows; r++) for (let i = 0; i < this.cols; i++) { const o = (r * this.cols + i) * 3, u = r / (this.rows - 1); y = this.pinned[i * 3 + 1] - u * this.long * 0.97; this.p[o] = this.pinned[i * 3] * 1 + f.x * (0.10 + u * 0.25); this.p[o + 1] = y; this.p[o + 2] = this.pinned[i * 3 + 2] + f.z * (0.10 + u * 0.25); }
     this.o.set(this.p); this.ready = true; void heightAt;
   }
+  /** He has been set down somewhere else: the cloth comes with him as it hangs. */
+  along(rig) { const t = new THREE.Quaternion().copy(rig.rot).multiply(this.root.q.clone().invert()); for (const A of [this.p, this.o]) for (let q = 0; q < A.length; q += 3) { a.set(A[q], A[q + 1], A[q + 2]).sub(this.root.p).applyQuaternion(t).add(rig.pos); A[q] = a.x; A[q + 1] = a.y; A[q + 2] = a.z; } }
   update(dt, rig, bodies, wind, time, heightAt) {
     const first = !this.ready; if (first) this.settle(rig, heightAt);
-    const last = this.pinned.slice(); this.hang(rig); const far = Math.hypot(this.pinned[0] - last[0], this.pinned[1] - last[1], this.pinned[2] - last[2]); if (far > 1.2) { this.settle(rig, heightAt); }
+    const last = this.pinned.slice(); this.hang(rig); const far = Math.hypot(this.pinned[0] - last[0], this.pinned[1] - last[1], this.pinned[2] - last[2]); if (far > 1.2) { if (this.root && !first) this.along(rig); else this.settle(rig, heightAt); } (this.root ??= { p: new THREE.Vector3(), q: new THREE.Quaternion() }).p.copy(rig.pos); this.root.q.copy(rig.rot);
     this.at ??= new Float32Array(this.holds.length * 3); this.holds.forEach((h, k) => { rig.point(h.bone, h.p[0], h.p[1], h.p[2], a); this.at.set([a.x, a.y, a.z], k * 3); });
-    if (this.fresh) { const n = this.fresh; this.fresh = 0; for (let k = 0; k < n; k++) { this.step(1 / 120, bodies, wind, time, heightAt); if (k % 3 === 0) for (let q = this.cols * 3; q < this.p.length; q++) this.o[q] = this.p[q] - (this.p[q] - this.o[q]) * 0.6; } }
+    if (this.fresh) { const n = Math.min(this.fresh, this.laid ? 4 : this.fresh); this.fresh -= n; this.laid = true;   // only while loading all of it at once: later it settles over a few steps
+      for (let k = 0; k < n; k++) { this.step(1 / 120, bodies, wind, time, heightAt); if (k % 3 === 0) for (let q = this.cols * 3; q < this.p.length; q++) this.o[q] = this.p[q] - (this.p[q] - this.o[q]) * 0.6; } }
     // its own clock: when time runs slow a step of the fight is less than a step of the cloth. what is shown lies between its last two
     if (first || far > 1.2) { this.hung = this.pinned.slice(); this.hung0 = this.pinned.slice(); this.p0.set(this.p); this.acc = 0; }
     this.acc = Math.min(this.acc + dt, 0.05); const h = 1 / 120, steps = Math.floor(this.acc / h + 1e-6), now = this.pinned.slice(), old = this.hung; this.acc = Math.max(0, this.acc - steps * h);
