@@ -8,32 +8,54 @@ const lerp = (x, y, t) => x + (y - x) * t, clamp = (x, l, h) => Math.min(h, Math
 export const WAKE = 4.2;                        // when he begins to stir
 /** How the numbers stand. Everything the fairness of the fight rests on is here. */
 export const RULES = { cut: 0.92, open: 1.35, parry: 2.0, rock: 1.0, poise: 17, knees: 6, kneelAt: 14, gap: [1.0, 0.55], rate: [1, 1.15], walk: [2.7, 3.5] };
+/** Three ways to meet him. rate: how fast he moves, gap: seconds between his blows (first and second half), hit: weight of his blows,
+ *  window: seconds in which a parry counts, closed: what a cut is worth while he stands firm, late: how often he holds a blow back,
+ *  feint: how often a blow turns into another, chain: how often the next one follows without a pause */
+export const WAYS = {
+  calm: { rate: [0.82, 0.94], gap: [1.5, 0.9], hit: 0.6, window: 0.36, heals: 5, heal: 55, closed: 1.1, open: 1.35, poise: 13, knees: 5, late: 0, feint: 0, chain: 0, rage: false },
+  knight: { rate: RULES.rate, gap: RULES.gap, hit: 1, window: 0.25, heals: 3, heal: 42, closed: 1, open: RULES.open, poise: RULES.poise, knees: RULES.knees, late: 0, feint: 0, chain: 0, rage: false },
+  mountain: { rate: [1.10, 1.24], gap: [0.55, 0.20], hit: 1.15, window: 0.16, heals: 2, heal: 34, closed: 0.42, open: 1.5, poise: 34, knees: 7, late: 0.38, feint: 0.22, chain: 0.5, rage: true },
+};
+/** Where in a blow he can hold it back (the swing is heard after it), and where the next one can follow. */
+const LATE = { smash: 1.46, sweep: 1.36, combo: 1.84 }, CHAIN = { smash: 3.3, sweep: 2.65, stomp: 2.3, combo: 3.0 }, RAGE = 24;
 /** What he likes to do at which distance: [name, from, to, weight, phase from which he does it] */
 const LIKES = [['smash', 6, 13.5, 3, 1], ['sweep', 6.5, 13, 3, 1], ['combo', 8, 16.5, 2.6, 1], ['stomp', 0, 9, 1.4, 1], ['grab', 5, 9.5, 1.7, 1], ['throw', 14, 60, 2.6, 1], ['leap', 13, 34, 2.2, 1], ['stomp', 0, 5, 3.5, 1], ['leap', 8, 14, 0.9, 2], ['combo', 5, 9, 1.4, 2]];
 
 export class Duel {
-  constructor(fight, { pilot, intro = true, quiet = false } = {}) {
+  constructor(fight, { pilot, intro = true, quiet = false, way = 'knight' } = {}) {
+    this.name = WAYS[way] ? way : 'knight'; this.law = WAYS[this.name]; fight.heals = this.law.heals; this.chain = this.turn = null; this.raged = false; this.wild = 0;
     this.f = fight; this.pilot = pilot; this.log = []; fight.log = this.log; fight.brain = this; this.look = V(); this.hlook = V(); this.p = V(); this.q = V(); this.o = V(); this.buf = null; this.at = 0; this.wait = 1.2; this.last = null; this.seen = {}; this.poise = 0; this.knees = 0; this.safe = false; this.count = { hits: 0, parries: 0, taken: 0 };
     this.go(quiet ? 'menu' : intro ? 'valley' : 'fight'); if (!intro) this.wait = 1.6;
   }
   go(m) { this.mode = m; this.at = 0; this.log.push([+this.f.t.toFixed(2), m]); this.onMode?.(m); }
   // ---------------------------------------------------------------- what happened
   wound(x) { const f = this.f; if (this.mode !== 'fight') return; f.stone = Math.max(0, f.stone - x); if (f.phase === 1 && f.stone <= 50) { f.stone = 50; this.want = 'burst'; } else if (f.phase === 2 && f.stone <= 0) this.want = 'kneel'; }
-  struck(power, open) { this.count.hits++; this.poise += power * (open ? 0 : 1); this.wound(power * RULES.cut * (open ? RULES.open : 1)); const K = this.f.king; if (!this.want && this.poise > RULES.poise && !/reel|stagger|leap|squeeze/.test(K.act?.name ?? '')) { this.poise = 0; K.play('stagger'); this.log.push([+this.f.t.toFixed(2), 'stagger']); } }
-  parried(what) { this.count.parries++; this.log.push([+this.f.t.toFixed(2), 'parried ' + what]); if (what === 'boulder') return this.wound(RULES.rock); this.wound(RULES.parry); if (this.f.phase === 2) { this.knees++; if (this.knees >= RULES.knees || (this.f.stone <= RULES.kneelAt && this.knees >= 1)) this.want = 'kneel'; } }
+  struck(power, open) { this.count.hits++; this.poise += power * (open ? 0 : 1); this.wound(power * RULES.cut * (open ? this.law.open : this.law.closed)); const K = this.f.king; if (!this.want && this.poise > this.law.poise && !/reel|stagger|leap|squeeze|rage/.test(K.act?.name ?? '')) { this.poise = 0; K.play('stagger'); this.log.push([+this.f.t.toFixed(2), 'stagger']); } }
+  parried(what) { this.count.parries++; this.log.push([+this.f.t.toFixed(2), 'parried ' + what]); if (what === 'boulder') return this.wound(RULES.rock); this.wound(RULES.parry); if (this.f.phase === 2) { this.knees++; if (this.knees >= this.law.knees || (this.f.stone <= RULES.kneelAt && this.knees >= 1)) this.want = 'kneel'; } }
   hurt() { this.count.taken++; }
   lost() { this.go('lost'); }
   burst() { this.log.push([+this.f.t.toFixed(2), 'burst']); }
-  done(n) { this.log.push([+this.f.t.toFixed(2), 'done ' + n]); if (n === 'wake') { this.go('fight'); this.wait = 0.5; } if (n === 'burst') { this.safe = false; this.wait = 0.4; } if (n === 'kneel' && this.mode === 'kneel') { this.f.stone = 10; this.knees = 4; this.want = null; this.go('fight'); } this.wait = Math.max(this.wait, 0) + RULES.gap[this.f.phase - 1] * (0.75 + R() * 0.6); if (n === 'reel' || n === 'stagger') this.wait = 0.35; }
+  done(n) { this.log.push([+this.f.t.toFixed(2), 'done ' + n]); if (n === 'wake') { this.go('fight'); this.wait = 0.5; } if (n === 'burst') { this.safe = false; this.wait = 0.4; } if (n === 'rage') this.wild = this.f.t + 15; if (n === 'kneel' && this.mode === 'kneel') { this.f.stone = 10; this.knees = 4; this.want = null; this.go('fight'); } this.wait = Math.max(this.wait, 0) + (this.f.t < this.wild ? 0.05 : this.law.gap[this.f.phase - 1]) * (0.75 + R() * 0.6); if (n === 'reel' || n === 'stagger') this.wait = 0.35; }
   // ---------------------------------------------------------------- the mountain's mind
   mind(dt, f, D) {
     const K = f.king, h = f.hero.pos, W = this.W, off = Math.abs(angle(Math.atan2(h.x - K.pose.x, h.z - K.pose.z) - K.pose.yaw));
     if (this.want && !/leap|squeeze|reel/.test(K.act?.name ?? '') || (this.want && K.act?.name === 'reel' && K.act.t > 1.2)) { const w = this.want; this.want = null; f.dropMissile(); if (w === 'burst') { K.play('burst'); this.safe = true; this.burstAt = f.t; } else { K.play('kneel'); f.pending = null; this.safe = true; this.go('kneel'); } return; }
+    if (this.law.rage && f.phase === 2 && !this.raged && f.stone <= RAGE && !this.want && (!K.act || K.act.t > (CHAIN[K.act.name] ?? 9))) { this.raged = true; this.turn = this.chain = null; f.dropMissile(); K.follow('rage'); this.log.push([+f.t.toFixed(2), 'rage']); return; }
+    if (this.wild && f.t > this.wild) { this.wild = 0; f.heatTo = 1; }
+    if (this.turn && K.act === this.turn.A && K.act.t >= this.turn.at) { const to = this.turn.to; this.turn = null; this.attack(to, true); this.log.push([+f.t.toFixed(2), 'feint']); return; }
+    if (this.chain && K.act === this.chain.A && K.act.t >= this.chain.at && off < 0.75) { this.chain = null; const n = this.choose(D, f); if (n) { this.attack(n, true); this.log.push([+f.t.toFixed(2), 'chain']); return; } }
     if (K.act) return; this.wait -= dt; const want = f.phase === 1 ? 11 : 10; W.walk = D > want ? RULES.walk[f.phase - 1] : 0;
-    if (this.wait > 0) return; if (off > 0.75) { if (this.wait < -2.2 && D < 12) this.attack('stomp'); return; } /* whoever only runs round him is answered with the foot */ const pool = []; for (const [n, x, y, w, ph] of LIKES) if (D >= x && D <= y && f.phase >= ph) pool.push([n, w * (n === this.last ? 0.12 : n === this.before ? 0.5 : 1) * (this.seen[n] ? 1 : 2.2)]);
-    if (!pool.length) return; let s = R() * pool.reduce((t, p) => t + p[1], 0), pick = pool[0][0]; for (const [n, w] of pool) { s -= w; if (s <= 0) { pick = n; break; } } this.attack(pick);
+    if (this.wait > 0) return; if (off > 0.75) { if (this.wait < -2.2 && D < 12) this.attack('stomp'); return; } /* whoever only runs round him is answered with the foot */ const n = this.choose(D, f); if (n) this.attack(n);
   }
-  attack(n) { const f = this.f, K = f.king, h = f.hero.pos; K.play(n, { rate: RULES.rate[f.phase - 1] }); this.before = this.last; this.last = n; this.seen[n] = true; this.log.push([+f.t.toFixed(2), n]); if (n === 'leap') { const dx = h.x - K.pose.x, dz = h.z - K.pose.z, D = Math.hypot(dx, dz), go = Math.max(0, D - 7.5); const y = Math.atan2(dx, dz); let gx = (dx / D) * go + Math.cos(y) * 3.4, gz = (dz / D) * go - Math.sin(y) * 3.4; /* he lands beside you, his slab lands on you */ const r = Math.hypot(K.pose.x + gx, K.pose.z + gz); if (r > 34) { gx = ((K.pose.x + gx) * 34) / r - K.pose.x; gz = ((K.pose.z + gz) * 34) / r - K.pose.z; } K.act.goal = { x: gx, z: gz }; } }
+  choose(D, f) {
+    const pool = []; for (const [n, x, y, w, ph] of LIKES) if (D >= x && D <= y && f.phase >= ph) pool.push([n, w * (n === this.last ? 0.12 : n === this.before ? 0.5 : 1) * (this.seen[n] ? 1 : 2.2)]);
+    if (!pool.length) return null; let s = R() * pool.reduce((t, p) => t + p[1], 0), pick = pool[0][0]; for (const [n, w] of pool) { s -= w; if (s <= 0) { pick = n; break; } } return pick;
+  }
+  /** on: straight out of the last one */
+  attack(n, on = false) {
+    const f = this.f, K = f.king, h = f.hero.pos, W = this.law, rate = W.rate[f.phase - 1] + (f.t < this.wild ? 0.08 : 0); if (on) K.follow(n, { rate }); else K.play(n, { rate }); const A = K.act; this.turn = this.chain = null;
+    if (W.late) { if (LATE[n] && R() < W.late) A.hold = { at: LATE[n], left: 0.28 + R() * 0.42 }; else if (n === 'smash' && !on && R() < W.feint) { const D = Math.hypot(h.x - K.pose.x, h.z - K.pose.z); this.turn = { A, at: 1.22, to: D < 7 ? 'stomp' : R() < 0.6 ? 'sweep' : 'grab' }; } if (CHAIN[n] && !this.turn && R() < (f.t < this.wild ? 1 : W.chain)) this.chain = { A, at: CHAIN[n] }; }
+    this.before = this.last; this.last = n; this.seen[n] = true; this.log.push([+f.t.toFixed(2), n]); if (n === 'leap') { const dx = h.x - K.pose.x, dz = h.z - K.pose.z, D = Math.hypot(dx, dz), go = Math.max(0, D - 7.5); const y = Math.atan2(dx, dz); let gx = (dx / D) * go + Math.cos(y) * 3.4, gz = (dz / D) * go - Math.sin(y) * 3.4; /* he lands beside you, his slab lands on you */ const r = Math.hypot(K.pose.x + gx, K.pose.z + gz); if (r > 34) { gx = ((K.pose.x + gx) * 34) / r - K.pose.x; gz = ((K.pose.z + gz) * 34) / r - K.pose.z; } K.act.goal = { x: gx, z: gz }; } }
   // ---------------------------------------------------------------- the warrior does what he is told, when his body can
   drive(I, f, dt, face) {
     const h = f.hero, A = h.act, W = this.W; if (f.over || f.held) return; W.move = I.move ?? [0, 0]; W.run = I.sprint ? 2 : I.walk ? 0 : 1; W.guard = !!I.guard;
@@ -83,7 +105,7 @@ export class Duel {
   plunge(f) {
     const K = f.king, p = K.pose.rig.point('head', ...HEART, V()); f.hold(0.22); f.slowly(0.30, 1.5); f.eye.shake(1); f.fx.parry(p.clone().setY(p.y + 0.5), UP); f.fx.burst(7, 220, p, 0.5, UP, 11, 1.3, 2.6, 0.075, { drag: 0.9, weight: -0.04 }); f.fx.burst(6, 160, p, 0.3, UP, 17, 1.2, 1.1, 0.05, { drag: 1.0, weight: 0.5 }); f.heat = 2.4; f.heatTo = 0.6; f.lifeTo = 1.6; f.hero.glint = 1; f.stone = 0; f.sound('plunge', p, 1); K.play('rest'); this.plunged = f.t; this.count.time = f.t;
   }
-  ground(f) { const h = f.hero, K = f.king, y = K.pose.yaw + 0.42, r = 17.5; h.stand(null); f.aloft = false; h.place(K.pose.x + Math.sin(y) * r, K.pose.z + Math.cos(y) * r, y + Math.PI); h.calm = 1; this.go('rest'); this.f.eye.first = true; this.at = 2.0; }
+  ground(f) { f.world.growth.wreath(this.count.taken === 0); const h = f.hero, K = f.king, y = K.pose.yaw + 0.42, r = 17.5; h.stand(null); f.aloft = false; h.place(K.pose.x + Math.sin(y) * r, K.pose.z + Math.cos(y) * r, y + Math.PI); h.calm = 1; this.go('rest'); this.f.eye.first = true; this.at = 2.0; }
   // ---------------------------------------------------------------- where the eye is
   film(dt) {
     const f = this.f, E = f.eye, K = f.king, h = f.hero.pos, M = this.mode, t = K.act?.name === 'wake' ? K.act.t : 0, r = K.pose.rig;

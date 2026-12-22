@@ -1,8 +1,9 @@
 // The menus and the few things on screen while fighting, bound to the markup in index.html.
 import { carve } from './carve.js';
+import { Pulse } from './pulse.js';
 import still from './still.jpg';   // taken from the game itself, for those it cannot run for
 const $ = (id) => document.getElementById(id), rng = (s) => () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-const SCREENS = ['start', 'paused', 'controls', 'lost', 'won'], STAR = '<svg viewBox="-10 -10 20 20"><path d="M0-10 1.9-4.2 5.4-5.4 4.2-1.9 10 0 4.2 1.9 5.4 5.4 1.9 4.2 0 10-1.9 4.2-5.4 5.4-4.2 1.9-10 0-4.2-1.9-5.4-5.4-1.9-4.2z"/></svg>';
+const SCREENS = ['start', 'ways', 'paused', 'controls', 'lost', 'won'], STAR = '<svg viewBox="-10 -10 20 20"><path d="M0-10 1.9-4.2 5.4-5.4 4.2-1.9 10 0 4.2 1.9 5.4 5.4 1.9 4.2 0 10-1.9 4.2-5.4 5.4-4.2 1.9-10 0-4.2-1.9-5.4-5.4-1.9-4.2z"/></svg>';
 const SAY = { light: 'morning light', clouds: 'clouds', mountains: 'raising the mountains', ground: 'grass and flowers', river: 'the river', king: 'the king under the hill', done: 'Starknight', warm: 'waking up' };
 
 /** A long stone with a groove, and light in the groove. set(0..1) moves the end of the light. */
@@ -42,7 +43,7 @@ function hills() {
 export function createUI() {
   for (const e of document.querySelectorAll('[data-carve]')) e.innerHTML = carve(e.dataset.carve) + e.innerHTML; $('title').innerHTML = carve('mountain') + carve('king'); hills();
   const load = stoneLine($('load').querySelector('.stone'), { seed: 21, notch: false, ratio: 0.058 }), king = stoneLine($('king').querySelector('.stone'), { seed: 7, ratio: 0.046 }), left = stoneLine($('left').querySelector('.stone'), { seed: 7, ratio: 0.054 }); load.set(0); king.set(1);
-  const label = $('load').querySelector('span'), percent = $('load').querySelector('b'), mutes = [...document.querySelectorAll('.mute')], hint = $('hint'), me = $('me'), life = me.querySelector('i'), hurt = $('hurt'), hud = $('hud'); $('heals').innerHTML = STAR.repeat(3); const stars = [...$('heals').children];
+  const label = $('load').querySelector('span'), percent = $('load').querySelector('b'), mutes = [...document.querySelectorAll('.mute')], hint = $('hint'), me = $('me'), life = me.querySelector('i'), hurt = $('hurt'), hud = $('hud'); let stars = []; const line = me.querySelector('.line'), late = line.querySelector('u'), run = line.querySelector('s'), halo = me.querySelector('.halo'), edge = $('edge'), pulse = new Pulse({ calm: matchMedia('(prefers-reduced-motion: reduce)').matches }), full = (n) => { $('heals').innerHTML = STAR.repeat(n); stars = [...$('heals').children]; }; full(3); let seen = 1, drained = 0;
   // flowers come up along the last word
   const word = document.querySelector('#won .big'), R = rng(5); word.insertAdjacentHTML('beforeend', Array.from({ length: 15 }, (_, i) => { const x = 4 + (i / 14) * 92 + (R() - 0.5) * 4, col = ['#ffffff', '#f7a8c6', '#ffd95e', '#b7a2f2'][Math.floor(R() * 4)], a = 7; return `<svg class="bloom" viewBox="-10 -12 20 34" style="left:${x.toFixed(1)}%;top:${(88 + R() * 7).toFixed(1)}%;font-size:${(0.7 + R() * 0.6).toFixed(2)}em;animation-delay:${(2.2 + R() * 1.8).toFixed(2)}s"><path d="M0 22Q${(R() * 8 - 4).toFixed(1)} 10 0 0" stroke="#5e8a34" stroke-width="1.6" fill="none"/>${Array.from({ length: a }, (_, k) => `<ellipse cx="0" cy="-5.4" rx="2.3" ry="4.6" fill="${col}" transform="rotate(${(k * 360) / a})"/>`).join('')}<circle r="2.4" fill="#e9a52c"/></svg>`; }).join(''));
   let now = 'loading', said = '', hp = -1, healed = -1, low = false, skipping = false, hitTimer = 0;
@@ -58,6 +59,16 @@ export function createUI() {
     move(by) { const all = items(); if (all.length) all[(Math.max(0, all.indexOf(document.activeElement)) + by + all.length) % all.length].focus({ preventScroll: true }); },
     get chosen() { return items().includes(document.activeElement); },
     choose() { const all = items(); (all.includes(document.activeElement) ? document.activeElement : all[0])?.click(); },
+    /** A new fight: as many heals as this way gives, and nothing left of the last warning. */
+    ready(heals) { full(heals); healed = hp = -1; seen = 1; pulse.quiet(); late.classList.remove('drain'); late.style.transform = 'scaleX(1)'; line.classList.remove('healed'); edge.style.opacity = halo.style.opacity = run.style.opacity = 0; },
+    /** What he has left, and how it is told: what was lost flashes and drains away, what was won back is warm, and little is felt. */
+    life(h, dt, on) {
+      if (h < seen - 0.001) { line.classList.remove('healed'); late.classList.remove('drain'); if (performance.now() - drained > 1000) late.style.transform = `scaleX(${seen})`; void late.offsetWidth; late.classList.add('drain'); late.style.transform = `scaleX(${h})`; drained = performance.now(); } else if (h > seen + 0.001) { late.classList.remove('drain'); late.style.transform = `scaleX(${h})`; line.classList.remove('healed'); void line.offsetWidth; line.classList.add('healed'); } seen = h;
+      const P = pulse.step(dt, h, on), glow = P.k * (0.25 + 0.75 * P.beat) * (0.62 + 0.38 * P.near); if (P.k || this.lit) { this.lit = P.k > 0; halo.style.width = `${(h * 100).toFixed(1)}%`; halo.style.opacity = glow.toFixed(3); edge.style.opacity = (P.near * (0.30 + 0.70 * P.beat)).toFixed(3); run.style.opacity = (P.near * 0.9).toFixed(3); run.style.transform = `translateX(${(-110 + 420 * ((performance.now() / 1300) % 1)).toFixed(0)}%)`; life.style.filter = P.k ? `brightness(${(1 + 0.45 * glow).toFixed(3)})` : ''; } return P;
+    },
+    effects(on) { document.body.classList.toggle('plain', !on); for (const b of document.querySelectorAll('.effects')) b.textContent = `screen effects: ${on ? 'on' : 'off'}`; },
+    /** The three ways; the last opens with the first win. */
+    ways(kept, open) { for (const b of document.querySelectorAll('[data-way]')) { const w = b.dataset.way, best = kept.best?.[w], shut = w === 'mountain' && !open; b.setAttribute('aria-disabled', shut); if (w === 'mountain') b.querySelector('small').textContent = shut ? 'opens after your first win' : 'he feints, he chains his blows, and he only opens up when you parry'; let n = b.querySelector('.mine'); n?.remove(); if (best) { n = document.createElement('small'); n.className = 'mine'; n.textContent = `your fastest ${clock(best.time)}, most parries ${best.parries}`; b.append(n); } } },
     /** Every screen is shown once behind the loader: the browser builds what it needs to draw it now, and not in the middle of the fight. */
     async rehearse() {
       const pause = (ms) => new Promise((r) => setTimeout(r, ms)), over = $('loading'), was = hint.innerHTML; over.style.zIndex = 60; hud.hidden = false; $('king').style.opacity = me.style.opacity = 1; king.set(0.6); life.style.transform = 'scaleX(0.6)'; me.classList.add('low'); hint.innerHTML = '<kbd>F</kbd> jump over the ring'; hint.classList.remove('gone'); $('skip').innerHTML = '<kbd>enter</kbd> skip'; $('skip').classList.remove('gone'); hurt.classList.add('on'); await pause(140);
@@ -69,20 +80,21 @@ export function createUI() {
     notes(save) { for (const nav of document.querySelectorAll('#paused .menu, #lost .menu, #won .menu')) { const b = document.createElement('button'); b.className = 'save-notes'; b.hidden = true; b.textContent = 'save glitch notes'; b.addEventListener('click', save); nav.append(b); } },
     /** late: some of it only comes with the next start */
     picture(p, late) { for (const b of document.querySelectorAll('.picture')) b.textContent = `picture: ${p}`; for (const b of document.querySelectorAll('.anew')) b.hidden = !late; },
-    best(t, stone) { const b = $('best'); b.hidden = !t && !(stone < 100); b.textContent = t ? `your fastest win: ${clock(t)}` : `closest so far: ${Math.max(1, Math.round(stone))}% of the mountain was left`; },
+    best(all, stone) { const b = $('best'), w = ['calm', 'knight', 'mountain'].filter((n) => all?.[n]); b.hidden = !w.length && !(stone < 100); b.textContent = w.length ? w.map((n) => `${n} ${clock(all[n].time)}`).join(', ') : `closest so far: ${Math.max(1, Math.round(stone))}% of the mountain was left`; },
     /** quiet: before he has woken there is nothing to show */
-    hud(f, quiet) {
-      hud.classList.toggle('dim', false); $('king').style.opacity = me.style.opacity = quiet ? 0 : 1; king.set(f.stone / 100); const h = Math.max(0, f.hp) / 100; if (h !== hp) { life.style.transform = `scaleX(${h})`; hp = h; } if (h < 0.3 !== low) { low = h < 0.3; me.classList.toggle('low', low); } if (f.heals !== healed) { healed = f.heals; stars.forEach((s, i) => s.classList.toggle('out', i >= healed)); }
+    hud(f, quiet, dt = 0) {
+      hud.classList.toggle('dim', false); $('king').style.opacity = me.style.opacity = quiet ? 0 : 1; king.set(f.stone / 100); const h = Math.max(0, f.hp) / 100; if (h !== hp) { life.style.transform = `scaleX(${h})`; hp = h; } if (h < 0.35 !== low) { low = h < 0.35; me.classList.toggle('low', low); } if (f.heals !== healed) { healed = f.heals; stars.forEach((s, i) => s.classList.toggle('out', i >= healed)); }
+      return this.life(h, dt, !quiet && !f.over);
     },
     struck() { const k = $('king'); k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); },
     hurt() { hurt.classList.add('on'); clearTimeout(hitTimer); hitTimer = setTimeout(() => hurt.classList.remove('on'), 90); },
     say(html) { if (html !== said) { said = html; if (html) hint.innerHTML = html; hint.classList.toggle('gone', !html); } },
     skip(html) { if (!!html !== skipping) { skipping = !!html; if (html) $('skip').innerHTML = html; $('skip').classList.toggle('gone', !html); } },
     lost({ stone, best }) { left.set(0.999); $('left').querySelector('p').textContent = stone < best - 0.5 ? `${Math.max(1, Math.round(stone))}% of him was left. closer than ever before` : `${Math.max(1, Math.round(stone))}% of him was left`; ui.show('lost', -1); setTimeout(() => left.set(stone / 100), 900); },
-    won({ time, parries, tries, first }) { $('sum').textContent = `${clock(time)}, ${parries} ${parries === 1 ? 'blow' : 'blows'} turned${tries > 1 ? `, on try ${tries}` : ', on the first try'}${first ? '. your fastest' : ''}`; ui.show('won', -1); },
+    won({ time, parries, tries, first, way, whole, opened }) { $('sum').textContent = `${{ calm: 'the calm way', knight: 'as a knight', mountain: 'the mountain\'s own way' }[way]}, ${clock(time)}, ${parries} ${parries === 1 ? 'parry' : 'parries'}${tries > 1 ? `, on try ${tries}` : ', on the first try'}${first ? '. your fastest' : ''}`; $('whole').hidden = !whole; $('opened').hidden = !opened; ui.show('won', -1); },
     bind(on) {
-      for (const [id, fn] of Object.entries({ fight: on.fight, watch: on.watch, how: on.controls, how2: on.controls, back: on.back, resume: on.resume, restart: on.again, again: on.again, more: on.fight, quit: on.home, leave: on.home, done: on.home })) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
-      for (const b of mutes) b.addEventListener('click', () => on.mute()); for (const b of document.querySelectorAll('.picture')) b.addEventListener('click', () => on.picture()); for (const b of document.querySelectorAll('.anew')) b.addEventListener('click', () => location.reload()); for (const b of document.querySelectorAll('.menu button')) b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }));
+      for (const [id, fn] of Object.entries({ fight: on.fight, watch: on.watch, how: on.controls, how2: on.controls, back: on.back, unways: on.back, resume: on.resume, restart: on.again, again: on.again, more: on.more, quit: on.home, leave: on.home, done: on.home })) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
+      for (const b of mutes) b.addEventListener('click', () => on.mute()); for (const b of document.querySelectorAll('.picture')) b.addEventListener('click', () => on.picture()); for (const b of document.querySelectorAll('.effects')) b.addEventListener('click', () => on.effects()); for (const b of document.querySelectorAll('[data-way]')) b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') { b.blur(); on.way(b.dataset.way); } }); for (const b of document.querySelectorAll('.anew')) b.addEventListener('click', () => location.reload()); for (const b of document.querySelectorAll('.menu button')) b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }));
     },
   };
   if (!ui.keys) { $('fight').hidden = $('how').hidden = $('more').hidden = true; $('about').textContent += ' fighting it yourself needs a computer.'; }

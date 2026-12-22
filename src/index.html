@@ -44,6 +44,7 @@
   .menu button { appearance: none; position: relative; padding: 7px 0; border: 0; background: none; color: inherit; font: 600 clamp(21px, 1.75vw, 29px)/1.25 var(--text); letter-spacing: -.005em; text-shadow: inherit; cursor: pointer; opacity: .78; transition: transform .16s cubic-bezier(.2, .8, .2, 1), opacity .16s; }
   .menu button::before { content: ""; position: absolute; left: -30px; top: 50%; width: 16px; height: 16px; margin-top: -7px; background: linear-gradient(120deg, #ffe2a4 50%, #d98f2e 50%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; transform: rotate(-60deg) scale(.4); transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .16s; }
   .menu button:focus { opacity: 1; transform: translateX(30px); outline: none; } .menu button:focus::before { opacity: 1; transform: none; }
+  .menu button small { display: block; margin-top: 1px; font: 400 16px/1.4 var(--text); letter-spacing: 0; opacity: .92; } #ways .menu button { margin-bottom: 12px; text-align: left; } .menu button[aria-disabled="true"] { opacity: .5; cursor: default; }
   .menu button:active { transform: translateX(30px) scale(.98); }
   .foot { position: fixed; right: clamp(20px, 3vw, 44px); bottom: 26px; margin: 0; text-align: right; }
 
@@ -65,9 +66,14 @@
   #king .stone { height: 36px; } #king p { margin: 0 0 1px 14px; font-size: 15px; font-weight: 600; }
   #king.hit .stone { animation: knock .22s ease-out; } @keyframes knock { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 3px); } 60% { transform: translate(2px, -1px); } }
   #me { position: absolute; left: 34px; bottom: 32px; width: 196px; }
-  #me .line { height: 5px; border-radius: 1px; background: rgba(28, 30, 24, .62); box-shadow: 0 0 0 1px rgba(20, 24, 18, .35); overflow: hidden; } #me .line i { display: block; height: 100%; background: #f3ead6; transform-origin: left; transition: transform .18s; } #me.low .line i { background: #e8573c; }
+  #me .line { position: relative; height: 6px; border-radius: 1px; background: rgba(28, 30, 24, .62); box-shadow: 0 0 0 1px rgba(20, 24, 18, .35); overflow: hidden; } #me .line > * { position: absolute; inset: 0; display: block; transform-origin: left; } #me .line i { background: #f3ead6; transition: transform .1s, background .5s; } #me.low .line i { background: #dc3a24; }
+  #me .line u { background: #fff; opacity: .92; } #me .line u.drain { transition: transform .6s cubic-bezier(.5, 0, .3, 1) .42s, opacity .5s .42s; opacity: .55; }
+  #me .line em { background: linear-gradient(90deg, #ffd98a, #fff3cf); opacity: 0; } #me .line.healed i { transition: transform .7s cubic-bezier(.2, .7, .2, 1), background .3s; } #me .line.healed em { animation: warmth 1.5s ease-out; } @keyframes warmth { 0% { opacity: 0; } 18% { opacity: .95; } 100% { opacity: 0; } }
+  #me .line s { width: 34%; right: auto; background: linear-gradient(90deg, transparent, rgba(255, 214, 190, .85), transparent); opacity: 0; }
+  #me .halo { position: absolute; left: 0; top: 0; height: 6px; width: 100%; border-radius: 2px; box-shadow: 0 0 10px 3px rgba(255, 74, 40, .85), 0 0 26px 8px rgba(255, 60, 30, .45); opacity: 0; }
+  #edge { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 74% 74% at center, transparent 66%, rgba(168, 22, 8, .46)); } body.plain #edge, body.plain #hurt { display: none; }
   #me p { margin: 7px 0 0; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; } #me svg { width: 15px; height: 15px; margin-left: 5px; fill: #f3ead6; transition: opacity .4s, transform .4s; } #me svg.out { opacity: .22; transform: scale(.7); }
-  #hint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); margin: 0; font-size: 18px; white-space: nowrap; transition: opacity .35s; } #hint.gone { opacity: 0; } #hint kbd { margin: 0 6px 0 0; font-size: 15px; } #hint kbd + kbd { margin-left: -2px; }
+  #hint { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; font-size: 18px; white-space: nowrap; transition: opacity .35s; } #hint.gone { opacity: 0; } #hint kbd { margin: 0 6px 0 0; font-size: 15px; } #hint kbd + kbd { margin-left: -2px; }
   #hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(120, 18, 6, .50)); transition: opacity .5s; } #hurt.on { opacity: 1; transition-duration: .04s; }
   #skip { position: absolute; right: 34px; bottom: 30px; margin: 0; transition: opacity .6s; } #skip.gone { opacity: 0; }
 
@@ -80,7 +86,7 @@
   #lost .small { animation: come .5s both; } #left { width: min(560px, 60vw); margin-top: 1.6vh; } #left .stone { height: 30px; } #left p { margin: 8px 0 0; font-size: 18px; }
   #won { justify-content: flex-start; padding-top: 7vh; background: linear-gradient(rgba(40, 70, 90, .42), transparent 62%); } #won .small, #won .menu, #won #sum { animation: come 1.6s both; } #won .big .l { animation: grow 1.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 170ms + 700ms); transform-box: fill-box; transform-origin: 50% 100%; }
   @keyframes come { from { opacity: 0; } } @keyframes grow { from { opacity: 0; transform: translateY(.16px) scaleY(.82); } }
-  #won #sum { margin: 2vh 0 0; font-size: 18px; animation-delay: 2.6s; } #won .menu { animation-delay: 3.2s; position: fixed; bottom: 7vh; } #won .big { position: relative; }
+  #won #sum { margin: 2vh 0 0; font-size: 18px; animation-delay: 2.6s; } #won #opened { position: fixed; bottom: calc(7vh + 118px); left: 0; right: 0; } #won #whole, #won #opened { margin: 4px 0 0; font-size: 18px; animation: come 1.6s 3.4s both; } #won #whole { font-weight: 650; color: #fff1c4; } #won .menu { animation-delay: 3.2s; position: fixed; bottom: 7vh; } #won .big { position: relative; }
   #won .big .bloom { position: absolute; width: .15em; height: .22em; margin: -.2em 0 0 -.075em; overflow: visible; transform-origin: 50% 100%; animation: sprout .9s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes sprout { from { transform: scale(0) rotate(-30deg); } }
 
   #fallback { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; padding: clamp(24px, 6vw, 110px); box-sizing: border-box; background: linear-gradient(transparent 30%, rgba(20, 30, 26, .80)), var(--still) 50% 40% / cover #6f8f45; } #fallback h1 { font-size: clamp(38px, 7vw, 100px); margin: 0; } #fallback p { max-width: 44ch; margin: 20px 0 0; font-size: clamp(17px, 1.4vw, 22px); }
@@ -91,9 +97,9 @@
 <canvas id="view"></canvas>
 
 <div id="hud" class="screen shade" hidden>
-  <div id="hurt"></div>
+  <div id="edge"></div><div id="hurt"></div>
   <div id="king"><p>the mountain king</p><div class="stone"></div></div>
-  <div id="me"><div class="line"><i></i></div><p><span>Starknight</span><span id="heals"></span></p></div>
+  <div id="me"><div class="halo"></div><div class="line"><u></u><i></i><s></s><em></em></div><p><span>Starknight</span><span id="heals"></span></p></div>
   <p id="hint" class="gone"></p>
   <p id="skip" class="gone"></p>
 </div>
@@ -116,9 +122,20 @@
     <button id="how">controls</button>
     <button class="mute">sound: on</button>
     <button class="picture">picture: auto</button>
+    <button class="effects">screen effects: on</button>
     <button class="anew" hidden>load again for all of it</button>
   </nav>
   <p id="best" class="foot" hidden></p>
+</div>
+
+<div id="ways" class="screen shade side mid" hidden>
+  <h2 data-carve="three ways" aria-label="three ways to fight him"></h2>
+  <nav class="menu">
+    <button data-way="calm">calm<small>slower blows, more time to parry, five heals. for a first giant</small></button>
+    <button data-way="knight">knight<small>the fight as it was meant</small></button>
+    <button data-way="mountain">mountain<small></small></button>
+    <button id="unways">back</button>
+  </nav>
 </div>
 
 <div id="controls" class="screen shade side mid" hidden>
@@ -147,6 +164,7 @@
     <button id="how2">controls</button>
     <button class="mute">sound: on</button>
     <button class="picture">picture: auto</button>
+    <button class="effects">screen effects: on</button>
     <button class="anew" hidden>load again for all of it</button>
     <button id="quit">main menu</button>
   </nav>
@@ -161,6 +179,8 @@
 <div id="won" class="screen shade end" hidden>
   <h2 aria-label="the mountain sleeps"><span class="small" data-carve="the mountain"></span><div class="big" data-carve="sleeps"></div></h2>
   <p id="sum"></p>
+  <p id="whole" hidden>he never touched you</p>
+  <p id="opened" hidden>a harder way is open now: mountain</p>
   <nav class="menu"><button id="more">wake it again</button><button id="done">main menu</button></nav>
 </div>
 

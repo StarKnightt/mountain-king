@@ -210,6 +210,16 @@ export const CLIPS = {
     [4.6, { ...REST }],
   ], [[0, 'hurt'], [1.1, 'rumble2'], [2.46, 'burst'], [2.6, 'roar']], { hits: [] }),
 
+  // ------------------------------------------------------------ nearly done for, and angrier than ever (only on the mountain's own way)
+  rage: clip([
+    [0, { ...HOLD }],
+    [0.45, { hy: -1.9, hz: -0.4, sp: 42, np: 22, azL: 16, elL: -40, rL: 0.66, fL: 0.8, sr: -4 }],
+    [0.85, { hy: -2.2, sp: 48, np: 24 }],
+    [1.15, { hy: -0.2, hz: -0.5, hp: -6, sp: -16, np: -16, jaw: 28, azL: 78, elL: 8, rL: 0.98, fL: 0.05, azR: 70, elR: -6, rR: 0.9, bp: 24, by: -84, tip: 0, luL: 10, luR: 10 }],
+    [1.95, { jaw: 22, np: -12, sp: -13 }],
+    [2.7, { ...REST }],
+  ], [[0.05, 'heave', 1], [0.5, 'rumble2'], [1.12, 'roar']], { hits: [] }),
+
   // ------------------------------------------------------------ the last one: a knee, a fist, the long stone laid on the grass before you
   kneel: clip([
     [0, { ...HOLD }],

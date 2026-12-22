@@ -92,6 +92,7 @@ export class Sound {
       case 'hero-roll': this.puff(this.pink, at, { f: 520, f2: 240, up: 0.05, long: 0.36, loud: 0.42, pan, hall: 0.05 }); this.puff(this.white, at, { f: 3200, f2: 1900, up: 0.08, long: 0.34, loud: 0.10, pan, hall: 0 }); this.steel(at + 0.05, 0.08, pan, 2400, 0.08); break;
       case 'hero-land': case 'hero-knee': case 'hero-fall': { const k = n === 'hero-fall' ? 1 : 0.6; this.puff(this.brown, at, { type: 'lowpass', f: 380, f2: 90, long: 0.28, loud: 1.0 * k, pan, hall: 0.05 }); this.puff(this.white, at, { f: 3000, long: 0.18, loud: 0.10 * k, pan, hall: 0 }); this.steel(at + 0.01, 0.13 * k, pan, 1900, 0.10); break; }
       case 'hero-jump': this.whoosh(at, 0.22, pan, 700, 0.25); this.breath(at, 0.12, 0.12, 1); break; case 'hero-breathe': this.breath(at, 0.30, 0.55, 0); break; case 'hero-heal': for (const [m, d] of [[62, 0], [69, 0.09], [74, 0.18]]) this.tone(at + d, { f: hz(m), long: 1.3, loud: 0.075, up: 0.03, pan, hall: 0.9 }); break;
+      case 'heart': for (const [d, l] of [[0, 1], [0.17, 0.62]]) this.tone(at + d, { f: 62, f2: 40, bend: 0.09, long: 0.20, up: 0.012, loud: 0.42 * power * l, hall: 0.04 }); break;
       case 'plunge': this.steel(at, 1.7, pan, 784, 3.4); this.thud(at, 1.6, pan, 2.2); this.puff(this.white, at, { f: 1500, f2: 300, long: 0.8, loud: 1.0, pan, hall: 1 }); this.crumble(at, 1.1, pan, 2.8, 0.8); break;
     }
   }

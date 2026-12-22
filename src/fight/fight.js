@@ -7,6 +7,7 @@ import { angle } from '../hero/hero.js';
 import { LAYER } from '../lib/globals.js';
 import { R } from '../core/chance.js';
 import { WATER } from '../world/ground.js';
+import { WAYS } from './duel.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), e = V(), UP = new THREE.Vector3(0, 1, 0);
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x)), lerp = (x, y, t) => x + (y - x) * t, ss = (l, h, x) => { const t = clamp((x - l) / (h - l), 0, 1); return t * t * (3 - 2 * t); };
@@ -34,7 +35,7 @@ export class Fight {
   reset({ awake = false, keep = false } = {}) {
     this.missile = null; this.wet = this.wetTo = 0; this.fx.clear(); this.steel.pts.length = this.slab.pts.length = 0; this.world.rubble.restore(); for (const C of this.world.columns) C.down = false; this.rumbleFor = 0; this.flash = 0; this.hero.stand?.(null); this.eye.rise = 0;
     this.t = 0; this.beat = 0; this.touch = null; this.closest = 9; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.over = false; this.aloft = false; this.hitBy = null; this.shedding = 0; this.wide = 0;
-    this.world.growth.flow.value = 1; this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0, spent: 0 });
+    this.world.growth.flow.value = 1; this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.growth.wreath(false); this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0, spent: 0 });
     if (awake) { this.king.place(0, -14, 0); this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = false; this.life = this.lifeTo = 1; this.open = this.openTo = 1; }
     else { this.king.place(0, -14, 0, 'wake'); this.king.act.rate = 0; this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = true; } if (!keep) this.hero.place(1.2, awake ? 7 : 12.5, Math.PI); this.eye.fresh(); this.world.marks.clear(); this.king.blade(...this.sw); this.old[0].copy(this.sw[0]); this.old[1].copy(this.sw[1]);
   }
@@ -64,7 +65,7 @@ export class Fight {
     if (n === 'land') { for (const f of Object.values(K.feet)) { this.fx.footfall(f.p, 2.0); W.marks.cut(f.p.x, f.p.z, f.p.x + 0.1, f.p.z + 0.1, 1.3, 4, 1); } W.marks.press(K.pose.x, K.pose.z, K.pose.x + 0.1, K.pose.z, 8, 1); W.meadow.gust(K.pose.x, K.pose.z, 1.8); this.eye.shake(1); this.eye.push(UP, 11 * far); this.hold(0.06); this.loosen(16, 1.8); this.wave(K.pose, 12, 18, 24); if (this.flat(K.pose, 3.6)) { this.waves[this.waves.length - 1].hit = true; this.meets('leap', 40, K.pose); } }
     if (n === 'lift') { K.pose.rig.point('handL', 4.95, 3.7, 0.7, a); this.missile = { B: W.rubble.add('boulder', { p: a, size: 1.05, loose: true, fresh: 0.25 }), state: 'hand', t: 0 }; this.fx.burst(5, 50, a, 1.4, UP, 5, 0.8, 1.2, 0.09, { drag: 0.3, weight: 1, spin: 8 }); this.fx.burst(0, 8, a, 1.0, UP, 2, 1, 1.5, 0.6, { drag: 2, weight: 0.04, grow: 2 }); W.marks.cut(a.x, a.z, a.x + 0.1, a.z + 0.1, 1.2, 2.5, 1); this.eye.shake(0.3 * far); }
     if (n === 'throw') this.launch();
-    if (n === 'crush') this.bruise(14); if (n === 'fling') this.letGo();
+    if (n === 'crush') this.bruise(14 * this.way.hit); if (n === 'fling') this.letGo();
     if (n === 'rumble2') { this.rumble = 0.35; this.rumbleFor = 1.3; this.loosen(20, 1.2); this.heatTo = 1.3; }
     if (n === 'burst') this.shedArmour();
     if (n === 'wound') { this.eye.shake(0.7); this.loosen(14, 1.4); } if (n === 'laydown') { K.pose.free = { p: K.pose.sword.p.clone(), q: K.pose.sword.q.clone() }; K.blade(a, b); for (let i = 0; i < 6; i++) this.fx.burst(0, 3, c.lerpVectors(a, b, i / 5), 0.6, UP, 1.4, 1, 1.6, 0.5, { drag: 2, weight: 0.03, grow: 2 }); this.eye.shake(0.35 * far); }
@@ -101,12 +102,13 @@ export class Fight {
   split() {
     const M = this.missile; if (!M) return; const B = M.B; B.gone = true; B.awake = false; this.world.rubble.put(B); const v = B.v.clone(), s = V().crossVectors(v, UP).normalize(); for (let i = 0; i < 9; i++) { const g = i % 2 ? 1 : -1; this.world.rubble.add(['lump', 'slab', 'shard'][i % 3], { p: a.copy(B.p).addScaledVector(s, g * 0.4), size: 0.3 + R() * 0.4, fresh: 0.9, v: b.copy(v).multiplyScalar(0.35 + R() * 0.2).addScaledVector(s, g * (3 + R() * 4)).setY(2 + R() * 3), w: new THREE.Vector3(R() * 12 - 6, R() * 12 - 6, R() * 12 - 6) }); } this.fx.crumble(B.p, UP, 2.4); this.missile = null;
   }
+  get way() { return this.brain?.law ?? WAYS.knight; }
   /** Something has reached the warrior. There is a last blink in which a turned blade or a roll still counts. */
-  meets(kind, dmg, from) { if (this.held || this.hp <= 0 || this.brain?.safe) return; if (this.pending) return; this.pending = { kind, dmg, t: 0.055, from: { x: from.x, z: from.z }, touch: this.touch ? this.touch.clone() : this.hero.pos.clone().setY(this.hero.pos.y + 1), A: this.king.act }; this.settle(0); }
+  meets(kind, dmg, from) { dmg *= this.way.hit; if (this.held || this.hp <= 0 || this.brain?.safe) return; if (this.pending) return; this.pending = { kind, dmg, t: 0.055, from: { x: from.x, z: from.z }, touch: this.touch ? this.touch.clone() : this.hero.pos.clone().setY(this.hero.pos.y + 1), A: this.king.act }; this.settle(0); }
   settle(dt) {
     const P = this.pending; if (!P) return; const h = this.hero, A = h.act; P.t -= dt;
     if (A?.c.safe && A.t >= A.c.safe[0] && A.t <= A.c.safe[1]) { this.pending = null; if (A.name === 'roll') { this.sound('dodge', h.pos, 1); this.brain?.dodged?.(P.kind); } return; }
-    if (A?.name === 'parry' && A.t <= (A.window ?? A.c.window[1]) + 0.02 && /blade|leap|boulder/.test(P.kind)) { this.pending = null; if (P.kind === 'boulder') { this.turnedRock(); return; } return this.turned(P.touch); }
+    if (A?.name === 'parry' && A.t <= (A.window ?? this.way.window) + 0.02 && /blade|leap|boulder/.test(P.kind)) { this.pending = null; if (P.kind === 'boulder') { this.turnedRock(); return; } return this.turned(P.touch); }
     if (P.t > 0) return; this.pending = null; const guard = (this.hero.guard > 0.5 || A?.name === 'parry' || A?.name === 'guarded') && P.kind !== 'grab';
     if (guard) { const yaw = Math.atan2(P.from.x - h.pos.x, P.from.z - h.pos.z); h.play('guarded', yaw); this.bruise(P.dmg * (P.kind === 'wave' ? 0.5 : 0.32), true); this.hold(0.08); this.eye.shake(0.55); const q = h.along(0.5, V()); this.fx.strike(q, a.set(P.from.x - h.pos.x, 1, P.from.z - h.pos.z).normalize(), UP, 1.6); this.sound('guard', q, 1); return; }
     this.hurt(P.kind, P.dmg, P.from);
@@ -121,9 +123,9 @@ export class Fight {
   /** The left hand closes. */
   grabbing() {
     const K = this.king, A = K.act; if (this.held || this.over || A?.name !== 'grab' || A.t < 1.36 || A.t > 1.64 || this.brain?.safe) return; K.pose.rig.point('handL', 4.95, 3.7, 0.7, a); const h = this.hero, H = h.act; if (H?.c.safe && H.t >= H.c.safe[0] && H.t <= H.c.safe[1]) return;
-    if (Math.hypot(a.x - h.pos.x, a.z - h.pos.z) < 1.75 && a.y - h.pos.y < 3.4) { this.held = true; K.play('squeeze'); const p0 = h.pos.clone(); h.play('held', h.yaw, { path: (t) => { K.pose.rig.point('handL', 4.55, 3.75, 0.75, e); e.y -= 1.0; return t < 0.14 ? e.lerpVectors(p0, d.copy(e), ss(0, 0.14, t)) : e; } }); this.eye.shake(0.5); this.hold(0.06); this.log?.push([+this.t.toFixed(2), 'HURT grab']); this.brain?.hurt?.('grab'); this.sound('grab', h.pos, 1); this.bruise(8); }
+    if (Math.hypot(a.x - h.pos.x, a.z - h.pos.z) < 1.75 && a.y - h.pos.y < 3.4) { this.held = true; K.play('squeeze'); const p0 = h.pos.clone(); h.play('held', h.yaw, { path: (t) => { K.pose.rig.point('handL', 4.55, 3.75, 0.75, e); e.y -= 1.0; return t < 0.14 ? e.lerpVectors(p0, d.copy(e), ss(0, 0.14, t)) : e; } }); this.eye.shake(0.5); this.hold(0.06); this.log?.push([+this.t.toFixed(2), 'HURT grab']); this.brain?.hurt?.('grab'); this.sound('grab', h.pos, 1); this.bruise(8 * this.way.hit); }
   }
-  letGo() { if (!this.held) return; this.held = null; if (this.over) return; this.sound('fling', this.hero.pos, 1); this.cast(this.hp > 16 ? 'flung' : 'dropped', 11); this.bruise(16); }
+  letGo() { if (!this.held) return; this.held = null; if (this.over) return; this.sound('fling', this.hero.pos, 1); const x = 16 * this.way.hit; this.cast(this.hp > x ? 'flung' : 'dropped', 11); this.bruise(x); }
   /** Out of his hand, through the air, onto the grass. */
   cast(name, r) { const h = this.hero, K = this.king, p0 = h.pos.clone(), yaw = K.pose.yaw, p1 = V().set(p0.x + Math.sin(yaw) * r, 0, p0.z + Math.cos(yaw) * r); p1.y = this.heightAt(p1.x, p1.z); const T = 0.76, vy = (p1.y - p0.y + 4.905 * T * T) / T, o = V(); h.play(name, yaw, { path: (t) => (t < T ? o.set(lerp(p0.x, p1.x, t / T), p0.y + vy * t - 4.905 * t * t, lerp(p0.z, p1.z, t / T)) : null) }); }
   /** What he wore for a thousand years comes off at once. */
@@ -142,7 +144,7 @@ export class Fight {
       out: for (const L of S) for (let i = 0; i <= 6; i++) { c.copy(L.a).lerp(L.b, i / 6); if (c.y - L.r < C.top && Math.hypot(c.x - C.x, c.z - C.z) < L.r + 0.75) { a.set(C.x - K.pose.x, 0, C.z - K.pose.z).normalize(); this.fell(C, a.clone()); break out; } } }
   }
   fell(C, dir) { C.down = true; C.parts.forEach((B, i) => { if (i === 0) return; const k = i / C.parts.length; this.world.rubble.wake(B, new THREE.Vector3(dir.x * (1.5 + k * 4.5) + R() - 0.5, 0.6 + k * 1.4, dir.z * (1.5 + k * 4.5) + R() - 0.5), new THREE.Vector3(dir.z * (0.8 + k), R() - 0.5, -dir.x * (0.8 + k))); }); if (C.beam) { this.world.rubble.wake(C.beam, new THREE.Vector3(dir.x * 3, 0.5, dir.z * 3), new THREE.Vector3(R(), 0, R())); } this.fx.crumble(a.set(C.x, C.top * 0.6, C.z), UP, 2.4); this.fx.ring({ x: C.x, z: C.z }, 18, 1, 4, 0.9, 1.8); this.eye.shake(0.4); this.sound('column', C, 1); }
-  heroEvent = (n, v) => { const h = this.hero.pos; if (n === 'plunge') return this.brain?.plunge?.(this); if (n === 'heal') { this.heals--; this.hp = Math.min(100, this.hp + 42); this.hero.glint = 0.45; } if (n === 'land' || n === 'fall' || n === 'knee') { this.fx.burst(2, 12, a.copy(h).setY(h.y + 0.12), 0.4, UP, 2, 1.1, 1, 0.06, { drag: 1.6, weight: 0.35, spin: 6 }); this.fx.burst(0, 4, a, 0.4, UP, 0.9, 1, 1, 0.3, { drag: 2, weight: 0, grow: 1.6 }); if (n === 'fall') { this.eye.shake(0.3); this.world.marks.press(h.x, h.z, h.x + 0.3, h.z, 1.3, 1); } } this.sound('hero-' + n, h, v ?? 1); if (n === 'step') { this.fx.burst(2, 5, a.copy(h).setY(h.y + 0.1), 0.3, UP, 1.7, 1, 0.9, 0.05, { drag: 1.6, weight: 0.4, spin: 6 }); this.fx.burst(0, 2, a, 0.2, UP, 0.7, 1, 0.8, 0.22, { drag: 2, weight: 0, grow: 1.6 }); } if (n === 'roll') { this.fx.burst(2, 16, a.copy(h).setY(h.y + 0.15), 0.5, UP, 2.4, 1.1, 1.1, 0.06, { drag: 1.6, weight: 0.35, spin: 6 }); this.fx.burst(0, 4, a, 0.4, UP, 0.8, 1, 1.0, 0.3, { drag: 2, weight: 0, grow: 1.6 }); } };
+  heroEvent = (n, v) => { const h = this.hero.pos; if (n === 'plunge') return this.brain?.plunge?.(this); if (n === 'heal') { this.heals--; this.hp = Math.min(100, this.hp + this.way.heal); this.hero.glint = 0.45; } if (n === 'land' || n === 'fall' || n === 'knee') { this.fx.burst(2, 12, a.copy(h).setY(h.y + 0.12), 0.4, UP, 2, 1.1, 1, 0.06, { drag: 1.6, weight: 0.35, spin: 6 }); this.fx.burst(0, 4, a, 0.4, UP, 0.9, 1, 1, 0.3, { drag: 2, weight: 0, grow: 1.6 }); if (n === 'fall') { this.eye.shake(0.3); this.world.marks.press(h.x, h.z, h.x + 0.3, h.z, 1.3, 1); } } this.sound('hero-' + n, h, v ?? 1); if (n === 'step') { this.fx.burst(2, 5, a.copy(h).setY(h.y + 0.1), 0.3, UP, 1.7, 1, 0.9, 0.05, { drag: 1.6, weight: 0.4, spin: 6 }); this.fx.burst(0, 2, a, 0.2, UP, 0.7, 1, 0.8, 0.22, { drag: 2, weight: 0, grow: 1.6 }); } if (n === 'roll') { this.fx.burst(2, 16, a.copy(h).setY(h.y + 0.15), 0.5, UP, 2.4, 1.1, 1.1, 0.06, { drag: 1.6, weight: 0.35, spin: 6 }); this.fx.burst(0, 4, a, 0.4, UP, 0.8, 1, 1.0, 0.3, { drag: 2, weight: 0, grow: 1.6 }); } };
 
   /** The warrior's edge against the stone. */
   strikes() {

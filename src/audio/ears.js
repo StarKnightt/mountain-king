@@ -15,6 +15,6 @@ export function mood(fight, duel, camera, t) {
 export class Ears {
   constructor(sound, camera) { this.sound = sound; this.camera = camera; }
   /** Something happened at p. */
-  hear(name, p, v, at) { const own = /^hero|^hit|^parry|^guard|^hurt|^fallen|^dodge|^over|^grab/.test(name), W = placed(this.camera, p); const k = own ? 1 : 0.25 + 1.05 * W.near, pw = typeof v === 'number' ? v : 1; this.sound.cue(name, at, pw, W.pan, k); if (name === 'plunge') this.sound.amen(at); }
+  hear(name, p, v, at) { const own = /^hero|^heart|^hit|^parry|^guard|^hurt|^fallen|^dodge|^over|^grab/.test(name), W = placed(this.camera, p); const k = own ? 1 : 0.25 + 1.05 * W.near, pw = typeof v === 'number' ? v : 1; this.sound.cue(name, at, pw, W.pan, k); if (name === 'plunge') this.sound.amen(at); }
   update(fight, duel, t, at, ahead = 0.25) { const { S, music } = mood(fight, duel, this.camera, t); this.sound.set(S, at); this.sound.play(music, at, at + ahead); }
 }

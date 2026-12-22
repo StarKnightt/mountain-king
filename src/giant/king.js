@@ -34,6 +34,8 @@ export class King {
     // where the key poses expect the feet against where they are: his hips stay over his real feet
     this.gait = 0; this.speed = 0; for (const f of Object.values(this.feet)) f.on = true;
   }
+  /** The next movement straight out of this one: his place is brought over his feet first, as at the end of a movement. */
+  follow(name, o) { const m = this.act ? this.over() : [0, 0, 0]; this.play(name, o); this.from.hx += m[0]; this.from.hz += m[1]; this.from.hy += m[2]; }
   /** A foot that is in the air as he begins something is set down from there, not dropped. */
   planted(s) { const f = this.feet[s]; return { p: f.p.clone(), yaw: f.yaw, pitch: f.pitch, up: f.on ? 0 : Math.max(0, f.p.y - this.heightAt(f.p.x, f.p.z)) }; }
   /** target: { x, z } to face; walk: speed wanted toward it. */
@@ -51,7 +53,7 @@ export class King {
     for (const L of this.limbs) { this.pose.rig.point(L.bone, ...L.p0, L.a); this.pose.rig.point(L.bone, ...L.p1, L.b); }
   }
   acting(dt, target, events) {
-    const A = this.act, P = this.pose, t0 = A.t; A.t += dt * A.rate; const ch = A.c.sample(Math.min(A.t, A.c.length), this.out);
+    const A = this.act, P = this.pose, t0 = A.t, H = A.hold, held = H && H.left > 0 && A.t >= H.at; if (held) H.left -= dt; A.t += dt * A.rate * (held ? 0.04 : 1); /* a blow held back: he hangs there, the blade in the air */ const ch = A.c.sample(Math.min(A.t, A.c.length), this.out);
     // he follows you while he raises it, then he is committed
     if (target && A.c.active && A.t < A.c.active[0] - 0.18) { const D0 = Math.hypot(target.x - P.x, target.z - P.z), d = angle(Math.atan2(target.x - P.x, target.z - P.z) + Math.asin(clamp((A.c.side ?? 0) / Math.max(D0, 4), -0.5, 0.5)) - P.yaw), rate = 0.9 * ss(0, 0.4, A.t); P.yaw += clamp(d, -rate * dt, rate * dt); }
     if (A.c.aims && target) { const dx = target.x - P.x, dz = target.z - P.z, s0 = Math.sin(P.yaw), k0 = Math.cos(P.yaw), lx = dx * k0 - dz * s0, lz = dx * s0 + dz * k0, l = Math.hypot(lx, lz) || 1, r = clamp(l, 4.6, 8.6); if (A.t < A.c.aims || !A.hand) A.hand = [clamp((lx / l) * r, -3.4, 4.6), Math.max(3.2, (lz / l) * r)]; ch.gxL = A.hand[0]; ch.gzL = A.hand[1]; }
@@ -60,10 +62,13 @@ export class King {
     for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y'] + q0.up * (1 - ss(0, 0.42, A.t)); f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = lerp(q0.pitch, ch[g + 'p'] * D, ss(0, 0.3, A.t)); }
     A.c.between(t0, A.t, (n, v) => events(n, v, this)); if (A.t >= A.c.length && !A.c.stay) this.finish(events);
   }
-  finish(events) {
-    // his place is now over his feet. what the hips were told is carried over and let go slowly
+  /** His place is brought over his feet. Gives what the hips have to be told so that nothing is seen of it. */
+  over() {
     const P = this.pose, L = this.feet.L.p, R = this.feet.R.p, s = Math.sin(P.yaw), k = Math.cos(P.yaw), mx = (L.x + R.x) / 2 + 0.05 * k, mz = (L.z + R.z) / 2, dx = P.x - mx, dz = P.z - mz; const lx = dx * k - dz * s, lz = dx * s + dz * k;
-    const drop = this.heightAt(P.x, P.z) - this.heightAt(mx, mz); P.x = mx; P.z = mz; Object.assign(this.from, this.ch); this.from.hx += lx; this.from.hz += lz; this.from.hy += drop; this.mix = 0; this.blendTime = 0.7; const n = this.act.name; this.act = null; this.ph = 0; this.gait = 0; this.idleT = 0; events('done', n, this);
+    const drop = this.heightAt(P.x, P.z) - this.heightAt(mx, mz); P.x = mx; P.z = mz; return [lx, lz, drop];
+  }
+  finish(events) {
+    const m = this.over(); Object.assign(this.from, this.ch); this.from.hx += m[0]; this.from.hz += m[1]; this.from.hy += m[2]; this.mix = 0; this.blendTime = 0.7; const n = this.act.name; this.act = null; this.ph = 0; this.gait = 0; this.idleT = 0; events('done', n, this);
   }
   standing(dt, target, walk, events) {
     const P = this.pose, ch = Object.assign(this.out, CLIPS.idle.sample((this.idleT = ((this.idleT ?? 0) + dt) % CLIPS.idle.length), {})); let err = 0, dist = 0;

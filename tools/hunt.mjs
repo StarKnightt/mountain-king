@@ -1,6 +1,6 @@
 // A hundred clumsy fights: late, double, mashing, walking off, hugging him, running into the edges. Every step is checked against
 // the rules below; every broken one is kept as a replay (tools/replay.mjs) in .shots/hunt/.
-//   node tools/hunt.mjs [--fights 100] [--pages 3] [--from 1] [--long 100] [--nobuild]
+//   node tools/hunt.mjs [--fights 100] [--pages 3] [--from 1] [--long 100] [--way knight] [--nobuild]
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
@@ -29,9 +29,9 @@ const inPage = () => {
     }
   }
   const J = ['pelvis', 'chest', 'head', 'handL', 'handR', 'footL', 'footR'], KJ = ['pelvis', 'chest', 'head', 'handL', 'handR', 'footL', 'footR'];
-  window.__hunt = (n, long) => {
+  window.__hunt = (n, long, way) => {
     const P = new Clumsy(n), broke = [], seen = {}, S = { minHide: 0, hide: 0, hideMost: 0, lost: 0, lostMost: 0, inside: 0, insideMost: 0, idle: 0, idleMost: 0, eye: 9, lat: [], dropped: 0, asked: 0 }; let last = null, hits = [];
-    m.begin({ intro: false, pilot: P, once: n }); const F = m.play.fight, D = m.play.check, h = F.hero, K = F.king, E = F.eye, C = m.camera, near = {}, v = V(), pr = V();
+    m.begin({ intro: false, pilot: P, once: n, way }); const F = m.play.fight, D = m.play.check, h = F.hero, K = F.king, E = F.eye, C = m.camera, near = {}, v = V(), pr = V();
     const bad = (rule, what) => { const k = m.play.k; if (seen[rule] && k - seen[rule].k < 240) { seen[rule].k = k; return; } const first = !seen[rule]; seen[rule] = { k }; broke.push([rule, k, +F.t.toFixed(2), what, h.act ? h.act.name + '@' + h.act.t.toFixed(2) : '-', K.act ? K.act.name + '@' + K.act.t.toFixed(2) : '-', D.mode]); if (first && broke.length < 9) m.play.notes.mark(); };
     F.contact = (name, i) => { hits.push([m.play.k, name, i]); };
     const take = () => ({ k: m.play.k, mode: D.mode, p: h.pos.clone(), yaw: h.yaw, act: h.act, held: F.held, at: h.act?.t ?? 0, j: J.map((q) => h.pose.rig.joint(q).clone().sub(h.pos)), kp: [K.pose.x, K.pose.z], kact: K.act, kt: K.act?.t ?? 0, kj: KJ.map((q) => K.pose.rig.joint(q).clone()), c: C.position.clone(), q: C.quaternion.clone(), cut: D.cut, turn: E.turn, rise: E.rise, hp: F.hp, phase: F.phase, stone: F.stone, feet: ['L', 'R'].map((s) => ({ on: h.feet[s].on, p: h.feet[s].p.clone(), step: h.feet[s].step })), taken: D.count.taken, hits: D.count.hits, over: F.over, trauma: E.trauma, cape: h.cape.shown.slice(-81), pend: !!F.pending });
@@ -72,7 +72,7 @@ const inPage = () => {
 };
 const all = [], errs = []; let next = FROM; const t0 = Date.now();
 await Promise.all(Array.from({ length: PAGES }, async () => { const page = await browser.newPage({ viewport: { width: 320, height: 180 } }); errs.push(watchPage(page, {})); await page.goto(base + '/?hud=0&hold=1&check=1&q=low'); await assertGPU(page); await page.waitForFunction(() => window.__mk?.ready || window.__mkError, null, { timeout: 240000 }); const fail = await page.evaluate(() => window.__mkError); if (fail) await bye(1, fail); await page.evaluate(inPage);
-  const watch = arg('watch', ''); if (watch) await page.evaluate((w) => { window.__watch = w; }, watch.split(':').map(Number)); while (next < FROM + FIGHTS) { const n = next++, r = await page.evaluate(([n, l]) => window.__hunt(n, l), [n, LONG]); if (watch) console.log((await page.evaluate(() => { const s = window.__seen ?? []; window.__seen = []; return s; })).join('\n')); if (r.file) fs.writeFileSync(path.join(out, `fight-${n}.json`), r.file); delete r.file; all.push(r); } }));
+  const watch = arg('watch', ''); if (watch) await page.evaluate((w) => { window.__watch = w; }, watch.split(':').map(Number)); while (next < FROM + FIGHTS) { const n = next++, r = await page.evaluate(([n, l, w]) => window.__hunt(n, l, w), [n, LONG, String(arg('way', 'knight'))]); if (watch) console.log((await page.evaluate(() => { const s = window.__seen ?? []; window.__seen = []; return s; })).join('\n')); if (r.file) fs.writeFileSync(path.join(out, `fight-${n}.json`), r.file); delete r.file; all.push(r); } }));
 all.sort((a, b) => a.n - b.n); fs.writeFileSync(path.join(out, 'all.json'), JSON.stringify(all)); const rules = {}; for (const r of all) for (const b of r.broke) (rules[b[0]] ??= []).push([r.n, ...b.slice(1)]);
 const sum = (f) => all.reduce((s, r) => s + (f(r) || 0), 0), free = all.flatMap((r) => r.free).sort((a, b) => a - b), q = (p) => free[Math.min(free.length - 1, Math.floor(free.length * p))];
 console.log(`${all.length} fights, ${(sum((r) => r.t) / 60).toFixed(0)} minutes fought, ${((Date.now() - t0) / 1000).toFixed(0)} s | ends: ${['lost', 'won', 'fight'].map((e) => e + ' ' + all.filter((r) => r.end === e).length).join(', ')}, others ${all.filter((r) => !/lost|won|fight/.test(r.end)).length} | second phase ${all.filter((r) => r.phase === 2).length}`);
