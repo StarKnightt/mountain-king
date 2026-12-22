@@ -150,7 +150,7 @@ export class Mesher {
     const used = new Int32Array(count).fill(-1); let m = 0;
     for (const t of tri) if (used[t] < 0) used[t] = m++;
     const P = new Float32Array(m * 3), Nn = new Float32Array(m * 3), W = new Uint8Array(m * 4), B = new Uint8Array(m * 4), A = new Float32Array(m * 4), M = new Uint8Array(m), K = st.kind === 'cloth' ? new Uint8Array(m * 12) : null;
-    const e = v * (st.normalEps ?? 0.75), occ = st.occ ?? 1, far = st.kind === 'cloth' ? cullNear(S, cx, cy, cz, R, 2.6 * occ, this.near) : cull(S, cx, cy, cz, R, 2.6 * occ, this.near), nb = S.nb;
+    const e = v * (st.normalEps ?? 0.75), occ = st.occ ?? 1, far = st.kind !== 'rock' ? cullNear(S, cx, cy, cz, R, Math.max(2.6 * occ, 5.6 * st.soft), this.near) : cull(S, cx, cy, cz, R, 2.6 * occ, this.near), nb = S.nb;
     for (let i = 0; i < count; i++) {
       const o = used[i];
       if (o < 0) continue;
@@ -169,7 +169,7 @@ export class Mesher {
       this.at(x, y, z, n, sn);
       const own = this.info, mat = last.id >= 0 ? S.mat[last.id] : 0;
       M[o] = mat;
-      if (st.kind === 'cloth') weigh(S, this.near, far, x, y, z, st.soft, this.acc); else weigh(S, this.list, n, x, y, z, st.soft, this.acc);   // the wide list: neighbouring blocks must name the same bones, or the seam between them opens
+      weigh(S, this.near, far, x, y, z, st.soft, this.acc);   // the wide list: neighbouring blocks must name the same bones, or the seam between them opens
       let gro = 0;
       if (st.kind === 'rock') {
         this.rock(x, y, z, sn);

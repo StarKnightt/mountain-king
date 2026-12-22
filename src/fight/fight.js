@@ -182,6 +182,8 @@ export class Fight {
     this.steel.update(this.t); this.slab.update(this.t); this.fx.update(this.t); this.dt = dt; return dt;
   }
   /** What the eye must not have between itself and the warrior: his legs, his arms, his sword. */
+  /** Loose stone big enough to stand between the eye and the warrior, as short thick lines. */
+  boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; out.push(L); } return out; }
   solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }
   top() { return this.king.pose.rig.point('head', 0, 15.6, 1, a).y; }
 }

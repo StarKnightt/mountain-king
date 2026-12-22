@@ -117,9 +117,16 @@ fn veil(uv: vec2f, t: f32, noi: texture_2d<f32>, s: sampler, flow: f32) -> vec4f
     for (let i = 0; i <= this.n; i++) {
       const age = (i / this.n) * this.life; while (k < h.length - 1 && now - h[k].t < age) k++;
       const e = h[k], tt = age; a.copy(e.p).addScaledVector(e.v, tt); a.y -= 4.4 * tt * tt; const g = heightAt(a.x, a.z) + 0.05; if (a.y < g) { a.y = g; floor = true; }
-      b.copy(camera.position).sub(a).cross(_y).normalize(); const w = 0.34 + 0.78 * Math.sqrt(i / this.n);
-      arr.set([a.x - b.x * w, a.y, a.z - b.z * w, a.x + b.x * w, a.y, a.z + b.z * w], i * 6);
+      (this.path ??= Array.from({ length: this.n + 1 }, () => new THREE.Vector3()))[i].copy(a);
     }
+    for (let k = 0; k < 6; k++) { let px = this.path[0].x, py = this.path[0].y, pz = this.path[0].z; for (let i = 1; i < this.n; i++) { const p = this.path[i], d = this.path[i + 1], x = p.x, y = p.y, z = p.z; p.set((px + 2 * x + d.x) / 4, (py + 2 * y + d.y) / 4, (pz + 2 * z + d.z) / 4); px = x; py = y; pz = z; } }   // water has no corners
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i <= this.n; i++) {
+      const p = this.path[i], u = this.path[Math.max(0, i - 2)], d = this.path[Math.min(this.n, i + 2)]; b.copy(d).sub(u); const run = b.length(), drop = Math.max(0, u.y - d.y); if (run < 1e-4) b.set(0, -1, 0); else b.divideScalar(run); s.copy(b).cross(a.copy(camera.position).sub(p)).normalize(); if (i && s.x * sx + s.y * sy + s.z * sz < 0) s.negate();
+      if (i) { s.x = sx + (s.x - sx) * 0.4; s.y = sy + (s.y - sy) * 0.4; s.z = sz + (s.z - sz) * 0.4; s.normalize(); } sx = s.x; sy = s.y; sz = s.z;
+      const calm = Math.min(1, Math.max(0.02, (drop / Math.max(run, 1e-3) - 0.30) / 0.55)), w = (0.34 + 0.78 * Math.sqrt(i / this.n)) * calm; arr.set([p.x - sx * w, Math.max(p.y - sy * w, p.y - 0.4), p.z - sz * w, p.x + sx * w, p.y + sy * w, p.z + sz * w], i * 6);
+    }
+    a.copy(this.path[this.n]);
     this.foot = floor ? a.clone() : null; this.wa.needsUpdate = true;
   }
 }

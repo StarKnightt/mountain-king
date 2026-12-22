@@ -21,7 +21,7 @@ await page.waitForFunction(() => window.__mk?.ready || window.__mkError, null, {
 await page.evaluate(() => { window.__seed(-1); window.__mk.begin(); });
 let js = arg('js', null); if (js && fs.existsSync(String(js))) js = fs.readFileSync(String(js), 'utf8'); if (js) console.log('[js]', JSON.stringify(await page.evaluate(`(async () => { ${js} })()`)));
 const F = 60; let at = 0;
-const to = async (t) => { const n = Math.round(t * F) - at; if (n > 0) { await page.evaluate(async ({ n, at }) => { const m = window.__mk; for (let i = 0; i < n; i++) { window.__seed(at + i); m.step(1 / 60, i > n - 4); if (i % 20 === 0) await m.done(); } await m.done(); }, { n, at }); at += n; } if (errors.length) { console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 4).join('\n---\n').slice(0, 4000)); await bye(1); } };
+const to = async (t) => { const n = Math.round(t * F) - at; if (n > 0) { await page.evaluate(async ({ n, at }) => { const m = window.__mk, L = (window.__wall ??= []); for (let i = 0; i < n; i++) { window.__seed(at + i); m.step(1 / 60, true); const k = m.play.check.log; while (L.length < k.length) L.push([+((at + i + 1) / 60).toFixed(2), k[L.length][1]]); if (i % 20 === 0) await m.done(); } await m.done(); }, { n, at }); at += n; } if (errors.length) { console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 4).join('\n---\n').slice(0, 4000)); await bye(1); } };
 if (arg('fps', null)) {
   const secs = Number(arg('fps')) || 30, from = Number(arg('from', 0)); await to(from);
   const r = await page.evaluate(async (secs) => { const m = window.__mk, ms = [], cpu = [], fl = []; let last = performance.now(); for (let i = 0; i < secs * 60; i++) { const c0 = performance.now(); m.step(1 / 60); cpu.push(performance.now() - c0); fl.push(m.done()); if (fl.length > 2) await fl.shift(); const n = performance.now(); ms.push(n - last); last = n; } return { ms, cpu }; }, secs);
@@ -36,6 +36,6 @@ if (arg('video', null)) {
 }
 let times = arg('at', null) ? String(arg('at')).split(',').map(Number) : []; if (arg('strip', null)) { const [a, b, n] = String(arg('strip')).split(':').map(Number); times = Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1)); }
 const files = []; for (const t of times) { await to(t); const f = path.join(out, `${name}-${files.length}.png`); await page.screenshot({ path: f }); files.push(f); }
-console.log('[log]', JSON.stringify(await page.evaluate(() => window.__mk.play.check.log)));
+console.log('[log]', JSON.stringify(await page.evaluate(() => window.__wall ?? [])));   // in seconds of film: the fight's own clock stands still during hit stops
 if (files.length > 1) { const cols = Number(arg('cols', files.length <= 4 ? 2 : 4)), w = Number(arg('w', 640)), h = Math.round((w * height) / width); execFileSync('ffmpeg', ['-y', '-v', 'error', ...files.flatMap((f) => ['-i', f]), '-filter_complex', `${files.map((_, i) => `[${i}:v]scale=${w}:${h}[v${i}]`).join(';')};${files.map((_, i) => `[v${i}]`).join('')}xstack=inputs=${files.length}:layout=${files.map((_, i) => `${(i % cols) * w}_${Math.floor(i / cols) * h}`).join('|')}:fill=black`, '-frames:v', '1', '-q:v', '2', path.join(out, `${name}-sheet.jpg`)]); }
 await bye(0);
