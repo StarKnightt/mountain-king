@@ -4,7 +4,7 @@ const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(),
 const noise = (t, s) => Math.sin(t * 1.0 + s * 12.9) * 0.5 + Math.sin(t * 2.3 + s * 4.1) * 0.3 + Math.sin(t * 4.1 + s * 7.7) * 0.2;
 
 /** How near the line p-q comes to the thick line L. */
-const between = (px, py, pz, qx, qy, qz, L) => {
+export const between = (px, py, pz, qx, qy, qz, L) => {
   const ux = qx - px, uy = qy - py, uz = qz - pz, vx = L.b.x - L.a.x, vy = L.b.y - L.a.y, vz = L.b.z - L.a.z, wx = px - L.a.x, wy = py - L.a.y, wz = pz - L.a.z, A = ux * ux + uy * uy + uz * uz, B = ux * vx + uy * vy + uz * vz, C = vx * vx + vy * vy + vz * vz, D = ux * wx + uy * wy + uz * wz, E = vx * wx + vy * wy + vz * wz, M = A * C - B * B;
   let u = M > 1e-6 ? clamp((B * E - C * D) / M, 0, 1) : 0; const v = clamp((B * u + E) / Math.max(C, 1e-6), 0, 1); u = clamp((B * v - D) / Math.max(A, 1e-6), 0, 1);
   return Math.hypot(wx + ux * u - vx * v, wy + uy * u - vy * v, wz + uz * u - vz * v);
@@ -46,7 +46,7 @@ export class Eye {
   /** Whatever the mountain does, the warrior stays in the picture. */
   keep(hero, dt) {
     c.copy(this.t).sub(this.p); const yaw = Math.atan2(c.x, c.z), pitch = Math.atan2(c.y, Math.hypot(c.x, c.z)), hv = (this.fov * Math.PI) / 360, hh = Math.atan(Math.tan(hv) * this.camera.aspect), hx = hero.x - this.p.x, hz = hero.z - this.p.z, l = Math.hypot(hx, hz), dy = Math.atan2(Math.sin(Math.atan2(hx, hz) - yaw), Math.cos(Math.atan2(hx, hz) - yaw)), low = Math.atan2(hero.y + 0.25 - this.p.y, l) - pitch, high = Math.atan2(hero.y + 1.9 - this.p.y, l) - pitch;
-    const ey = dy - clamp(dy, -hh * 0.72, hh * 0.72), ep = low < -hv * 0.90 ? low + hv * 0.90 : high > hv * 0.85 ? high - hv * 0.85 : 0; if (!ey && !ep) return; const most = this.cutKeep ? 9 : (5.5 + 14 * Math.max(0, Math.hypot(ey, ep) - 0.25)) * dt, y2 = yaw + clamp(ey, -most, most), p2 = clamp(pitch + clamp(ep, -most, most), -1.3, 1.3); this.t.set(this.p.x + Math.sin(y2) * Math.cos(p2) * 10, this.p.y + Math.sin(p2) * 10, this.p.z + Math.cos(y2) * Math.cos(p2) * 10);
+    const ey = dy - clamp(dy, -hh * 0.72, hh * 0.72), ep = low < -hv * 0.76 ? low + hv * 0.76 : high > hv * 0.85 ? high - hv * 0.85 : 0; if (!ey && !ep) return; const most = this.cutKeep ? 9 : (5.5 + 14 * Math.max(0, Math.hypot(ey, ep) - 0.25)) * dt, y2 = yaw + clamp(ey, -most, most), p2 = clamp(pitch + clamp(ep, -most, most), -1.3, 1.3); this.t.set(this.p.x + Math.sin(y2) * Math.cos(p2) * 10, this.p.y + Math.sin(p2) * 10, this.p.z + Math.cos(y2) * Math.cos(p2) * 10);
   }
   /** How much of him is behind something: what is in the way thins out at once and comes back slowly. */
   hidden(dt, hero, all) { let n = 0, m = 0; for (const y of [0.45, 1.05, 1.6]) { const x = hero.x + (this.p.x - hero.x) * 0.07, z = hero.z + (this.p.z - hero.z) * 0.07; const by = (L) => between(this.p.x, this.p.y, this.p.z, x, hero.y + y, z, L) < L.r * 1.02; if (all.some((L) => L !== this.blade && by(L))) n++; else if (this.blade && by(this.blade)) m++; } this.behind = (n + m) / 3; const want = n > 1 ? 1 : n ? 0.7 : 0; this.cover = lerp(this.cover, want, 1 - Math.exp(-dt * (want > this.cover ? 20 : 4.5))); }

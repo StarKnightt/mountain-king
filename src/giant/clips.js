@@ -150,6 +150,17 @@ export const CLIPS = {
     [3.1, { ...REST, rz: 1.9, hz: 0.6 }],
   ], [[0.1, 'heave', 0.5], [1.32, 'swing'], [1.46, 'stomp', { foot: 'R', power: 1.7 }]], { active: [1.40, 1.50], hits: [] }),
 
+  // ------------------------------------------------------------ two long steps back: whoever clings to his feet stands in the open
+  back: clip([
+    [0, { ...HOLD }],
+    [0.28, { hy: -1.3, hz: 0.2, sp: 24, np: -6 }],
+    [0.50, { ly: 1.0, lz: -1.4, lp: 18, hz: -0.9, hy: -0.9, sp: 10 }],
+    [0.74, { ly: 0, lz: -3.6, lp: 0, hz: -2.1, hy: -1.5, sp: 14, hr: 3 }],
+    [0.96, { ry: 1.0, rz: -3.9, rp: 18, hz: -3.4, hy: -0.95, hr: 0 }],
+    [1.22, { ry: 0, rz: -6.0, rp: 0, hz: -4.6, hy: -1.5, sp: 18 }],
+    [1.75, { ...REST, lz: -3.6, rz: -6.0, hz: -4.8 }],
+  ], [[0.05, 'heave', 0.4], [0.74, 'step', { foot: 'L', power: 1.0 }], [1.22, 'step', { foot: 'R', power: 1.1 }]], { hits: [] }),
+
   // ------------------------------------------------------------ an open hand, low over the grass
   grab: clip([
     [0, { ...HOLD }],

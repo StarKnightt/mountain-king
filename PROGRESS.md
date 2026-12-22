@@ -60,7 +60,39 @@ Side by side: `stills/check/hero-side-by-side.jpg` (sheet left, game right). Not
 
 ## Critic rounds (at most 4)
 
-None yet. They start after the full build.
+Each critic is a separate agent that did not build anything, looks at frames or plays, and may not change a file.
+
+### Round 1, movement only (23 Dec 2026)
+
+Verdict: "good indie: a few single poses reach good console level, but the weight shifts, reactions and jumps are well short of a big studio."
+It named 10 major points. Answers, all without moving the moment a blow lands or a window opens:
+
+- the king's leap had no push-off: a deep crouch, hips first and toes last, one knee high, the other leg behind him
+- the warrior's jump the same: squash, stretch, both knees up, reach for the ground
+- the killing blow had no reaction: the head is driven down, then thrown back. His lying down was left as it is, because Prasen loves it
+- the king struck with his arms: he turns away and puts his weight back, the front foot falls before the blade, and he goes down into the grab
+- the parry cost nothing: he is driven back more than a metre, heels ploughing the turf, one knee nearly down, and thrown half round
+- the reel looked like a threat: two steps back, down on a knee with a hand in the grass, the head comes up last
+- the roll floated: lowered until head, back and hips touch the ground one after the other (measured)
+- run and sprint: elbow at the ribs at a right angle, more lean flat out
+- the walk crept: straighter standing leg, hips over the standing foot, wider track
+- the camera lost his crown in the leap, and a see-through blade covered the parry: the eye draws back in the leap, a striking blade is never see-through
+- not answered: the rhythm of the three cuts (Prasen asked to keep the feel), the way he stands up (Prasen loves it)
+
+### Round 2, looks (23 Dec 2026)
+
+Verdict: "a strong indie game: the wide shots come close to a good console game." 9 major points. Answers:
+
+- the last picture stood behind a pillar and a boulder: the eye now looks for a side on which nothing is in the way
+- splinters between his stones: what is stretched between two plates is left out and one sees the dark core
+- gold like lava in the second half: thin, in the cracks, brightest about the heart, dying away toward hands and feet
+- the climb floated: his feet are set on the real stone, felt out once as he sets off
+- the waterfall ran between his legs: it leaves the shoulder and falls beside the leg, and is only spray in a leap
+- dust like beige murk: it thins out between the eye and the warrior and near the lens, lit from above
+- trees like cut-outs, too bright in the shade: groves with clearings, more heights, hill shadow, less light through them
+- smeared slopes: a clean edge between rock and turf, bushes, small stones
+- the face like clay: see below, partly
+- not changed: flowers, menus and the sword-red cape, which Prasen likes as they are
 
 ## Starknight's helm (HERO-HELM.md, replaces every face note)
 

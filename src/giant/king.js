@@ -33,11 +33,13 @@ export class King {
     this.act = { c: C, name, t: 0, rate, first: C.sample(0, {}), aim, plant: { L: this.planted('L'), R: this.planted('R') } };
     // where the key poses expect the feet against where they are: his hips stay over his real feet
     this.gait = 0; this.speed = 0; for (const f of Object.values(this.feet)) f.on = true;
+    // a foot that a cut-off movement left far out is brought back under him while he winds up, one after the other
+    if (!cut) for (const [s, g] of [['L', 'l'], ['R', 'r']]) { const A = this.act, q0 = A.plant[s], w = this.spot(A.first[g + 'x'], A.first[g + 'z'], b), x = w.x - q0.p.x, z = w.z - q0.p.z, l = Math.hypot(x, z), room = 0.9; if (l > room + 0.25) A.fix = { ...A.fix, [s]: { x: x * (1 - room / l), z: z * (1 - room / l), l: l - room, yaw: angle(this.pose.yaw + A.first[g + 'w'] * D - q0.yaw) } }; }
   }
   /** The next movement straight out of this one: his place is brought over his feet first, as at the end of a movement. */
   follow(name, o) { const m = this.act ? this.over() : [0, 0, 0]; this.play(name, o); this.from.hx += m[0]; this.from.hz += m[1]; this.from.hy += m[2]; }
   /** A foot that is in the air as he begins something is set down from there, not dropped. */
-  planted(s) { const f = this.feet[s]; return { p: f.p.clone(), yaw: f.yaw, pitch: f.pitch, up: f.on ? 0 : Math.max(0, f.p.y - this.heightAt(f.p.x, f.p.z)) }; }
+  planted(s) { const f = this.feet[s]; return { p: f.p.clone(), yaw: f.yaw, pitch: f.pitch, up: f.on && !this.act ? 0 : Math.max(0, f.p.y - this.heightAt(f.p.x, f.p.z)) }; }
   /** target: { x, z } to face; walk: speed wanted toward it. */
   update(dt, { target = null, walk = 0, look = null, events = () => {} } = {}) {
     this.t += dt; const P = this.pose, ch = this.out;
@@ -59,7 +61,7 @@ export class King {
     if (A.c.aims && target) { const dx = target.x - P.x, dz = target.z - P.z, s0 = Math.sin(P.yaw), k0 = Math.cos(P.yaw), lx = dx * k0 - dz * s0, lz = dx * s0 + dz * k0, l = Math.hypot(lx, lz) || 1, r = clamp(l, 4.6, 8.6); if (A.t < A.c.aims || !A.hand) A.hand = [clamp((lx / l) * r, -3.4, 4.6), Math.max(3.2, (lz / l) * r)]; ch.gxL = A.hand[0]; ch.gzL = A.hand[1]; }
     if (A.c.fly && A.goal) { const [f1, f2] = A.c.fly, u = clamp((A.t - f1) / (f2 - f1), 0, 1), w = clamp((t0 - f1) / (f2 - f1), 0, 1), e = u - w, dx = (A.goal.x) * e, dz = (A.goal.z) * e; P.x += dx; P.z += dz; for (const f of ['L', 'R']) { A.plant[f].p.x += dx; A.plant[f].p.z += dz; } }
     const s = Math.sin(P.yaw), k = Math.cos(P.yaw);
-    for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y'] + q0.up * (1 - ss(0, 0.42, A.t)); f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = lerp(q0.pitch, ch[g + 'p'] * D, ss(0, 0.3, A.t)); }
+    for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], X = A.fix?.[f0]; let up = 0; if (X) { const from = f0 === 'L' ? 0.02 : 0.30, u = ss(from, from + 0.36, A.t), was = X.u ?? 0; q0.p.x += X.x * (u - was); q0.p.z += X.z * (u - was); q0.yaw += X.yaw * (u - was); X.u = u; up = Math.sin(Math.PI * u) * Math.min(1.1, 0.25 + X.l * 0.22); if (u >= 1 && !X.down) { X.down = true; if (X.l > 0.8) events('step', { foot: f0, power: 0.6 }, this); } } const dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y'] + up + q0.up * (1 - ss(0, 0.42, A.t)); f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = lerp(q0.pitch, ch[g + 'p'] * D, ss(0, 0.3, A.t)); }
     A.c.between(t0, A.t, (n, v) => events(n, v, this)); if (A.t >= A.c.length && !A.c.stay) this.finish(events);
   }
   /** His place is brought over his feet. Gives what the hips have to be told so that nothing is seen of it. */

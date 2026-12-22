@@ -65,12 +65,12 @@
   #king { position: absolute; left: 50%; bottom: 30px; width: min(47vw, 860px); margin-left: calc(min(47vw, 860px) / -2); }
   #king .stone { height: 36px; } #king p { margin: 0 0 1px 14px; font-size: 15px; font-weight: 600; }
   #king.hit .stone { animation: knock .22s ease-out; } @keyframes knock { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 3px); } 60% { transform: translate(2px, -1px); } }
-  #me { position: absolute; left: 34px; bottom: 32px; width: 196px; }
-  #me .line { position: relative; height: 6px; border-radius: 1px; background: rgba(28, 30, 24, .62); box-shadow: 0 0 0 1px rgba(20, 24, 18, .35); overflow: hidden; } #me .line > * { position: absolute; inset: 0; display: block; transform-origin: left; } #me .line i { background: #f3ead6; transition: transform .1s, background .5s; } #me.low .line i { background: #dc3a24; }
+  #me { position: absolute; left: 34px; bottom: 32px; width: 250px; }
+  #me .line { position: relative; height: 8px; border-radius: 1px; background: rgba(28, 30, 24, .62); box-shadow: 0 0 0 1px rgba(20, 24, 18, .35); overflow: hidden; } #me .line > * { position: absolute; inset: 0; display: block; transform-origin: left; } #me .line i { background: #f3ead6; transition: transform .1s, background .5s; } #me.low .line i { background: #dc3a24; }
   #me .line u { background: #fff; opacity: .92; } #me .line u.drain { transition: transform .6s cubic-bezier(.5, 0, .3, 1) .42s, opacity .5s .42s; opacity: .55; }
   #me .line em { background: linear-gradient(90deg, #ffd98a, #fff3cf); opacity: 0; } #me .line.healed i { transition: transform .7s cubic-bezier(.2, .7, .2, 1), background .3s; } #me .line.healed em { animation: warmth 1.5s ease-out; } @keyframes warmth { 0% { opacity: 0; } 18% { opacity: .95; } 100% { opacity: 0; } }
   #me .line s { width: 34%; right: auto; background: linear-gradient(90deg, transparent, rgba(255, 214, 190, .85), transparent); opacity: 0; }
-  #me .halo { position: absolute; left: 0; top: 0; height: 6px; width: 100%; border-radius: 2px; box-shadow: 0 0 10px 3px rgba(255, 74, 40, .85), 0 0 26px 8px rgba(255, 60, 30, .45); opacity: 0; }
+  #me .halo { position: absolute; left: 0; top: 0; height: 8px; width: 100%; border-radius: 2px; box-shadow: 0 0 10px 3px rgba(255, 74, 40, .85), 0 0 26px 8px rgba(255, 60, 30, .45); opacity: 0; }
   #edge { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 74% 74% at center, transparent 66%, rgba(168, 22, 8, .46)); } body.plain #edge, body.plain #hurt { display: none; }
   #me p { margin: 7px 0 0; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; } #me svg { width: 15px; height: 15px; margin-left: 5px; fill: #f3ead6; transition: opacity .4s, transform .4s; } #me svg.out { opacity: .22; transform: scale(.7); }
   #hint { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; font-size: 18px; white-space: nowrap; transition: opacity .35s; } #hint.gone { opacity: 0; } #hint kbd { margin: 0 6px 0 0; font-size: 15px; } #hint kbd + kbd { margin-left: -2px; }
@@ -149,7 +149,7 @@
     <dt><kbd>right click</kbd></dt><dd class="pad">LB</dd><dd>hold to block. press as his sword lands to throw him off balance</dd>
     <dt><kbd>space</kbd></dt><dd class="pad">B</dd><dd>roll</dd>
     <dt><kbd>F</kbd></dt><dd class="pad">A</dd><dd>jump over the ring when he stomps</dd>
-    <dt><kbd>R</kbd></dt><dd class="pad">d-pad</dd><dd>heal, three times a fight</dd>
+    <dt><kbd>R</kbd></dt><dd class="pad">d-pad</dd><dd>heal, a few times a fight</dd>
     <dt><kbd>mouse</kbd></dt><dd class="pad">right stick</dd><dd>look</dd>
     <dt><kbd>esc</kbd><kbd>M</kbd></dt><dd class="pad">menu</dd><dd>pause, sound</dd>
   </dl>

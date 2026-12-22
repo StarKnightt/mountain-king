@@ -2,7 +2,7 @@
 import { yields } from '../core/view.js';
 import { config } from '../config.js';
 import * as THREE from 'three/webgpu';
-import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3, modelWorldMatrix, cross, dFdx, dFdy, Discard, positionWorld, dot, smoothstep, mix } from 'three/tsl';
+import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3, modelWorldMatrix, cross, dFdx, dFdy, Discard, positionWorld, cameraPosition, dot, smoothstep, mix } from 'three/tsl';
 
 /** Bone matrices and the state of every plate, shared by everything that rides on the giant. */
 export class Skin {
@@ -140,15 +140,18 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
   const tri = detail, d1 = tri({ p: P, n: n0, tex, s, scale: float(3.3) }).toVar(), d2 = tri({ p: P.zxy, n: n0.zxy, tex, s, scale: float(0.93) }).toVar();
   const soft = wgslFn('fn triSoft2(p: vec3f, n: vec3f, tex: texture_2d<f32>, s: sampler, scale: f32) -> vec4f { return triSoft(p, n, tex, s, scale); }', [detail]);
   const s1 = soft({ p: P, n: n0, tex: noi, s: sn, scale: float(11) }).toVar(), s2 = soft({ p: P, n: n0, tex: noi, s: sn, scale: float(2.7) }).toVar();
+  // close to the lens the grain of the rock comes out: chips, pits and hair cracks
+  const close = config.lite ? null : smoothstep(15, 4, positionWorld.distance(cameraPosition)).toVar(), d3 = close ? tri({ p: P.yzx, n: n0.yzx, tex, s, scale: float(0.27) }).toVar() : null;
   // the detail normal of d2 was looked up with its axes turned, turn it back
-  const bent = normalize(n0.add(d1.xyz.mul(0.80)).add(vec3(d2.y, d2.z, d2.x).mul(0.60))).toVar();
+  let grained = n0.add(d1.xyz.mul(0.80)).add(vec3(d2.y, d2.z, d2.x).mul(0.60)); if (close) grained = grained.add(vec3(d3.z, d3.x, d3.y).mul(close).mul(0.62)); const bent = normalize(grained).toVar();
   const world = (v) => normalize(c0.mul(v.x).add(c1.mul(v.y)).add(c2.mul(v.z)));
   const wn0 = world(n0).toVar();
   const L = look({ p: P, n: n0, up: dot(n0, vec3(...grew)), info: vInfo, d1, d2, s1, s2, mossy: float(mossy), broke: vBroke, tone: vec3(...tone), turf: float(turf ? 1 : 0), green: green ?? float(0) }).toVar();
+  const seen = close ? L.xyz.mul(mix(float(1), d3.w.mul(1.1).add(0.46), close.mul(0.85))) : L.xyz;
   // where two plates have been pulled apart one sees into him: dark rock and the light it keeps. torn right open, the skin is gone
   const pull = skinned && !core ? cross(dFdx(positionWorld), dFdy(positionWorld)).length().div(cross(dFdx(vRest), dFdy(vRest)).length().max(1e-9)) : float(1), bare1 = smoothstep(0.0, 0.02, vBroke), torn = skinned && !core ? smoothstep(mix(float(1.35), float(5.0), bare1), mix(float(1.9), float(7.0), bare1), pull) : float(0);
   m.colorNode = skinned && !core ? Fn(() => { Discard(pull.greaterThan(mix(float(2.1), float(7), bare1)));   // where a plate has gone, the step down to the raw rock is no gap
-     return mix(L.xyz, vec3(0.060, 0.047, 0.036).mul(d1.w.mul(0.9).add(0.5)), torn); })() : core ? L.xyz.mul(vec3(0.60, 0.55, 0.48)) : L.xyz;
+     return mix(seen, vec3(0.060, 0.047, 0.036).mul(d1.w.mul(0.9).add(0.5)), torn); })() : core ? seen.mul(vec3(0.60, 0.55, 0.48)) : seen;
   m.normalNode = transformNormalToView(world(normalize(bent.add(n0.mul(L.w.mul(1.4))))));
   m.roughnessNode = float(0.94).sub(d1.w.mul(0.14)).add(L.w.mul(0.06));
   m.aoNode = vInfo.x.mul(0.85).add(0.15).mul(float(1).sub(vInfo.y.mul(0.55)));
