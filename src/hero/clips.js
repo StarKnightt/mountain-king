@@ -126,6 +126,14 @@ export const CLIPS = {
     [1.86, { hy: -0.36, hp: 374, sp: 30, tuck: 0 }],
     [2.15, { ...REST, hp: 363 }],
   ], [[0.76, 'fall'], [1.8, 'step']], { local: true, next: 1.95, safe: [0, 2.2] }),
+  // thrown down dead: he lands on his back and stays there
+  dropped: clip([
+    [0, { tuck: 0.5, hp: -10, sp: 20, azL: 70, elL: 0, azR: 70, elR: 0, bp: 0, by: -60, sl: 1 }],
+    [0.40, { hp: -60, sp: 26, tuck: 0.6 }],
+    [0.78, { hp: -90, hy: -0.80, sp: 10, tuck: 0.30, np: 20 }],
+    [1.10, { hp: -88, hy: -0.83, sp: 6, tuck: 0.12, np: 8, elL: -10, elR: -14 }],
+    [1.90, { hp: -90, hy: -0.84, sp: 4, tuck: 0.05 }],
+  ], [[0.76, 'fall']], { local: true, stay: true, safe: [0, 99] }),
   // the knees first, then the hand on the sword, then the grass
   fall: clip([
     [0, {}],

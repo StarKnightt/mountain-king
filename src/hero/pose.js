@@ -10,7 +10,7 @@ export const REST = {
   hx: 0, hy: -0.055, hz: 0.0, hp: 3, hw: -14, hr: 0,
   sp: 4, sw: -8, sr: 0, np: -3, nw: 20, nr: 0,
   luL: 0, fwL: 4, luR: 0, fwR: 6,
-  azL: 26, elL: -58, rL: 0.80, ebL: 0, azR: 14, elR: -48, rR: 0.76, ebR: 0,
+  azL: 26, elL: -58, rL: 0.80, ebL: 0, azR: 14, elR: -48, rR: 0.76, ebR: 0, inL: 0, inR: 0,   // in: how close to the ribs the elbow goes
   wcL: -8, wsL: 0, wrL: 0,
   two: 0, brace: 0,                                       // left hand on the grip, left palm under the blade
   bp: 24, by: 16, er: 20, sl: 0,                          // sl: the blade turns with the chest and not with the ground plan
@@ -39,8 +39,9 @@ export class HeroPose {
     const r = this.rig; r.free.fill(0); r.pos.copy(this.p); r.pos.y += p.lift; r.rot.setFromAxisAngle(a.set(0, 1, 0), this.yaw);
     const Q = (n, x, y, z) => rot(r.q[r.id[n]], x, y, z), pel = r.off[r.id.pelvis], home = r.rest[r.id.pelvis];
     pel.set(home.x + p.hx, home.y + p.hy, home.z + p.hz);
-    const back = p.tuck > 0.5 ? 0 : 1;
-    Q('pelvis', p.hp, p.hw, p.hr); Q('spine', p.sp * 0.5 - p.hp * 0.35 * back, p.sw * 0.45, p.sr * 0.5); Q('chest', p.sp * 0.5, p.sw * 0.55, p.sr * 0.5);
+    const curl = Math.min(1, Math.max(0, (p.tuck - 0.25) / 0.5)), back = 1 - curl * curl * (3 - 2 * curl);   // rolled up, the back follows the hips; let go gradually, or the chest would jump
+    Q('pelvis', p.hp, p.hw, p.hr); const lean = ((((p.hp + 180) % 360) + 360) % 360) - 180;   // after a somersault he stands at 365 degrees: for the back that is 5
+    Q('spine', p.sp * 0.5 - lean * 0.35 * back, p.sw * 0.45, p.sr * 0.5); Q('chest', p.sp * 0.5, p.sw * 0.55, p.sr * 0.5);
     const up = (el) => Math.max(0, Math.min(1, (el + 20) / 110)) * 20;
     Q('neck', p.np * 0.5 - p.sp * 0.45, p.nw * 0.45, p.nr * 0.4); Q('head', p.np * 0.5 - p.sp * 0.3, p.nw * 0.55, p.nr * 0.6);
     Q('clavL', 0, -p.fwL, p.luL + up(p.elL)); Q('clavR', 0, p.fwR, -p.luR - up(p.elR));
@@ -55,10 +56,9 @@ export class HeroPose {
       qa.setFromAxisAngle(b.set(0, 1, 0), f.yaw); qb.setFromAxisAngle(b.set(1, 0, 0), f.pitch); q0.copy(qa).multiply(qb);
       const pivot = c.set(0, 0, f.pitch > 0 ? 0.115 : -0.065); t.set(0, 0.09, -0.02).sub(pivot).applyQuaternion(qb).add(pivot).applyQuaternion(qa).add(f.p);
       if (p.tuck > 0) { d.set(0.1 * g, -0.50, 0.24 + g * 0.05).applyQuaternion(r.turn('pelvis')).add(r.joint('pelvis')); t.lerp(d, p.tuck); q0.slerp(qb.copy(r.turn('pelvis')).multiply(qa.setFromAxisAngle(b.set(1, 0, 0), 0.7)), p.tuck); }
-      const kn = f.yaw + (p['kn' + s] ?? 0) * D; a.set(Math.sin(kn), 0.05, Math.cos(kn)); if (p.tuck > 0) a.lerp(b.set(0, 0.2, 1).applyQuaternion(r.turn('pelvis')), p.tuck);
-      else a.addScaledVector(b.set(0, 0, 1).applyQuaternion(r.turn('pelvis')), 0.8);
+      const kn = f.yaw + (p['kn' + s] ?? 0) * D; a.set(Math.sin(kn), 0.05, Math.cos(kn)); a.addScaledVector(b.set(0, 0, 1).applyQuaternion(r.turn('pelvis')), 0.8 * (1 - Math.min(1, p.tuck))); if (p.tuck > 0) a.lerp(b.set(0, 0.2, 1).applyQuaternion(r.turn('pelvis')), Math.min(1, p.tuck));
       r.reach('thigh' + s, 'shin' + s, 'foot' + s, t, a.clone(), 0.05); r.wq[id].copy(q0); r.free[id] = 1;
-      r.q[r.id['toe' + s]].setFromAxisAngle(b.set(1, 0, 0), f.pitch > 0 && p.tuck < 0.5 ? -f.pitch * 0.8 : 0);
+      r.q[r.id['toe' + s]].setFromAxisAngle(b.set(1, 0, 0), f.pitch > 0 ? -f.pitch * 0.8 * back : 0);
     }
     for (const s of ['R', 'L']) {
       const g = s === 'L' ? 1 : -1, sh = r.joint('arm' + s), qc = r.turn('chest'), az = p['az' + s] * D, el = p['el' + s] * D, R = p['r' + s] * this.arm, hand = r.id['hand' + s];
@@ -67,7 +67,7 @@ export class HeroPose {
         if (p.two > 0) { b.set(0, -0.082, 0).applyQuaternion(this.sword.q).add(this.sword.p); q0.copy(this.sword.q).multiply(OUT); c.copy(this.gripL).sub(r.rest[hand]).applyQuaternion(q0); a.lerp(b.sub(c), p.two); }
         if (p.brace > 0) { b.set(0, 0.60, 0).applyQuaternion(this.sword.q).add(this.sword.p); c.set(0, -0.05, -0.03).applyQuaternion(qc); a.lerp(b.add(c), p.brace); }
       }
-      b.set(0.55 * g, -0.62, -0.62).applyQuaternion(qc); if (p['eb' + s]) b.applyAxisAngle(c.copy(a).sub(sh).normalize(), p['eb' + s] * D * g);
+      { const n = p['in' + s] ?? 0; b.set((0.55 - 0.50 * n) * g, -0.62 + 0.10 * n, -0.62 - 0.25 * n).applyQuaternion(qc); } if (p['eb' + s]) b.applyAxisAngle(c.copy(a).sub(sh).normalize(), p['eb' + s] * D * g);
       r.reach('arm' + s, 'fore' + s, 'hand' + s, a, b, 0.05); r.free[hand] = 1;
       if (s === 'R') this.holdSword(p, hand);
       else {

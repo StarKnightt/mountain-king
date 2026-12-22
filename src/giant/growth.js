@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, varying, vec3, vec4, float, Fn, wgslFn, texture, sampler, normalize, transformNormalToView, positionWorld, mix, smoothstep, uniform, pow, storage } from 'three/tsl';
 import { BladeMaterial } from '../lib/shading.js';
+import { yields } from '../core/view.js';
 import { grow, barkMaterial, leafMaterial, leafTexture, SPECIES } from '../lib/trees.js';
 import { ENV } from '../world/env.js';
 
@@ -51,7 +52,7 @@ export class Growth {
     m.normalNode = transformNormalToView(normalize(wn.add(vec3(0, 0.7, 0))));
     m.thin = { transmit: base.mul(vec3(1.5, 1.2, 0.45)).mul(u).mul(0.5), wrap: 0.3, sky: vec3(...ENV.mid).mul(0.36) };
     m.receivedShadowPositionNode = positionWorld.add(vec3(0, 0.06, 0));
-    this.turf = new THREE.Mesh(g, m); this.turf.frustumCulled = false; this.turf.receiveShadow = true; this.group.add(this.turf);
+    yields(m); this.turf = new THREE.Mesh(g, m); this.turf.frustumCulled = false; this.turf.receiveShadow = true; this.group.add(this.turf);
 
     if (mound) return;
     // flowers that open on him when it is over: on everything that will face the sky once he lies on his chest
@@ -66,7 +67,7 @@ export class Growth {
     // pines: each stands on one spot of rock
     const spots = [[2.6, 12.4, -0.5, 1.9], [3.3, 12.3, -0.2, 1.35], [1.75, 12.3, -1.15, 2.5], [-3.1, 12.4, -0.5, 1.55], [-1.7, 12.2, -1.3, 2.1], [-2.35, 12.3, -0.9, 1.2], [0.7, 11.9, -1.9, 1.7], [-0.9, 11.2, -2.1, 1.3], [1.7, 10.4, -2.2, 1.1]];
     const spec = { ...SPECIES.spruce, radius: 0.5, leaf: 0x4a6a34, leafDry: 0x74823e }, atm = { uniforms: { sunDir: vec3(...ENV.sunCol).normalize() } };
-    const map = leafTexture('conifer', 5), bark = barkMaterial(spec), leaf = leafMaterial(spec, map, atm, wind);
+    const map = leafTexture('conifer', 5), bark = barkMaterial(spec), leaf = leafMaterial(spec, map, atm, wind); yields(bark); yields(leaf);
     this.pines = spots.map(([x, y, z, size]) => {
       let best = -1, bd = 1e9; for (let i = 0; i < n; i += 3) { const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 * 0.4 + (P[i * 3 + 2] - z) ** 2 - N[i * 3 + 1] * 0.5; if (d < bd && I[i * 4 + 1] < 0.2) { bd = d; best = i; } }
       return { i: best, size, p: new THREE.Vector3(P[best * 3], P[best * 3 + 1] - 0.12, P[best * 3 + 2]), plate: I[best * 4 + 2], b: [0, 1, 2, 3].map((q) => B[best * 4 + q]), w: [0, 1, 2, 3].map((q) => W[best * 4 + q] / 255), yaw: r() * 6.28, sway: new THREE.Vector2(), sv: new THREE.Vector2(), last: new THREE.Vector3(), lv: new THREE.Vector3() };

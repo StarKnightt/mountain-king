@@ -1,4 +1,5 @@
 // How living stone looks: layered rock, lichen, moss on what faces the sky, and gold light deep in the seams.
+import { yields } from '../core/view.js';
 import * as THREE from 'three/webgpu';
 import { wgslFn, texture, sampler, attribute, varying, Fn, vec3, vec4, float, storage, uniform, transformNormalToView, normalize, mat3, modelWorldMatrix, cross, dFdx, dFdy, Discard, positionWorld, dot, smoothstep, mix } from 'three/tsl';
 
@@ -149,6 +150,6 @@ export function stoneMaterial({ skin, rock, noise, mossy = 1, tone = [1, 1, 1], 
   m.aoNode = vInfo.x.mul(0.85).add(0.15).mul(float(1).sub(vInfo.y.mul(0.55)));
   m.emissiveNode = gold({ p: vRest, info: vInfo, s1, s2, heat: u.heat, broke: rigid ? vBroke.mul(glow).mul(0.45) : vBroke.mul(0.7), time, heart: vec3(...heart), inner: float(core ? 1 : 0), torn }).mul(u.life).add(vec3(1, 0.62, 0.25).mul(u.flash)).add(vec3(1, 0.50, 0.17).mul(glow).mul(s2.x.mul(1.5).pow(10)).mul(1.1));
   m.userData.u = u;
-  return m;
+  return yields(m);
 }
 void mat3;

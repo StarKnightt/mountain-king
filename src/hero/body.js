@@ -26,7 +26,7 @@ const cut = (s) => ({ ...s, op: 's' });
 const H = { head: 1 }, C = { chest: 1 }, S = { spine: 1 }, P = { pelvis: 1 }, CS = { chest: 0.55, spine: 0.45 }, SP = { spine: 0.45, pelvis: 0.55 }, TH = { thighL: 0.90, pelvis: 0.10 }, F = { foreL: 1 }, SH = { shinL: 1 };
 const one = [], left = [], legs = [], hand = [], skirt = [];
 const flip = (s) => { // the right side
-  const o = { ...s }, mx = (v) => [-v[0], v[1], v[2]];
+  const o = { ...s, ...s.right }, mx = (v) => [-v[0], v[1], v[2]];
   for (const k of ['c', 'a', 'b']) if (o[k] && !(k === 'b' && o.t !== 'cone')) o[k] = mx(o[k]);
   if (o.q) o.q = [o.q[0], -o.q[1], -o.q[2]];
   o.w = Object.fromEntries(Object.entries(o.w).map(([b, x]) => [b.endsWith('L') ? b.slice(0, -1) + 'R' : b, x])); return o;
@@ -78,7 +78,7 @@ legs.push(
 const AQ = [-12, 0, 19.6];
 left.push(
   cone([0.3105, 1.114, -0.0185], [0.3580, 0.980, 0.0105], 0.0560, 0.0455, F, M.iron, { k: 0.002 }), cone([0.3160, 1.113, -0.0185], [0.3630, 0.980, 0.0105], 0.0520, 0.0420, F, M.iron2, { f: [1.10, 0.16], k: 0.004 }), cut({ t: 'box', c: [0.2850, 1.050, 0.000], b: [0.0480, 0.110, 0.110], q: AQ, rr: 0.004, k: 0.003, w: F }),
-  cone([0.18, 1.41, -0.012], [0.280, 1.190, -0.028], 0.0520, 0.0500, { armL: 1 }, M.coat, { k: 0.03 }), ell([0.182, 1.420, -0.012], [0.060, 0.056, 0.062], { armL: 0.6, clavL: 0.4 }, M.coat, { k: 0.03 }),
+  cone([0.18, 1.41, -0.012], [0.280, 1.190, -0.028], 0.0520, 0.0500, { armL: 1 }, M.coat, { k: 0.03 }), ell([0.182, 1.420, -0.012], [0.060, 0.056, 0.062], { armL: 0.6, clavL: 0.4 }, M.coat, { k: 0.03, right: { m: M.scarf, r: [0.057, 0.053, 0.058] } }),   // under the cloak on the right: the same red wool, wound round the shoulder
   ell([0.270, 1.225, -0.026], [0.0580, 0.062, 0.0590], { armL: 0.85, foreL: 0.15 }, M.coat, { q: [0, 0, 24], k: 0.02 }), ell([0.298, 1.160, -0.026], [0.0535, 0.038, 0.0545], { foreL: 0.7, armL: 0.3 }, M.coat, { q: [0, 0, 20], k: 0.015 }), ring([0.226, 1.310, -0.020], 0.0520, [0.0040, 0.0080], { armL: 1 }, M.scarf, { q: [-4, 0, 24], k: 0.002 }),
   cone([0.296, 1.150, -0.0275], [0.367, 0.955, 0.016], 0.0470, 0.0350, F, M.leather, { k: 0.008 }),
   ring([0.3010, 1.137, -0.0245], 0.0490, [0.0050, 0.0085], F, M.leather, { q: AQ, rr: 0.004, k: 0.003 }), ...[[1.100, 0.0475], [1.050, 0.0440], [1.000, 0.0400]].map(([y, R]) => { const t = (1.165 - y) / 0.21; return ring([0.292 + 0.075 * t, y, -0.03 + 0.046 * t], R, [0.0042, 0.0075], F, M.strap, { q: AQ, f: [1.10, 1.06], rr: 0.003, k: 0.002 }); }),

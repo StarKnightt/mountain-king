@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { wgslFn, texture, sampler, attribute, varying, vec3, vec4, float, storage, instanceIndex, positionWorld, transformNormalToView, normalize, cameraPosition, uniform, uniformArray, dot, max, pow, smoothstep, mix, uint } from 'three/tsl';
 import { BladeMaterial } from '../lib/shading.js';
 import { LAYER } from '../lib/globals.js';
+import { view } from '../core/view.js';
 import { SUN, ENV } from './sun_env.js';
 
 export const meadowTint = wgslFn(/* wgsl */`
@@ -44,7 +45,7 @@ fn blast(xz: vec2f, w: array<vec4f, 4>) -> vec2f {
 
 /** Place and shape of one blade. */
 const bladePos = wgslFn(/* wgsl */`
-fn bladePos(tile: vec4f, id: u32, v: vec2f, lot4: vec4f, cam: vec3f, t: f32, near: texture_2d<f32>, noi: texture_2d<f32>, s: sampler, ns: sampler, tram: texture_2d<f32>, ts: sampler, scar: texture_2d<f32>, w: array<vec4f, 4>) -> vec3f {
+fn bladePos(tile: vec4f, id: u32, v: vec2f, lot4: vec4f, cam: vec3f, t: f32, near: texture_2d<f32>, noi: texture_2d<f32>, s: sampler, ns: sampler, tram: texture_2d<f32>, ts: sampler, scar: texture_2d<f32>, w: array<vec4f, 4>, to: vec4f) -> vec3f {
   // lot4: blades per side of a square, reach, width, height
   let per = u32(lot4.x); let cell = tile.z / lot4.x; let g = vec2f(f32(id % per), f32(id / per));
   let base = tile.xy + g * cell; let h = h2(base + vec2f(lot4.y, tile.z)); let h1 = h2(base + 91.7);
@@ -58,6 +59,7 @@ fn bladePos(tile: vec4f, id: u32, v: vec2f, lot4: vec4f, cam: vec3f, t: f32, nea
   let torn = max(smoothstep(0.2, 0.55, sc.r), smoothstep(0.3, 0.6, sc.g)) * inside;
   let grow = smoothstep(0.18 + h.w * 0.5, 0.42 + h.w * 0.5, nr.y) * (1.0 - torn) * far1;
   var H = lot4.w * (0.42 + 0.85 * clump.g * clump.r * 2.0 + 0.35 * h1.x) * (0.55 + 0.75 * smoothstep(0.3, 0.75, patch1.g)) * mix(0.60, 1.15, smoothstep(30.0, 56.0, length(xz))) * grow;
+  { let ab = to.xz - cam.xz; let q = clamp(dot(xz - cam.xz, ab) / max(dot(ab, ab), 0.01), 0.0, 1.0); let off = length(xz - cam.xz - ab * q); let clear1 = mix(cam.y, to.y - 0.75, q) - nr.x - 0.06; H = mix(H, min(H, max(clear1, 0.10)), to.w * (1.0 - smoothstep(0.35, 0.80, off)) * step(0.02, q) * (1.0 - smoothstep(0.80, 0.95, q))); }
   if (H < 0.03) { return vec3f(xz.x, -50.0, xz.y); }
   let yaw = h.w * 6.2831853; let side = vec2f(cos(yaw), sin(yaw)); let face = vec2f(-side.y, side.x);
   let tr = textureSampleLevel(tram, ts, xz / 128.0 + 0.5, 0.0) * inside;
@@ -192,7 +194,7 @@ export class Meadow {
         m.colorNode = col.xyz;
         m.thin = { transmit: col.xyz.mul(0.35), wrap: 0.3, sky: vec3(...ENV.mid).mul(0.42) };
       } else {
-        m.positionNode = bladePos({ tile: T, id, v: v.xy, lot4, cam, t: time, near, noi, s, ns, tram, ts, scar, w });
+        m.positionNode = bladePos({ tile: T, id, v: v.xy, lot4, cam, t: time, near, noi, s, ns, tram, ts, scar, w, to: vec4(view.to, view.near) });
         col = varying(bladeCol({ tile: T, id, v: v.xy, lot4, noi, ns, t: time })); u = varying(v.x);
         // the field is lit as one rough surface: mostly up, a little toward where each blade leans
         const hh = varying(wgslFn('fn bn(tile: vec4f, id: u32, lot4: vec4f) -> vec3f { let per = u32(lot4.x); let b = tile.xy + vec2f(f32(id % per), f32(id / per)) * tile.z / lot4.x; let h = h2(b + vec2f(lot4.y, tile.z)); let y = h.w * 6.2831853; return normalize(vec3f(-sin(y) * 0.55, 1.0, cos(y) * 0.55)); }', [common])({ tile: T, id, lot4 }));

@@ -8,7 +8,7 @@ const KEEP = 'mountain-king', load = () => { try { return JSON.parse(localStorag
 const key = (k, pad, on) => `<kbd>${on ? pad : k}</kbd> `;
 
 export function runGame({ ui, canvas, api }) {
-  const hands = new Player(), kept = load(); let mode = 'start', from = 'start', actx = null, out = null, ears = null, muted = false, tries = 0, skipped = 0, overAt = 0, had = false, stop = false, bank = 0, told = {}, seen = {};
+  const hands = new Player(), kept = load(); let mode = 'start', from = 'start', actx = null, out = null, ears = null, muted = false, tries = 0, skipped = 0, overAt = 0, had = false, stop = false, bank = 0, told = {}, seen = {}; const knows = (kept.knows = { parry: 0, cut: 0, jump: 0, roll: 0, heal: 0, ...kept.knows }), learnt = (n) => { if (mode === 'play' && ++knows[n] <= 2) save(kept); };
   const F = () => api.play.fight, D = () => api.play.check, playing = () => mode === 'play' || mode === 'watch';
   // ---- sound
   const wakeSound = () => { if (actx && actx.state !== 'running' && actx.state !== 'closed' && !document.hidden) actx.resume().catch(() => {}); };
@@ -20,7 +20,7 @@ export function runGame({ ui, canvas, api }) {
 
   function begin({ intro, watch = false }) {
     audio(); hush(false, 0.05); hands.letGo(); told = {}; seen = {}; ui.say(''); const carry = intro && D()?.mode === 'menu' ? D().from : null; api.begin({ intro, pilot: watch ? new Auto({ skill: 0.97 }) : hands, keep: !!carry }); if (carry) D().from = carry;
-    F().on = (n, p, v) => { api.play.notes?.heard(api.play.k, n); ears?.hear(n, p, v, actx.currentTime + 0.004); if (n === 'hit') ui.struck(); if (n === 'hurt' || n === 'grab') ui.hurt(); if (n === 'over') told.ring = 9; if (n === 'parry') told.parry = (told.parry ?? 0) + 2; if (n === 'hit') told.cut = (told.cut ?? 0) + 1; };
+    F().on = (n, p, v) => { api.play.notes?.heard(api.play.k, n); ears?.hear(n, p, v, actx.currentTime + 0.004); if (n === 'hit') ui.struck(); if (n === 'hurt' || n === 'grab') ui.hurt(); if (n === 'over') learnt('jump'); if (n === 'parry') learnt('parry'); if (n === 'hit' && /reel|stagger/.test(F().king.act?.name ?? '')) learnt('cut'); if (n === 'hero-heal') learnt('heal'); if (n === 'hero-roll' && F().king.act?.name === 'grab') learnt('roll'); };
     D().onMode = (m) => { if (m === 'over') lost(); }; mode = watch ? 'watch' : 'play'; if (watch) free(); else { tries++; grab(); } ui.show(mode); ui.hud(F(), intro);
   }
   const fight = () => begin({ intro: true }), again = () => begin({ intro: false }), watch = () => begin({ intro: true, watch: true });
@@ -55,7 +55,7 @@ export function runGame({ ui, canvas, api }) {
   /** One line of help, only while it is of use. */
   function hint() {
     const f = F(), d = D(), A = f.king.act, p = hands.onPad, n = A?.name; if (mode === 'watch') return ''; if (d.mode === 'kneel') return d.may ? key('left click', 'X', p) + 'climb his sword arm' : 'he is down. run to his sword'; if (d.mode !== 'fight') return ''; if (A && seen.A !== A) { seen.A = A; seen[n] = (seen[n] ?? 0) + 1; }
-    if (n === 'stomp' && A.t < 2.3 && !(told.ring > 0)) return key('F', 'A', p) + 'jump over the ring'; if (/smash|sweep|combo/.test(n) && A.t < 2.1 && !(told.parry > 3) && (seen.smash ?? 0) + (seen.sweep ?? 0) + (seen.combo ?? 0) < 7) return key('right click', 'LB', p) + 'as his sword reaches you'; if (/reel|stagger/.test(n) && !(told.cut > 5)) return key('left click', 'X', p) + 'cut him while he is off balance'; if (n === 'grab' && A.t < 1.6 && seen.grab < 3) return key('space', 'B', p) + 'roll away from his hand'; if (f.hp < 45 && f.heals === 3) return key('R', 'd-pad', p) + 'heal'; return '';
+    if (n === 'stomp' && A.t < 2.3 && knows.jump < 2) return key('F', 'A', p) + 'jump over the ring'; if (/smash|sweep|combo/.test(n) && A.t < 2.1 && knows.parry < 2 && (seen.smash ?? 0) + (seen.sweep ?? 0) + (seen.combo ?? 0) < 7) return key('right click', 'LB', p) + 'as his sword reaches you'; if (/reel|stagger/.test(n) && knows.cut < 2 && A.t < 1.8) return key('left click', 'X', p) + 'cut him while he is off balance'; if (n === 'grab' && A.t < 1.6 && seen.grab < 3 && knows.roll < 2) return key('space', 'B', p) + 'roll away from his hand'; if (f.hp < 45 && f.heals === 3 && knows.heal < 2) return key('R', 'd-pad', p) + 'heal'; return '';
   }
   // ---- every frame
   const frame = (dt) => {

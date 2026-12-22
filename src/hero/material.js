@@ -113,7 +113,7 @@ fn heroNor(p: vec3f, n: vec3f, m0: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, 
 export function heroMaterial({ skin, noise }) {
   const m = new ThinMaterial(), pos = attribute('position', 'vec3'), nor = attribute('normal', 'vec3'), info = attribute('aInfo', 'vec4');
   // glint: his star answers the light
-  const M = skin.matrix(attribute('aBone', 'uvec4'), attribute('aWeight', 'vec4')), u = { flash: uniform(0), glint: uniform(0) };
+  const M = skin.matrix(attribute('aBone', 'uvec4'), attribute('aWeight', 'vec4')), u = { flash: uniform(0), glint: uniform(0), wet: uniform(new THREE.Vector2()) };
   m.positionNode = Fn(() => M.toVar().mul(vec4(pos, 1)).xyz)();
   const c0 = varying(M.element(0).xyz), c1 = varying(M.element(1).xyz), c2 = varying(M.element(2).xyz);
   const P = varying(pos), N = normalize(varying(nor)).toVar(), I = varying(info.xy);
@@ -130,7 +130,8 @@ export function heroMaterial({ skin, noise }) {
   const nf = wgslFn('fn heroN2(p: vec3f, n: vec3f, m0: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, k: vec4f) -> vec3f { return heroNor(p, n, m0, a, b, c, d, k); }', [cloth]);
   const bent = nf({ p: P, n: N, m0: id, a, b, c, d: dent, k }).toVar(), is = (q) => id.sub(q).abs().lessThan(0.5), edge = float(0);
   const fray = wgslFn('fn heroFray(p: vec3f, m0: f32, tex: texture_2d<f32>, s: sampler) -> f32 { let an = atan2(abs(p.x) - 0.085, p.z - 0.016); let y = p.y / 1.05 - 0.644 - 0.0125 * sin(an * 3.0 + p.x * 9.0); let t = textureSample(tex, s, vec2f(an * 3.1, p.y * 0.5)).g; let t2 = textureSample(tex, s, vec2f(an * 0.35, 0.3)).b; return select(1.0, y - 0.030 * t * t - 0.050 * smoothstep(0.55, 0.8, t2), m0 > 0.5 && m0 < 1.5 && p.y < 0.80 && abs(p.x) < 0.30); }')({ p: P, m0: id, tex: noi, s });
-  m.colorNode = mix(col.xyz.mul(rim.mul(0.7).add(0.3)), vec3(0.70, 0.71, 0.74), cut.mul(0.85)).mul(edge.mul(0.75).oneMinus()); m.roughnessNode = mix(col.w, float(0.24), cut);
+  const wet = smoothstep(u.wet.x.add(0.05), u.wet.x.sub(0.05), P.y.add(b.g.sub(0.5).mul(0.10))).mul(u.wet.y).toVar();
+  m.colorNode = mix(col.xyz.mul(wet.mul(-0.52).add(1)).mul(rim.mul(0.7).add(0.3)), vec3(0.70, 0.71, 0.74), cut.mul(0.85)).mul(edge.mul(0.75).oneMinus()); m.roughnessNode = mix(mix(col.w, float(0.24), cut), float(0.30), wet.mul(0.8));
   m.metalnessNode = is(3).or(is(6)).or(is(10)).select(0.74, 0);
   const world = (v) => normalize(c0.mul(v.x).add(c1.mul(v.y)).add(c2.mul(v.z)));
   m.normalNode = transformNormalToView(world(bent));

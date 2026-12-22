@@ -9,7 +9,7 @@ import { createUI, showFallback, hideAll } from './ui/ui.js';
 import { runGame } from './ui/game.js';
 import { Score } from './audio/score.js';
 import { Between, STEP } from './core/between.js';
-import { seed } from './core/chance.js';
+import { seed, aside } from './core/chance.js';
 import { Notes, row } from './core/notes.js';
 import { Player } from './fight/player.js';
 import { Pace, STEPS, strength } from './core/pace.js';
@@ -83,7 +83,7 @@ async function main() {
   const again = (rec) => { const P = new Player(); begin({ intro: rec.intro, pilot: P, once: rec.seed, from: rec.from }); if (rec.dust !== undefined) world.rubble.amount = rec.dust; const at = new Map(rec.keys.map(([k, ...e]) => [k, e])), go = P.step.bind(P); P.step = (h) => { const e = at.get(play.k); P.queue = e ? e.map((x) => [...x]) : []; go(h); }; };
   /** A fight without pictures, as fast as the machine can think: how hard is he? */
   const sim = ({ skill = 0.7, max = 420, pilot = null, once } = {}) => { begin({ intro: false, pilot: pilot ?? new Auto({ skill }), once }); const F = play.fight, C = play.check; let t = 0; while (t < max && !['lost', 'climb'].includes(C.mode)) { tick(false); t += STEP; } return { end: C.mode, t: +F.t.toFixed(0), hp: Math.round(F.hp), stone: Math.round(F.stone), ...C.count, by: C.log.filter((l) => /HURT/.test(l[1])).map((l) => l[1].slice(5)).join(' '), moves: C.log.map((l) => l[1]).filter((n) => /^(smash|sweep|combo|stomp|grab|throw|leap)$/.test(n)).length }; };
-  Object.assign(window.__mk, { play, step, tick, begin, sim, listen, pace, config, STEPS, strength, ...(import.meta.env.MODE === 'test' ? { again, row, seed, Player, Auto, between: () => play.between } : {}) }); if (config.params.has('check')) begin();
+  Object.assign(window.__mk, { play, step, tick, begin, sim, listen, pace, config, STEPS, strength, ...(import.meta.env.MODE === 'test' ? { again, row, seed, aside, Player, Auto, between: () => play.between } : {}) }); if (config.params.has('check')) begin();
   else if (!config.params.has('hold')) { ui?.loading(0.91, 'warm'); await warm(); if (auto) await trial(); }
   place([0, 1.8, 34, 0, 6, -20, 50]);
   // fixed cameras for the world-check tool

@@ -6,6 +6,7 @@ import { Eye } from './camera.js';
 import { angle } from '../hero/hero.js';
 import { LAYER } from '../lib/globals.js';
 import { R } from '../core/chance.js';
+import { WATER } from '../world/ground.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), e = V(), UP = new THREE.Vector3(0, 1, 0);
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x)), lerp = (x, y, t) => x + (y - x) * t, ss = (l, h, x) => { const t = clamp((x - l) / (h - l), 0, 1); return t * t * (3 - 2 * t); };
@@ -20,11 +21,17 @@ export class Fight {
     this.near = {}; this.sw = [V(), V()]; this.old = [V(), V()]; this.hs = [0.35, 0.68, 1].map(() => ({ p: V(), o: V() })); this.sounds = []; this.on = null;
     this.crust.onLand = (p, v) => { if (this.sub++ % 2 === 0) { this.fx.crumble(p, UP, 0.7 + v * 0.06); this.world.marks.press(p.x, p.z, p.x + 0.1, p.z, 1.6, 0.9); } };
     world.rubble.onHit = (B, v) => { if (B.size > 0.3 && this.sub++ % 2 === 0) this.fx.crumble(B.p, UP, clamp(B.size * v * 0.10, 0.2, 1.4)); };
-    this.reset();
+    this.hero.fell = (f, v) => this.stepped(f.p, v); this.reset();
+  }
+  /** His foot comes down: on turf, or into the river. */
+  stepped(p, v) {
+    const deep = WATER - this.heightAt(p.x, p.z), k = clamp(v / 7, 0.15, 1.1); if (this.aloft) return this.sound('hero-step', p, 0.3 + 0.4 * k);
+    if (deep > 0.03) { a.set(p.x, WATER + 0.02, p.z); this.fx.splash(a, 0.16 + 0.26 * k); this.world.river.ripple(p.x, p.z, 0.5 + 0.6 * k); this.sound('hero-wade', a, 0.4 + 0.6 * k); return; }
+    this.sound('hero-step', p, 0.25 + 0.5 * k); if (v > 3) { a.copy(p); a.y += 0.06; this.fx.burst(2, 3, a, 0.15, UP, 1.6, 1, 0.8, 0.05, { drag: 1.6, weight: 0.4, spin: 6 }); if (v > 6) this.fx.burst(5, 3, a, 0.12, UP, 2.2, 0.8, 0.7, 0.022, { drag: 0.4, weight: 1, spin: 6 }); }
   }
   /** awake: he stands already. keep: the warrior goes on from where he is (out of the menu into the valley) */
   reset({ awake = false, keep = false } = {}) {
-    this.missile = null; this.fx.clear(); this.steel.pts.length = this.slab.pts.length = 0; this.world.rubble.restore(); for (const C of this.world.columns) C.down = false; this.rumbleFor = 0; this.flash = 0; this.hero.stand?.(null); this.eye.rise = 0;
+    this.missile = null; this.wet = this.wetTo = 0; this.fx.clear(); this.steel.pts.length = this.slab.pts.length = 0; this.world.rubble.restore(); for (const C of this.world.columns) C.down = false; this.rumbleFor = 0; this.flash = 0; this.hero.stand?.(null); this.eye.rise = 0;
     this.t = 0; this.beat = 0; this.touch = null; this.closest = 9; this.stop = 0; this.slow = 1; this.slowFor = 0; this.sub = 0; this.life = 0; this.open = 0; this.lifeTo = 0; this.openTo = 0; this.rumble = 0; this.hits = 0; this.over = false; this.aloft = false; this.hitBy = null; this.shedding = 0; this.wide = 0;
     this.world.growth.flow.value = 1; this.hp = 100; this.heals = 3; this.stone = 100; this.balance = 0; this.turnedCount = 0; this.phase = 1; this.waves = []; this.pending = null; this.sinceHurt = 9; this.heat = this.heatTo = 0.22; this.dropMissile(); this.held = null; this.king.pose.free = null; this.world.growth.bloom.value = 0; this.world.green.value = 0; this.hero.mood && Object.assign(this.hero.mood, { hurt: 0, tired: 0, glad: 0, fierce: 0, spent: 0 });
     if (awake) { this.king.place(0, -14, 0); this.crust.reset(); this.crust.mesh.visible = this.world.crustTurf.group.visible = false; this.life = this.lifeTo = 1; this.open = this.openTo = 1; }
@@ -43,7 +50,7 @@ export class Fight {
     if (n === 'eyes') { this.openTo = 1; this.lifeTo = 0.75; }
     if (n === 'crack') { this.wide = 0.22; this.rumble = 0.5; this.eye.shake(0.5); this.crust.mat.userData.u.heat.value = 0.9; for (const t of this.crust.bits) if (R() < 0.7) { this.fx.crumble(a.copy(t.p), UP, 0.9); } W.meadow.gust(K.pose.x, K.pose.z, 0.7); }
     if (n === 'shed') { this.eye.shake(0.45); this.crust.shed(v, (t) => { this.fx.crumble(t.p, b.copy(t.p).sub(a.set(K.pose.x, t.p.y - 2, K.pose.z)).normalize(), 1.5); }); this.loosen(10, 1.4); }
-    if (n === 'step') { const f = K.feet[v.foot]; this.fx.footfall(f.p, 1.1 * v.power); W.marks.cut(f.p.x, f.p.z, f.p.x + 0.1, f.p.z + 0.1, 0.95, 2.4 * v.power, 0.7); W.marks.press(f.p.x, f.p.z, f.p.x + 0.1, f.p.z, 3.2, 1); W.meadow.gust(f.p.x, f.p.z, 0.45 * v.power); this.eye.shake(0.52 * v.power * far); this.loosen(4); }
+    if (n === 'step') { const f = K.feet[v.foot]; if (WATER - H(f.p.x, f.p.z) > 0.05) { a.copy(f.p).setY(WATER); this.fx.splash(a, 1.5 * v.power); W.river.ripple(a.x, a.z, 2); } this.fx.footfall(f.p, 1.1 * v.power); W.marks.cut(f.p.x, f.p.z, f.p.x + 0.1, f.p.z + 0.1, 0.95, 2.4 * v.power, 0.7); W.marks.press(f.p.x, f.p.z, f.p.x + 0.1, f.p.z, 3.2, 1); W.meadow.gust(f.p.x, f.p.z, 0.45 * v.power); this.eye.shake(0.52 * v.power * far); this.loosen(4); }
     if (n === 'tear') { K.blade(a, b); for (let i = 0; i < 8; i++) this.fx.burst(5, 8, c.lerpVectors(a, b, i / 7), 0.7, UP, 4.5, 0.8, 1.2, 0.09, { drag: 0.3, weight: 1, spin: 8 }); this.fx.slam(a.x, a.z, b.x, b.z); W.marks.cut(a.x, a.z, b.x, b.z, 0.75, 1.8, 0.8); this.eye.shake(0.4); }
     if (n === 'roar') { this.lifeTo = 1.25; W.meadow.gust(K.pose.x, K.pose.z, 1.5); this.rumble = 0.75; this.rumbleFor = 1.5; this.loosen(16, 1.4); this.fx.ring(K.pose, 44, 3.5, 13, 1.1, 2.4); }
     if (n === 'heave') this.loosen(6); if (n === 'swing') { this.loosen(4, 1.6); }
@@ -51,9 +58,9 @@ export class Fight {
       for (let i = 0; i < 12; i++) { const u = R(), s = R() < 0.5 ? -1 : 1; e.set(lerp(x0, b.x, u), 0, lerp(z0, b.z, u)); e.y = H(e.x, e.z) + 0.25; W.rubble.add(['lump', 'slab', 'shard'][i % 3], { p: e, size: 0.12 + R() ** 2 * 0.28, fresh: 0.7, v: c.set(-d.z * s * (1.5 + R() * 4) + (R() - 0.5) * 2, 3 + R() * 4.5, d.x * s * (1.5 + R() * 4) + (R() - 0.5) * 2), w: new THREE.Vector3(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5) }); } this.topple(x0, z0, b.x, b.z); }
     if (n === 'pull') { K.blade(a, b); this.fx.burst(5, 40, c.lerpVectors(a, b, 0.75), 2.2, UP, 4, 0.9, 1.1, 0.08, { drag: 0.3, weight: 1, spin: 8 }); this.eye.shake(0.2); }
     if (n === 'parried') { this.loosen(14, 1.8); this.eye.shake(0.75); } if (n === 'hurt') { this.loosen(12, 1.6); this.lifeTo = 1.5; }
-    if (n === 'stomp') { const f = K.feet[v.foot].p; this.fx.footfall(f, 2.1); W.marks.cut(f.x, f.z, f.x + 0.1, f.z + 0.1, 1.5, 4.2, 1); W.marks.press(f.x, f.z, f.x + 0.1, f.z, 6, 1); W.meadow.gust(f.x, f.z, 1.4); this.eye.shake(lerp(0.6, 0.95, far)); this.eye.push(UP, 8 * far); this.hold(0.05); this.loosen(10, 1.6); this.wave(f, 13, 26, 27); if (this.flat(f, 2.6)) this.meets('stomp', 38, f); }
+    if (n === 'stomp') { const f = K.feet[v.foot].p; this.fx.footfall(f, 2.1); W.marks.cut(f.x, f.z, f.x + 0.1, f.z + 0.1, 1.5, 4.2, 1); W.marks.press(f.x, f.z, f.x + 0.1, f.z, 6, 1); W.meadow.gust(f.x, f.z, 1.4); this.eye.shake(lerp(0.6, 0.95, far)); this.eye.push(UP, 8 * far); this.hold(0.05); this.loosen(10, 1.6); this.wave(f, 13, 26, 27); if (this.flat(f, 2.6)) { this.waves[this.waves.length - 1].hit = true; this.meets('stomp', 38, f); } }
     if (n === 'jump') { this.loosen(12, 1.8); this.eye.shake(0.4 * far); for (const f of Object.values(K.feet)) this.fx.footfall(f.p, 1.5); W.meadow.gust(K.pose.x, K.pose.z, 1.2); }
-    if (n === 'land') { for (const f of Object.values(K.feet)) { this.fx.footfall(f.p, 2.0); W.marks.cut(f.p.x, f.p.z, f.p.x + 0.1, f.p.z + 0.1, 1.3, 4, 1); } W.marks.press(K.pose.x, K.pose.z, K.pose.x + 0.1, K.pose.z, 8, 1); W.meadow.gust(K.pose.x, K.pose.z, 1.8); this.eye.shake(1); this.eye.push(UP, 11 * far); this.hold(0.06); this.loosen(16, 1.8); this.wave(K.pose, 12, 18, 24); if (this.flat(K.pose, 3.6)) this.meets('leap', 40, K.pose); }
+    if (n === 'land') { for (const f of Object.values(K.feet)) { this.fx.footfall(f.p, 2.0); W.marks.cut(f.p.x, f.p.z, f.p.x + 0.1, f.p.z + 0.1, 1.3, 4, 1); } W.marks.press(K.pose.x, K.pose.z, K.pose.x + 0.1, K.pose.z, 8, 1); W.meadow.gust(K.pose.x, K.pose.z, 1.8); this.eye.shake(1); this.eye.push(UP, 11 * far); this.hold(0.06); this.loosen(16, 1.8); this.wave(K.pose, 12, 18, 24); if (this.flat(K.pose, 3.6)) { this.waves[this.waves.length - 1].hit = true; this.meets('leap', 40, K.pose); } }
     if (n === 'lift') { K.pose.rig.point('handL', 4.95, 3.7, 0.7, a); this.missile = { B: W.rubble.add('boulder', { p: a, size: 1.05, loose: true, fresh: 0.25 }), state: 'hand', t: 0 }; this.fx.burst(5, 50, a, 1.4, UP, 5, 0.8, 1.2, 0.09, { drag: 0.3, weight: 1, spin: 8 }); this.fx.burst(0, 8, a, 1.0, UP, 2, 1, 1.5, 0.6, { drag: 2, weight: 0.04, grow: 2 }); W.marks.cut(a.x, a.z, a.x + 0.1, a.z + 0.1, 1.2, 2.5, 1); this.eye.shake(0.3 * far); }
     if (n === 'throw') this.launch();
     if (n === 'crush') this.bruise(14); if (n === 'fling') this.letGo();
@@ -104,18 +111,20 @@ export class Fight {
     this.hurt(P.kind, P.dmg, P.from);
   }
   /** Takes strength away without moving him. */
-  bruise(x, soft = false) { this.hp -= x; this.sinceHurt = 0; this.hero.mood.hurt = Math.max(this.hero.mood.hurt, soft ? 0.5 : 1); this.stat?.('taken', x); if (this.hp <= 0) this.fallen(); }
+  bruise(x, soft = false) { if (this.over) return; this.hp -= x; this.sinceHurt = 0; this.hero.mood.hurt = Math.max(this.hero.mood.hurt, soft ? 0.5 : 1); this.stat?.('taken', x); if (this.hp <= 0) this.fallen(); }
   hurt(kind, dmg, from) {
     const h = this.hero; this.log?.push([+this.t.toFixed(2), 'HURT ' + kind]); this.hold(0.09); this.eye.shake(0.7); a.set(h.pos.x - from.x, 0, h.pos.z - from.z).normalize(); this.eye.push(a, 5); this.fx.burst(0, 5, b.copy(h.pos).setY(h.pos.y + 0.8), 0.4, UP, 2, 1.2, 0.9, 0.35, { drag: 2, weight: 0.04, grow: 1.8 }); this.fx.burst(1, 10, b, 0.3, UP, 5, 1, 0.9, 0.03, { drag: 0.5, weight: 1, spin: 9 }); this.sound('hurt', h.pos, dmg / 30);
     this.brain?.hurt?.(kind); this.hp -= dmg; this.sinceHurt = 0; h.mood.hurt = 1; if (this.hp <= 0) return this.fallen(); h.play(dmg >= 24 ? 'knock' : 'hit', Math.atan2(from.x - h.pos.x, from.z - h.pos.z));
   }
-  fallen() { if (this.over) return; this.hp = 0; this.over = true; if (this.held) { this.held = null; this.hero.act.path = null; } this.hero.play('fall'); this.slowly(0.35, 1.1); this.sound('fallen', this.hero.pos, 1); this.brain?.lost?.(); }
+  fallen() { if (this.over) return; this.hp = 0; this.over = true; if (this.held) { this.held = null; this.cast('dropped', 5); } else if (this.hero.act?.name !== 'dropped') this.hero.play('fall'); this.slowly(0.35, 1.1); this.sound('fallen', this.hero.pos, 1); this.brain?.lost?.(); }
   /** The left hand closes. */
   grabbing() {
     const K = this.king, A = K.act; if (this.held || this.over || A?.name !== 'grab' || A.t < 1.36 || A.t > 1.64 || this.brain?.safe) return; K.pose.rig.point('handL', 4.95, 3.7, 0.7, a); const h = this.hero, H = h.act; if (H?.c.safe && H.t >= H.c.safe[0] && H.t <= H.c.safe[1]) return;
-    if (Math.hypot(a.x - h.pos.x, a.z - h.pos.z) < 1.75 && a.y - h.pos.y < 3.4) { this.held = true; K.play('squeeze'); h.play('held', h.yaw, { path: () => { K.pose.rig.point('handL', 4.55, 3.75, 0.75, e); e.y -= 1.0; return e; } }); this.eye.shake(0.5); this.hold(0.06); this.log?.push([+this.t.toFixed(2), 'HURT grab']); this.brain?.hurt?.('grab'); this.sound('grab', h.pos, 1); this.bruise(8); }
+    if (Math.hypot(a.x - h.pos.x, a.z - h.pos.z) < 1.75 && a.y - h.pos.y < 3.4) { this.held = true; K.play('squeeze'); const p0 = h.pos.clone(); h.play('held', h.yaw, { path: (t) => { K.pose.rig.point('handL', 4.55, 3.75, 0.75, e); e.y -= 1.0; return t < 0.14 ? e.lerpVectors(p0, d.copy(e), ss(0, 0.14, t)) : e; } }); this.eye.shake(0.5); this.hold(0.06); this.log?.push([+this.t.toFixed(2), 'HURT grab']); this.brain?.hurt?.('grab'); this.sound('grab', h.pos, 1); this.bruise(8); }
   }
-  letGo() { if (!this.held) return; this.held = null; if (this.over) return; const h = this.hero, K = this.king, p0 = h.pos.clone(), yaw = K.pose.yaw, r = 11, p1 = V().set(p0.x + Math.sin(yaw) * r, 0, p0.z + Math.cos(yaw) * r); p1.y = this.heightAt(p1.x, p1.z); const T = 0.76, vy = (p1.y - p0.y + 4.905 * T * T) / T, o = V(); h.play('flung', yaw, { path: (t) => (t < T ? o.set(lerp(p0.x, p1.x, t / T), p0.y + vy * t - 4.905 * t * t, lerp(p0.z, p1.z, t / T)) : null) }); this.sound('fling', p0, 1); this.bruise(16); }
+  letGo() { if (!this.held) return; this.held = null; if (this.over) return; this.sound('fling', this.hero.pos, 1); this.cast(this.hp > 16 ? 'flung' : 'dropped', 11); this.bruise(16); }
+  /** Out of his hand, through the air, onto the grass. */
+  cast(name, r) { const h = this.hero, K = this.king, p0 = h.pos.clone(), yaw = K.pose.yaw, p1 = V().set(p0.x + Math.sin(yaw) * r, 0, p0.z + Math.cos(yaw) * r); p1.y = this.heightAt(p1.x, p1.z); const T = 0.76, vy = (p1.y - p0.y + 4.905 * T * T) / T, o = V(); h.play(name, yaw, { path: (t) => (t < T ? o.set(lerp(p0.x, p1.x, t / T), p0.y + vy * t - 4.905 * t * t, lerp(p0.z, p1.z, t / T)) : null) }); }
   /** What he wore for a thousand years comes off at once. */
   shedArmour() {
     const K = this.king; this.phase = 2; this.heatTo = 1; this.heat = 1.6; this.lifeTo = 1.4; this.eye.shake(1); this.hold(0.08); let n = 0; for (let i = 0; i < K.nPlates; i++) { const P = K.plates[i]; if (P.broken || P.p.y < 1.2 || P.p.y > 11.6) continue; if (R() > (P.p.z > 0 ? 0.46 : 0.22)) continue; P.broken = true; this.world.skin.plates[i] = 1; K.platePlace(i, a); b.set(a.x - K.pose.x, 1.5, a.z - K.pose.z).normalize(); this.fx.crumble(a, b, 0.9); if (n++ < 26) this.world.rubble.add(['slab', 'lump', 'shard'][n % 3], { p: a.addScaledVector(b, 0.5), size: 0.28 + R() * 0.45, glow: 0.7, fresh: 0.7, v: c.copy(b).multiplyScalar(4 + R() * 7).setY(2 + R() * 6), w: new THREE.Vector3(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5) }); }
@@ -161,12 +170,19 @@ export class Fight {
   turned(p) {
     const K = this.king; const q = this.hero.along(0.55, V()); a.copy(q).sub(p).setY(0.4).normalize(); this.fx.parry(q, a.set(K.pose.x - q.x, 3, K.pose.z - q.z).normalize()); this.hero.play('turned', Math.atan2(K.pose.x - this.hero.pos.x, K.pose.z - this.hero.pos.z)); this.hero.glint = 1; this.turnedCount++; K.play('reel'); this.hold(0.17); this.slowly(0.42, 0.55); this.eye.shake(0.9); this.eye.push(b.set(this.hero.pos.x - K.pose.x, 0, this.hero.pos.z - K.pose.z).normalize(), 7); this.fx.ring(this.hero.pos, 14, 1.0, 9, 0.26, 0.9); this.world.marks.press(q.x, q.z, q.x + 0.1, q.z, 3.6, 1); this.world.meadow.gust(q.x, q.z, 1.0); this.sound('parry', q, 1); this.brain?.parried?.('blade');
   }
+  /** The river on him: white water round his legs, wet leather, drops from the hem for a while. */
+  soak(dt) {
+    const h = this.hero, r = this.world.river, deep = this.aloft ? 0 : Math.max(0, WATER - this.heightAt(h.pos.x, h.pos.z)); h.wade = clamp(deep / 0.5, 0, 1); if (deep > 0.02) { this.wetTo = Math.max(this.wetTo ?? 0, deep + 0.10 + 0.02 * h.speed); this.wet = Math.min(1, (this.wet ?? 0) + dt * 4); } else this.wet = Math.max(0, (this.wet ?? 0) - dt / 14); if (!this.wet) this.wetTo = 0; h.u.wet.value.set(this.wetTo ?? 0, this.wet ?? 0);
+    ['L', 'R'].forEach((s, i) => { const f = h.feet[s].p, d = this.aloft ? 0 : WATER - this.heightAt(f.x, f.z), q = d > 0.02 && f.y < WATER ? 1 : 0, L = r.legs[i]; L.x = f.x; L.y = f.z; L.z = lerp(L.z, q, 1 - Math.exp(-dt * 14)); L.w = clamp(h.speed / 3, 0.25, 1); });
+    if (this.wet > 0.1 && this.beats && Math.random() < 0.35 * this.wet * (h.speed > 1 ? 1 : 0.4)) { const C = h.cape, k = ((C.rows - 1) * C.cols + Math.floor(Math.random() * C.cols)) * 3; this.fx.add(3, b.set(C.shown[k], C.shown[k + 1], C.shown[k + 2]), c.copy(h.vel).multiplyScalar(0.5).setY(-0.3), 0.6, 0.016, { drag: 0.4, weight: 1 }); }
+  }
   slowly(rate, time) { this.slow = rate; this.slowFor = time; }
   /** Nobody walks through him or through a column. */
-  bounds() {
-    if (this.held || this.aloft || this.hero.act?.path) return; const h = this.hero.pos; const push = (dx, dz) => { h.x += dx; h.z += dz; if (this.hero.act) { this.hero.act.start.x += dx; this.hero.act.start.z += dz; for (const P of Object.values(this.hero.act.plant)) { P.p.x += dx; P.p.z += dz; } } };
-    for (const y of [0.5, 1.2]) { const n = this.king.near(a.set(h.x, h.y + y, h.z), this.near); if (n.d < 0.42) { b.copy(n.n).setY(0); const l = b.length(); if (l > 0.1) push((b.x / l) * (0.42 - n.d), (b.z / l) * (0.42 - n.d)); } }
-    for (const C of this.world.columns) if (!C.down) { const dx = h.x - C.x, dz = h.z - C.z, l = Math.hypot(dx, dz); if (l < 1.65) push((dx / l) * (1.65 - l), (dz / l) * (1.65 - l)); } const r = Math.hypot(h.x, h.z); if (r > 45) push(-h.x * (1 - 45 / r), -h.z * (1 - 45 / r)); h.y = Math.max(h.y, this.heightAt(h.x, h.z));
+  bounds(dt = 1 / 60) {
+    if (this.held || this.aloft || this.hero.act?.path) return; const h = this.hero.pos; let px = 0, pz = 0, kx = 0, kz = 0; const push = (dx, dz) => { px += dx; pz += dz; }, move = (dx, dz) => { h.x += dx; h.z += dz; if (this.hero.act) { this.hero.act.start.x += dx; this.hero.act.start.z += dz; for (const P of Object.values(this.hero.act.plant)) { P.p.x += dx; P.p.z += dz; } } };
+    for (const y of [0.5, 1.2]) { const n = this.king.near(a.set(h.x, h.y + y, h.z), this.near); if (n.d < 0.42) { b.copy(n.n).setY(0); const l = b.length(); if (l > 0.1) { kx += (b.x / l) * (0.42 - n.d); kz += (b.z / l) * (0.42 - n.d); } } }
+    { const S = (this.shove ??= { x: 0, z: 0 }), l = Math.hypot(kx, kz), q = l > 0.092 ? 0.092 / l : 1, k = 1 - Math.exp(-dt * 45); S.x += (kx * q - S.x) * k; S.z += (kz * q - S.z) * k; if (l > 0 || Math.hypot(S.x, S.z) > 0.004) push(S.x, S.z); }   // between two of his limbs one is not shaken to and fro
+    for (const C of this.world.columns) if (!C.down) { const dx = h.x - C.x, dz = h.z - C.z, l = Math.hypot(dx, dz); if (l < 1.65) push((dx / l) * (1.65 - l), (dz / l) * (1.65 - l)); } const r = Math.hypot(h.x, h.z); if (r > 45) push(-h.x * (1 - 45 / r), -h.z * (1 - 45 / r)); const l = Math.hypot(px, pz), most = 11 * dt + 0.001; if (l > 1e-6) { const q = Math.min(1, most / l); move(px * q, pz * q); } h.y = Math.max(h.y, this.heightAt(h.x, h.z));
   }
   /** One step of real time. brain gives what everybody wants. */
   update(real) {
@@ -175,8 +191,8 @@ export class Fight {
     this.fx.update(this.t); this.t += dt; this.steel.live = this.slab.live = false; const K = this.king, W = this.world, want = this.brain?.think(dt, this) ?? {}, hero = this.hero;
     if (this.rumbleFor > 0) { this.rumbleFor -= dt; if (this.rumbleFor <= 0) this.rumble = 0; } if (this.rumble > 0) this.eye.trauma = Math.max(this.eye.trauma, this.rumble); if (K.act?.name === 'wake' && K.act.t > 6) this.rumble = this.rumbleFor > 0 ? this.rumble : 0;
     K.update(dt, { target: want.target ?? null, walk: want.walk ?? 0, look: want.look ?? null, events: this.kingEvent });
-    hero.update(dt, { move: want.move ?? [0, 0], run: want.run ?? 1, face: want.face ?? null, look: want.heroLook ?? null, guard: !!want.guard, calm: want.calm ?? 0, wind: W.breeze, time: this.t, events: this.heroEvent }); this.bounds();
-    this.sinceHurt += dt; const M = hero.mood, low = 1 - this.hp / 100; M.tired = lerp(M.tired, this.over ? 1 : clamp(low * 1.15 - 0.25, 0, 0.85), 1 - Math.exp(-dt * 1.5)); if (want.fierce !== undefined) M.fierce = lerp(M.fierce, want.fierce, 1 - Math.exp(-dt * 3)); M.glad = lerp(M.glad, want.glad ?? 0, 1 - Math.exp(-dt * 1.5)); M.spent = want.spent ?? 0;
+    hero.update(dt, { move: want.move ?? [0, 0], run: want.run ?? 1, face: want.face ?? null, look: want.heroLook ?? null, guard: !!want.guard, calm: want.calm ?? 0, wind: W.breeze, time: this.t, events: this.heroEvent }); this.bounds(dt);
+    this.soak(dt); this.sinceHurt += dt; const M = hero.mood, low = 1 - this.hp / 100; M.tired = lerp(M.tired, this.over ? 1 : clamp(low * 1.15 - 0.25, 0, 0.85), 1 - Math.exp(-dt * 1.5)); if (want.fierce !== undefined) M.fierce = lerp(M.fierce, want.fierce, 1 - Math.exp(-dt * 3)); M.glad = lerp(M.glad, want.glad ?? 0, 1 - Math.exp(-dt * 1.5)); M.spent = want.spent ?? 0;
     this.heat = lerp(this.heat, this.heatTo, 1 - Math.exp(-dt * 1.2)); for (const m of [W.king, W.core, W.sockets]) m.material.userData.u.heat.value = this.heat;
     this.brush(); this.strikes(); this.threat(); this.grabbing(); this.carrying(dt); this.waving(dt); this.settle(dt); const A = hero.act; if (A?.c.active && A.t > A.c.active[0] - 0.015 && A.t < A.c.active[1] + 0.02) this.steel.push(hero.along(0, a), hero.along(1, b), this.t);
     this.crust.wide = lerp(this.crust.wide, this.wide, 1 - Math.exp(-dt * 7)); this.crust.update(dt, this.t);
@@ -188,7 +204,9 @@ export class Fight {
   trails(t) { this.fx.update(t); this.king.blade(c, d); this.slab.update(t, c, d); this.steel.update(t, this.hero.along(0, a), this.hero.along(1, b)); }
   /** What the eye must not have between itself and the warrior: his legs, his arms, his sword. */
   /** Loose stone big enough to stand between the eye and the warrior, as short thick lines. */
-  boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; out.push(L); } return out; }
+  boulders() { const h = this.hero.pos, out = (this.loose ??= []); out.length = 0; for (const B of this.world.rubble.bodies) { if (B.gone || B.reach < 0.75 || B.tag && !B.tag.down) continue; const dx = B.p.x - h.x, dz = B.p.z - h.z; if (dx * dx + dz * dz > 170) continue; const L = (B.line ??= { a: B.p, b: new THREE.Vector3(), r: 0 }); L.b.copy(B.p); L.b.y += 0.05; L.r = B.reach * 0.72; L.v = B.awake ? B.v : null; out.push(L); } return out; }
+  /** The same without the arm that holds him. */
+  trunk() { return (this.core ??= this.king.limbs.filter((L) => !/^(hand|fore|arm)L/.test(L.bone))); }
   solids() { this.lines ??= [...this.king.limbs, { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.75 }]; const L = this.lines[this.lines.length - 1]; this.king.blade(L.a, L.b); return this.lines; }
   top() { return this.king.pose.rig.point('head', 0, 15.6, 1, a).y; }
 }

@@ -30,10 +30,12 @@ export class King {
   spot(x, z, out = new THREE.Vector3()) { this.pose.toWorld(x, 0, z, out); out.y = this.heightAt(out.x, out.z); return out; }
   play(name, { cut = false, aim = null, rate = 1 } = {}) {
     const C = CLIPS[name]; Object.assign(this.from, this.ch); this.mix = cut ? 1 : 0; this.blendTime = name === 'reel' || name === 'stagger' || name === 'squeeze' ? 0.12 : name === 'rest' ? 0.3 : 0.4;
-    this.act = { c: C, name, t: 0, rate, first: C.sample(0, {}), aim, plant: { L: { p: this.feet.L.p.clone(), yaw: this.feet.L.yaw }, R: { p: this.feet.R.p.clone(), yaw: this.feet.R.yaw } } };
+    this.act = { c: C, name, t: 0, rate, first: C.sample(0, {}), aim, plant: { L: this.planted('L'), R: this.planted('R') } };
     // where the key poses expect the feet against where they are: his hips stay over his real feet
     this.gait = 0; this.speed = 0; for (const f of Object.values(this.feet)) f.on = true;
   }
+  /** A foot that is in the air as he begins something is set down from there, not dropped. */
+  planted(s) { const f = this.feet[s]; return { p: f.p.clone(), yaw: f.yaw, pitch: f.pitch, up: f.on ? 0 : Math.max(0, f.p.y - this.heightAt(f.p.x, f.p.z)) }; }
   /** target: { x, z } to face; walk: speed wanted toward it. */
   update(dt, { target = null, walk = 0, look = null, events = () => {} } = {}) {
     this.t += dt; const P = this.pose, ch = this.out;
@@ -55,13 +57,13 @@ export class King {
     if (A.c.aims && target) { const dx = target.x - P.x, dz = target.z - P.z, s0 = Math.sin(P.yaw), k0 = Math.cos(P.yaw), lx = dx * k0 - dz * s0, lz = dx * s0 + dz * k0, l = Math.hypot(lx, lz) || 1, r = clamp(l, 4.6, 8.6); if (A.t < A.c.aims || !A.hand) A.hand = [clamp((lx / l) * r, -3.4, 4.6), Math.max(3.2, (lz / l) * r)]; ch.gxL = A.hand[0]; ch.gzL = A.hand[1]; }
     if (A.c.fly && A.goal) { const [f1, f2] = A.c.fly, u = clamp((A.t - f1) / (f2 - f1), 0, 1), w = clamp((t0 - f1) / (f2 - f1), 0, 1), e = u - w, dx = (A.goal.x) * e, dz = (A.goal.z) * e; P.x += dx; P.z += dz; for (const f of ['L', 'R']) { A.plant[f].p.x += dx; A.plant[f].p.z += dz; } }
     const s = Math.sin(P.yaw), k = Math.cos(P.yaw);
-    for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y']; f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = ch[g + 'p'] * D; }
+    for (const [f0, g] of [['L', 'l'], ['R', 'r']]) { const f = this.feet[f0], q0 = A.plant[f0], dx = ch[g + 'x'] - A.first[g + 'x'], dz = ch[g + 'z'] - A.first[g + 'z']; f.p.set(q0.p.x + dx * k + dz * s, 0, q0.p.z - dx * s + dz * k); f.p.y = this.heightAt(f.p.x, f.p.z) + ch[g + 'y'] + q0.up * (1 - ss(0, 0.42, A.t)); f.yaw = q0.yaw + (ch[g + 'w'] - A.first[g + 'w']) * D; f.pitch = lerp(q0.pitch, ch[g + 'p'] * D, ss(0, 0.3, A.t)); }
     A.c.between(t0, A.t, (n, v) => events(n, v, this)); if (A.t >= A.c.length && !A.c.stay) this.finish(events);
   }
   finish(events) {
     // his place is now over his feet. what the hips were told is carried over and let go slowly
     const P = this.pose, L = this.feet.L.p, R = this.feet.R.p, s = Math.sin(P.yaw), k = Math.cos(P.yaw), mx = (L.x + R.x) / 2 + 0.05 * k, mz = (L.z + R.z) / 2, dx = P.x - mx, dz = P.z - mz; const lx = dx * k - dz * s, lz = dx * s + dz * k;
-    P.x = mx; P.z = mz; Object.assign(this.from, this.ch); this.from.hx += lx; this.from.hz += lz; this.mix = 0; this.blendTime = 0.7; const n = this.act.name; this.act = null; this.ph = 0; this.gait = 0; this.idleT = 0; events('done', n, this);
+    const drop = this.heightAt(P.x, P.z) - this.heightAt(mx, mz); P.x = mx; P.z = mz; Object.assign(this.from, this.ch); this.from.hx += lx; this.from.hz += lz; this.from.hy += drop; this.mix = 0; this.blendTime = 0.7; const n = this.act.name; this.act = null; this.ph = 0; this.gait = 0; this.idleT = 0; events('done', n, this);
   }
   standing(dt, target, walk, events) {
     const P = this.pose, ch = Object.assign(this.out, CLIPS.idle.sample((this.idleT = ((this.idleT ?? 0) + dt) % CLIPS.idle.length), {})); let err = 0, dist = 0;
@@ -72,13 +74,13 @@ export class King {
     this.gait = clamp(this.gait + (active ? dt / 0.5 : -dt / 0.7), 0, 1); const cyc = lerp(2.3, 2.0, clamp(this.speed / 3, 0, 1)), S = this.speed * cyc, d = 0.60; if (this.gait > 0) this.ph = (this.ph + dt / cyc) % 1;
     P.yaw += clamp(err, -0.75 * dt, 0.75 * dt) * this.gait * (this.turning || go ? 1 : 0); P.x += Math.sin(P.yaw) * this.speed * dt; P.z += Math.cos(P.yaw) * this.speed * dt;
     for (const [s, g, o] of [['L', 'l', 0], ['R', 'r', 0.5]]) {
-      const f = this.feet[s], ph = (this.ph + o) % 1, move = this.speed > 0.4 ? 1 : 0;
+      const f = this.feet[s], ph = (this.ph + o) % 1, move = ss(0.25, 0.75, this.speed);
       if (ph < d) { if (!f.on) { f.on = true; f.p.y = this.heightAt(f.p.x, f.p.z); if (f.went > 0.5) events('step', { foot: s, power: 0.7 + 0.3 * move }, this); } const u = ph / d; f.pitch = move * (u < 0.1 ? lerp(-9, 0, u / 0.1) : u > 0.72 ? lerp(0, 26, ((u - 0.72) / 0.28) ** 1.6) : 0) * D; }
       else {
         const u = (ph - d) / (1 - d), x = REST[g + 'x'], z = lerp(REST[g + 'z'], 0, move) + S * d * 0.5, w = this.spot(x, z, a);
-        if (f.on) { const off = Math.hypot(w.x - f.p.x, w.z - f.p.z); if (off < 0.35 && !move) continue; f.on = false; f.from.copy(f.p); f.fy = f.yaw; f.went = off; }
+        if (f.on) { const off = Math.hypot(w.x - f.p.x, w.z - f.p.z); if (off < 0.35 && move < 0.3) continue; f.on = false; f.from.copy(f.p); f.fy = f.yaw; f.went = off; f.u0 = Math.min(u, 0.8); }
         // the foot is dragged up, swung through, and let fall
-        const e = ss(0.12, 0.88, u), h = Math.sin(Math.PI * clamp(u, 0, 1) ** 0.85) ** 1.2 * clamp(0.35 + f.went * 0.22, 0.4, 1.25); f.p.lerpVectors(f.from, w, e); f.p.y = this.heightAt(f.p.x, f.p.z) + h; f.yaw = f.fy + angle(P.yaw + REST[g + 'w'] * D - f.fy) * e; f.pitch = lerp(26 * move, -9 * move, ss(0.1, 0.9, u)) * D;
+        const uu = clamp((u - (f.u0 ?? 0)) / (1 - (f.u0 ?? 0)), 0, 1), e = ss(0.12, 0.88, uu), h = Math.sin(Math.PI * uu ** 0.85) ** 1.2 * clamp(0.35 + f.went * 0.22, 0.4, 1.25); f.p.lerpVectors(f.from, w, e); f.p.y = this.heightAt(f.p.x, f.p.z) + h; f.yaw = f.fy + angle(P.yaw + REST[g + 'w'] * D - f.fy) * e; f.pitch = lerp(26 * move, -9 * move, ss(0.1, 0.9, u)) * D;
       }
     }
     // the weight goes over to the foot that stays

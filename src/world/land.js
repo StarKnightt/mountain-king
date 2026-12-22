@@ -73,15 +73,25 @@ fn groundCol(wp: vec3f, cam: vec3f, nn: vec3f, far: texture_2d<f32>, near: textu
   }
 
   // what the fight has done to it
-  let sc = textureSampleLevel(scar, s, xz / 128.0 + 0.5, 0.0);
+  let sc = scarSoft(scar, s, xz + (vec2f(n2.g, n2.b) - 0.5) * 0.16);
   let inside = step(max(abs(xz.x), abs(xz.y)), 63.5);
-  let torn = smoothstep(0.25, 0.75, sc.r * inside + (n2.b - 0.5) * 0.45);
-  let fresh = mix(vec3f(0.135, 0.088, 0.050), vec3f(0.215, 0.150, 0.092), n2.g) * (0.6 + 0.75 * n8.b);
-  c = mix(c, fresh, torn);
+  let crumb = textureSample(noi, s, xz / 0.61); let torn0 = sc.r * inside; let torn = smoothstep(0.20, 0.66, torn0 + ((n2.b - 0.5) * 0.45 + (crumb.g - 0.5) * 0.22) * smoothstep(0.02, 0.2, torn0));
+  var fresh = mix(vec3f(0.150, 0.094, 0.052), vec3f(0.262, 0.178, 0.104), n2.g * 0.6 + crumb.g * 0.4) * (0.74 + 0.60 * n8.b);
+  // turned over: small stones, and pale roots torn out of the turf
+  let pb = textureSample(noi, s, xz / 1.15 + 0.17).a; fresh = mix(fresh, vec3f(0.33, 0.295, 0.245) * (0.7 + 0.6 * crumb.r), smoothstep(0.22, 0.13, pb) * step(0.52, n8.r + crumb.b * 0.12) * 0.9);
+  let rt = abs(textureSample(noi, s, vec2f(xz.x * 0.9 + xz.y * 0.5, xz.y * 0.9 - xz.x * 0.5) / vec2f(0.85, 2.4)).g - 0.5); fresh = mix(fresh, vec3f(0.36, 0.275, 0.170), smoothstep(0.016, 0.006, rt) * smoothstep(0.45, 0.65, n8.g) * 0.7 * (1.0 - smoothstep(12.0, 26.0, dist)));
+  // round the wound the turf is strewn with earth
+  c = mix(c, fresh * 0.92, smoothstep(0.02, 0.40, torn0) * smoothstep(0.40, 0.62, crumb.b) * 0.75); c = mix(c, fresh, torn);
   let crack = sc.g * inside;
-  c *= 1.0 - 0.90 * smoothstep(0.30, 0.62, crack);
+  c = mix(c, vec3f(0.050, 0.031, 0.018) * (0.7 + 0.6 * n2.g), 0.88 * smoothstep(0.26, 0.70, crack));
   let gr = grow * (1.0 - torn) * (1.0 - smoothstep(0.25, 0.6, crack));
   return vec4f(c, gr);
+}
+// the map of wounds, read smoothly: no steps from one of its points to the next
+fn scarSoft(t: texture_2d<f32>, s: sampler, xz: vec2f) -> vec4f {
+  let p = (xz / 128.0 + 0.5) * 2048.0 - 0.5; let i = floor(p); let f = p - i; let w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0; let w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0; let w3 = f * f * f / 6.0; let w2 = 1.0 - w0 - w1 - w3;
+  let g0 = w0 + w1; let g1 = w2 + w3; let h0 = (i - 0.5 + w1 / g0) / 2048.0; let h1 = (i + 1.5 + w3 / g1) / 2048.0;
+  return (textureSampleLevel(t, s, h0, 0.0) * g0.x + textureSampleLevel(t, s, vec2f(h1.x, h0.y), 0.0) * g1.x) * g0.y + (textureSampleLevel(t, s, vec2f(h0.x, h1.y), 0.0) * g0.x + textureSampleLevel(t, s, h1, 0.0) * g1.x) * g1.y;
 }
 `, [meadowTint]);
 

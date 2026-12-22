@@ -6,7 +6,7 @@ import { skyLib } from './env.js';
 import { LAYER } from '../lib/globals.js';
 
 const surf = wgslFn(/* wgsl */`
-fn riverN(xz: vec2f, st: vec2f, t: f32, slo: texture_2d<f32>, s: sampler, rip: array<vec4f, 8>, fast: f32) -> vec4f {
+fn riverN(xz: vec2f, st: vec2f, t: f32, slo: texture_2d<f32>, s: sampler, rip: array<vec4f, 8>, legs: array<vec4f, 2>, fast: f32) -> vec4f {
   // st: along and across the flow, in metres. Returns slope xz, churn, 0
   let a = textureSample(slo, s, vec2f(st.y / 3.1, (st.x - t * 1.5) / 5.3)).xy - 0.5;
   let b = textureSample(slo, s, vec2f(st.y / 1.15 + 0.4, (st.x - t * 2.1) / 1.9)).xy - 0.5;
@@ -18,8 +18,10 @@ fn riverN(xz: vec2f, st: vec2f, t: f32, slo: texture_2d<f32>, s: sampler, rip: a
     if (rip[i].z <= 0.0) { continue; }
     let q = xz - rip[i].xy; let l = length(q); let r = rip[i].z * 2.6;
     let w = exp(-pow((l - r) / 0.5, 2.0)) * rip[i].w * exp(-rip[i].z * 1.4);
-    n += q / max(l, 0.05) * sin((l - r) * 9.0) * w; churn += w * 0.7;
+    n += q / max(l, 0.05) * sin((l - r) * 9.0) * w; churn += w * 0.42;
   }
+  // two legs stand in it: the water climbs against them and breaks white behind
+  for (var i = 0; i < 2; i++) { let q = xz - legs[i].xy; let l = length(q); let w = legs[i].z * legs[i].w; churn += legs[i].z * (0.35 + 0.65 * legs[i].w) * exp(-pow((l - 0.13) / 0.085, 2.0)) * 1.5 + w * exp(-l * 4.5) * 0.25; n += q / max(l, 0.04) * sin(l * 26.0 - t * 15.0) * exp(-l * 3.2) * w * 0.9; }
   return vec4f(n, churn, 0.0);
 }
 `);
@@ -48,7 +50,7 @@ fn riverCol(wp: vec3f, cam: vec3f, n: vec3f, st: vec2f, depth: f32, t: f32, chur
 
 export class River {
   constructor({ renderer, scene, land, textures, time }) {
-    this.ripples = Array.from({ length: 8 }, () => new THREE.Vector4()); this.next = 0;
+    this.ripples = Array.from({ length: 8 }, () => new THREE.Vector4()); this.next = 0; this.legs = [new THREE.Vector4(), new THREE.Vector4()];
     const nz = 300, nx = 26, L = 330, pos = [], st = [], dep = [], idx = []; let along = 0;
     for (let j = 0; j <= nz; j++) {
       const z = (j / nz - 0.5) * L, x0 = riverX(z), sl = riverX(z + 0.5) - riverX(z - 0.5), k = 1 / Math.hypot(1, sl); if (j) along += (L / nz) / k;
@@ -62,7 +64,7 @@ export class River {
     this.shoot = () => { this.eye.update(renderer, scene); };
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     const s2 = varying(attribute('aSt', 'vec2')), d = varying(attribute('aDepth', 'float')), slo = texture(textures.normal), noi = texture(textures.noise);
-    const N = surf({ xz: positionWorld.xz, st: s2, t: time, slo, s: sampler(slo), rip: uniformArray(this.ripples), fast: float(1) }).toVar();
+    const N = surf({ xz: positionWorld.xz, st: s2, t: time, slo, s: sampler(slo), rip: uniformArray(this.ripples), legs: uniformArray(this.legs), fast: float(1) }).toVar();
     const n = normalize(vec3(N.x.mul(0.42), 1, N.y.mul(0.42))).toVar(), r = reflect(positionWorld.sub(cameraPosition).normalize(), n).toVar();
     const refl = cubeTexture(rt.texture, vec3(r.x, r.y.abs().max(0.012), r.z), 1.2).rgb;
     const c = paint({ wp: positionWorld, cam: cameraPosition, n, st: s2, depth: d.sub(N.x.mul(0.03)), t: time, churn: N.z, shade: float(1), refl, noi, s: sampler(noi) }).toVar();
