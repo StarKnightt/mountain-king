@@ -33,7 +33,9 @@
   #load p b { font-weight: 650; min-width: 3.2ch; font-variant-numeric: tabular-nums; }
 
   /* the title is one and the same in the loader and the menu */
-  #title { position: fixed; z-index: 3; left: clamp(28px, 6vw, 110px); top: 13vh; font-size: clamp(58px, 9.4vw, 168px); pointer-events: none; }
+  #title { position: fixed; z-index: 3; left: clamp(28px, 6vw, 110px); top: 13vh; font-size: clamp(44px, min(9.4vw, 15vh), 168px); pointer-events: none; }
+  @media (max-height: 820px) { #title { top: 5vh; } }
+  @media (max-height: 690px) { #title:not([hidden]) { display: flex; gap: .32em; font-size: clamp(34px, min(11vw, 14vh), 96px); } #title .carved + .carved { margin-top: 0; } }
   #title .carved + .carved { margin-top: .02em; }
 
   .side { display: flex; flex-direction: column; align-items: flex-start; padding: 0 clamp(28px, 6vw, 110px); background: linear-gradient(90deg, rgba(25, 38, 34, .68), rgba(25, 38, 34, .36) 30%, transparent 58%); }
