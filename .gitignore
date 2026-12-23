@@ -12,3 +12,5 @@ GIANT-GO.txt
 GO.txt
 # pictures for the checks and the film itself stay out of git
 media/*.mp4
+.record-4k/
+*.mkv
