@@ -5,6 +5,7 @@ dist/
 .world-check/
 refs*/
 stills/
+!media/stills/
 *.log
 run-build.ps1
 GIANT-GO.txt

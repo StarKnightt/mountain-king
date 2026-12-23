@@ -43,9 +43,17 @@ Built again from real strides. Feet land 9 to 11 cm left and right of the line a
 - A direction key held while a scene was skipped, or through a pause, was forgotten.
 - Two footstep sounds at once when starting or stopping.
 
+## Found later, by a critic who played it and by measuring
+
+- Hammering on him at half strength started the armour burst again and again. It comes once now.
+- In the mountain way his feet drifted apart, up to 16 m. Now they come back under him.
+- A heal asked for on the ground was lost. A heal asked for at full health now does not stand in the way of the next move.
+- In the middle of a fight the cape suddenly cost eight times its time, and a third of the frame rate was gone. Its sums are written plainly now, so the browser keeps them fast.
+- Freezes at the first click and as the last scene began.
+
 ## Checked and found good
 
-- Key to the first changed picture: middle 17 ms, longest 40 ms, 30 of 30 answered.
+- Key to the first changed picture: middle 11 ms, longest 20 ms, 30 of 30 answered.
 - Two direction keys at once go diagonally. Roll and cut pressed in the same moment: the roll wins and the cut is dropped, on purpose.
 - Losing the mouse or the window pauses the fight. Nothing goes on behind the pause.
 - The same fight told six times in a row, after other fights, is identical: a restart leaves nothing behind.
@@ -57,7 +65,9 @@ Built again from real strides. Feet land 9 to 11 cm left and right of the line a
 
 - In the last 117 minutes of clumsy play 14 small things were left: 8 short jolts of the eye (6 to 16 cm of sudden change, mostly while a blow shakes it), 3 times the eye touched his shin or arm for a few steps (the stone is see-through there), once he stood in the king's foot for 0.3 s, once he was out of the picture for 0.3 s after being thrown, once the head moved very fast at the start of a roll.
 - **Short stutters of 35 to 55 ms about every 0.75 s were measured in the page. They are not the game's**: an empty sum on the graphics card without the game shows the same beat. Some other program on this PC takes the card for about 0.2 s each time. They can be felt while playing.
-- Real freezes at the start of a fight and on weaker machines belong to the next job (SMOOTH) and are not finished.
+- Weaker machines: see PERFORMANCE.md. A slow processor stays under 30 fps.
+- When he throws the warrior out of his fist, the warrior is out of the picture for a moment (4 times in the last 60 clumsy fights).
+- At the start of a roll the head moves very fast for a step (9 times in those 60 fights).
 - "A parry that looked right but did not count" was not found by the machine, but only a person can say what looked right. Please press G when it happens.
 - Nobody has listened to the sound. Measured only: nothing clips, 13 sharp onsets in 212 s, which I take to be blows and not clicks.
 - The gamepad was not tried.
