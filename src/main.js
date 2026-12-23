@@ -98,7 +98,7 @@ async function main() {
   /** The first seconds, behind the loader: a real place in the fight, drawn as fast as it goes. */
   async function trial() {
     begin({ intro: false }); for (let k = 0; k < 9; k++) {
-      ui?.loading(0.96 + k * 0.004, 'warm'); const fl = []; step(1 / 60); await done(); let s = 0; for (let i = 0; i < 16; i++) { if (i === 4) s = performance.now(); step(1 / 60); fl.push(done()); if (fl.length > 2) await fl.shift(); } await Promise.all(fl); const ms = (performance.now() - s) / 12; console.log(`[pace] trial at step ${pace.step}: ${ms.toFixed(1)} ms`);
+      ui?.loading(0.96 + k * 0.004, 'warm'); const fl = []; step(1 / 60); await done(); let s = 0, cpu = 0; for (let i = 0; i < 16; i++) { if (i === 4) { s = performance.now(); cpu = 0; } const c0 = performance.now(); step(1 / 60); cpu += performance.now() - c0; fl.push(done()); if (fl.length > 2) await fl.shift(); } await Promise.all(fl); const ms = (performance.now() - s) / 12; cpu /= 12; const s1 = performance.now(); draw(play.t, 0); await done(); const card1 = performance.now() - s1; console.log(`[pace] trial at step ${pace.step}: ${ms.toFixed(1)} ms, of it thinking ${cpu.toFixed(1)}`); if (cpu > config.slow * 0.75 && card1 - cpu * 0.5 < config.slow * 0.8) { pace.spare(); break; }
       if (ms < config.slow * 0.80 || pace.step >= STEPS.length - 1) break; pace.set(pace.step + (ms > config.slow * 2 ? 3 : ms > config.slow * 1.3 ? 2 : 1));
     } begin({ quiet: true });
   }

@@ -68,7 +68,8 @@ export class Duel {
     else if (B.n === 'jump') { if (free || late) play('jump', dir ?? h.yaw, { k: dir === null ? 0.05 : 1 }); }
     else if (B.n === 'heavy') { if (free || late) play('heavy', this.toward(f, dir ?? face)); }
     else if (B.n === 'light') { const next = A?.name === 'cut1' ? 'cut2' : A?.name === 'cut2' ? 'cut3' : 'cut1'; if (free) play(cut && A.name !== 'heavy' && A.t < A.c.length ? next : 'cut1', this.toward(f, dir ?? face)); }
-    else if (B.n === 'heal') { if (free && f.heals > 0 && f.hp < 100) { play('heal', h.yaw); } else if (f.heals <= 0) this.buf = null; }
+    else if (B.n === 'heal') { if (free && f.heals > 0 && f.hp < 100) { play('heal', h.yaw); } else if (f.heals <= 0 || f.hp >= 100) this.buf = null; }   // nothing to heal: the wish is forgotten, and stands in nobody's way
+   
     if (B.t <= 0) this.buf = null;
   }
   /** A cut goes to the nearest part of him that is roughly where one is looking. */

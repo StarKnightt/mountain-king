@@ -10,6 +10,7 @@ export const STEPS = [
   { extra: 0 },                                                        // the glow round bright things, the mirror in the river
 ];
 const ALL = { res: 1, shadow: 0, grass: 1, dust: 1, trees: 0, extra: 1 };
+const LEAN = { shadow: 2, dust: 0.35, trees: 2, extra: 0 };
 export const at = (n) => Object.assign({}, ALL, ...STEPS.slice(0, n + 1));
 
 const SUM = `@group(0) @binding(0) var<storage, read_write> o: array<f32>;
@@ -24,8 +25,12 @@ export async function strength(device) {
 
 export class Pace {
   /** apply(state, step) changes the picture. slow: ms a frame may take. on: does it watch at all */
-  constructor({ apply, slow, on = true, step = 0, say = () => {} }) { Object.assign(this, { apply, slow, on, say }); this.step = -1; this.top = 0; this.over = this.easy = 0; this.short = 0; this.rest = 0; this.fell = 0; this.card = 0; this.waits = 14; this.set(step); }
-  set(n) { n = Math.max(0, Math.min(STEPS.length - 1, n)); if (n === this.step) return; this.step = n; this.apply(at(n), n); this.over = this.easy = 0; this.rest = 0.7; }
+  constructor({ apply, slow, on = true, step = 0, say = () => {} }) { Object.assign(this, { apply, slow, on, say }); this.step = -1; this.top = 0; this.over = this.easy = 0; this.short = 0; this.rest = 0; this.fell = 0; this.card = 0; this.waits = 14; this.lean = false; this.set(step); }
+  set(n) { n = Math.max(0, Math.min(STEPS.length - 1, n)); if (n === this.step) return; this.step = n; this.apply(this.lean ? { ...at(n), ...LEAN } : at(n), n); this.over = this.easy = 0; this.rest = 0.7; }
+  /** For a slow processor: what costs it time goes, the sharpness and the grass stay. */
+  spare() { this.lean = true; const n = this.step; this.step = -1; this.set(n); this.say('spares the processor at', n, (this.cpu ?? 0)); }
+  /** Is it the thinking that takes the time, and not the drawing? */
+  thinks(cpu = this.cpu ?? 0, card = this.card) { return cpu > this.slow * 0.9 || (cpu > this.slow * 0.75 && card > 0 && card < this.slow * 0.7); }
   /** Something else held the page up: a hidden tab, a new size, a change of scene. Not the picture's fault. */
   forgive(s = 0.6) { this.rest = Math.max(this.rest, s); this.over = 0; }
   /** ms: what the card needed for one frame, asked now and then */
@@ -34,6 +39,8 @@ export class Pace {
   frame(ms, cpu = 0) {
     if (!this.on) return; if (this.rest > 0) { this.rest -= ms / 1000; return; } if (ms > 400) return this.forgive();
     this.short = this.short ? Math.min(this.short * 1.0004, Math.max(ms, 4)) : ms; this.cpu = (this.cpu ?? cpu) + (cpu - (this.cpu ?? cpu)) * 0.05;
+    // the card is idle and the processor is what holds the frame up: a poorer picture would not make it faster
+    if (this.thinks()) { if (this.lean) { this.over = 0; return; } this.over += Math.min(ms, 80); if (this.over > 500) this.spare(); return; }
     // too slow for half a second: down. one long frame alone is not slowness
     if (ms > this.slow) { this.over += Math.min(ms, 80); this.easy = 0; } else { this.over = Math.max(0, this.over - ms * 1.5); this.easy += ms / 1000; }
     if (this.over > 500 && this.step < STEPS.length - 1) { const back = this.fell && performance.now() - this.fell < 90000 && this.step === this.last; if (back) { this.top = this.step + 1; } const far = ms > this.slow * 1.7 ? 2 : 1; this.set(this.step + far); this.say('down', this.step, ms); return; }
