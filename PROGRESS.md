@@ -160,5 +160,5 @@ Not done: near trees still look like stacked strips, the middle slopes are softe
 - Hunt: 60 clumsy fights, 88 minutes. Hidden 0.05 s at most, one press lost while free, no sliding foot step, nothing endless. The rest is listed in GLITCHES.md.
 - How hard (the machine plays, eight fights each; skill 0.45 stands for an average player): calm, skill 0.3: 8 of 8. knight, 0.45: 1 of 8; 0.7: 8 of 8. mountain, 0.45: 0 of 8; 0.7: 4 of 8; 1: 8 of 8.
   A won knight fight lasts 2.5 to 4 minutes. Average players may need more than the 3 to 5 tries in the brief: 1 of 8 now, 2 of 8 in an earlier run.
-- Speed: 97 fps at 1080p on high, slowest one percent 47 fps. PERFORMANCE.md has the table and what it does not prove.
+- Speed: 100 fps at 1080p on high, slowest one percent 62 fps, after the last fix: never more than two pictures on their way to the card, coarser stones far off. Before it was 47, and I had wrongly blamed another program. PERFORMANCE.md has the table.
 - Real keys, rough handling, world-check: all fine. The recorder was tried for two seconds: picture, sound and join work. The film itself was not rendered.

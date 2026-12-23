@@ -53,7 +53,7 @@ Built again from real strides. Feet land 9 to 11 cm left and right of the line a
 
 ## Checked and found good
 
-- Key to the first changed picture: middle 11 ms, longest 20 ms, 30 of 30 answered.
+- Key to the first changed picture: middle 9 ms, longest 16 ms, 30 of 30 answered.
 - Two direction keys at once go diagonally. Roll and cut pressed in the same moment: the roll wins and the cut is dropped, on purpose.
 - Losing the mouse or the window pauses the fight. Nothing goes on behind the pause.
 - The same fight told six times in a row, after other fights, is identical: a restart leaves nothing behind.
@@ -64,7 +64,7 @@ Built again from real strides. Feet land 9 to 11 cm left and right of the line a
 ## Still open
 
 - In the last 117 minutes of clumsy play 14 small things were left: 8 short jolts of the eye (6 to 16 cm of sudden change, mostly while a blow shakes it), 3 times the eye touched his shin or arm for a few steps (the stone is see-through there), once he stood in the king's foot for 0.3 s, once he was out of the picture for 0.3 s after being thrown, once the head moved very fast at the start of a roll.
-- **Short stutters of 35 to 55 ms about every 0.75 s were measured in the page. They are not the game's**: an empty sum on the graphics card without the game shows the same beat. Some other program on this PC takes the card for about 0.2 s each time. They can be felt while playing.
+- One hitch of about 50 ms when he leaps, seen in two whole fights out of two. Its cause is not found. The short stutters I once blamed on another program were the game's own: too many pictures were sent to the card at once. That is fixed, see PERFORMANCE.md.
 - Weaker machines: see PERFORMANCE.md. A slow processor stays under 30 fps.
 - When he throws the warrior out of his fist, the warrior is out of the picture for a moment (4 times in the last 60 clumsy fights).
 - At the start of a roll the head moves very fast for a step (9 times in those 60 fights).

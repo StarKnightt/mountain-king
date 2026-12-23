@@ -97,7 +97,7 @@ export class World {
     this.crust = new Crust(); await this.crust.make({ rock: this.rock, noise: this.textures.noise, time: this.time, voxel: Math.max(0.1, config.voxel * 1.9), heightAt: H, x: 0, z: -14, yaw: 0 });
     this.crustTurf = new Growth({ geometry: this.crust.geometry, skin: this.crust.skin, time: this.time, wind: this.wind, amount: config.grass * 1.3, mound: true });
     scene.add(this.crust.mesh, this.crustTurf.group); this.crust.mesh.visible = false; this.crustTurf.group.visible = false;
-    say(0.80, 'done'); this.hero = new Hero({ heightAt: H, noise: this.textures.noise }); await this.hero.make(config.heroVoxel, (f) => say(0.80 + 0.17 * f, 'done')); scene.add(this.hero.group); this.breeze = new THREE.Vector3(3.6, 0.35, 2.1);
+    say(0.80, 'done'); this.hero = new Hero({ heightAt: H, noise: this.textures.noise }); await this.hero.make(config.heroVoxel, (f) => say(0.80 + 0.17 * f, 'done')); scene.add(this.hero.group); for (const [o, n] of [[this.hero.group, -5], [this.king, -4], [this.sword, -4], [this.sockets, -3], [this.core, -2], [this.rubble.group, -1]]) o.traverse((x) => { if (x.isMesh && !x.renderOrder && !x.material.transparent) x.renderOrder = n; });   /* what stands in front first: what it covers is never painted */ this.breeze = new THREE.Vector3(3.6, 0.35, 2.1);
     say(1, 'warm');
   }
   /** Starts the fight's world: controller, effects, eye. */
@@ -130,7 +130,7 @@ export class World {
   update(t, dt = 1 / 60) {
     this.time.value = t; this.sky.turn.value = t * 0.00016;
     if (!this.fight) this.rubble.update(dt);   // in a fight the stones fall with its steps, not with the pictures
-    this.river.update(dt);
+    this.rubble.sort(this.camera.position); this.river.update(dt);
     this.growth.update(this.pose.rig, dt, this.camera, this.land.heightAt, t); this.eyes.update(this.pose.rig, this.camera.position);
     this.marks.update(dt); this.meadow.update(this.camera, dt); if (this.hero?.pos) this.lighting.closeness(Math.hypot(this.camera.position.x - this.hero.pos.x, this.camera.position.y - this.hero.pos.y - 1.4, this.camera.position.z - this.hero.pos.z));
   }

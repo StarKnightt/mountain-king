@@ -47,8 +47,8 @@ Straight from the game's canvas at 1920x1080 on high, from fight 21, the one in 
 |---|---|
 | Won and lost | Both, in all three ways. The machine as an average player wins knight about 1 time in 5 (3 of 16), a good one 8 of 8 |
 | 2 to 4 minutes | Won knight fights last about 2.5 to 4 minutes |
-| 60 fps, 1080p, RTX 4060 | 97 fps on average over whole fights. **Not in every frame:** the slowest one percent are near 47 fps, worst frame 40 ms. Another program takes the card in a steady beat; I believe that is most of it, but it is not proven |
-| Weak computers | Small Radeon chip: 34 fps at 1280x720, soft picture. Processor braked to a quarter: 23 fps, not solved |
+| 60 fps, 1080p, RTX 4060 | 100 fps on average, slowest one percent 62 fps, over two whole fights. 99.9 percent of the pictures are at 60 or better. **Left:** one hitch of about 50 ms when he leaps, cause unknown |
+| Weak computers | Small Radeon chip: 39 fps at 1280x720, soft picture. Processor braked to a quarter: 23 fps, not solved |
 | Critic, 4 rounds at most | All four done. **The last one was not clean:** it named three major faults. I worked on all three afterwards; no critic has seen the result |
 
 ## What is weak

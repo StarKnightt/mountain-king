@@ -107,13 +107,13 @@ drums and voices that grow with the fight, and quiet at the end.
 
 ## Performance
 
-Measured on one PC, with other work running beside it:
+Measured on one PC:
 
 | Device | Setting | Average | Slowest 1 percent | Worst frame |
 |---|---|---|---|---|
-| RTX 4060, 1920x1080 | high | 97 fps | 47 fps | 40 ms |
-| Radeon inside a Ryzen 7600X, 1280x720 | low, drawn at 55 percent | 34 fps | 17 fps | 70 ms |
-| RTX 4060, processor braked to a quarter | auto | 23 fps | 14 fps | 190 ms |
+| RTX 4060, 1920x1080 | high | 100 fps | 62 fps | 50 ms |
+| Radeon inside a Ryzen 7600X, 1280x720 | low, drawn at 55 percent | 39 fps | 18 fps | 65 ms |
+| RTX 4060, processor braked to a quarter (older build) | auto | 23 fps | 14 fps | 190 ms |
 
 No other computer has been tried. It takes about 20 seconds to load, because the valley and the giant are made while you wait.
 

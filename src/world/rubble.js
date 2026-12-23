@@ -1,7 +1,7 @@
 // Loose stone: boulders in the grass, the drums of the old columns, and everything the fight breaks off.
 // Each piece is a stiff box with eight corners as far as falling goes; what comes to rest stays where it lies.
 import * as THREE from 'three/webgpu';
-import { storage, instanceIndex, attribute, varying, vec4 } from 'three/tsl';
+import { storage, attribute, varying, vec4 } from 'three/tsl';
 import { sculpt } from '../sdf/build.js';
 import { stoneMaterial, Skin } from '../giant/stone.js';
 import { R } from '../core/chance.js';
@@ -32,21 +32,21 @@ export class Rubble {
   constructor({ rock, noise, time, heightAt }) { this.mat = { rock, noise, time }; this.heightAt = heightAt; this.amount = 1; this.owed = 0; this.kinds = {}; this.bodies = []; this.group = new THREE.Group(); this.onHit = null; }
   async make(rooms) {
     for (const [name, room] of Object.entries(rooms)) {
-      const P = PIECES[name], { geometry } = await sculpt({ name, solids: P.solids, bones: ['b'], style: P.style, box: P.box, voxel: P.voxel, cells: 20 });
+      const P = PIECES[name], form = (voxel) => sculpt({ name, solids: P.solids, bones: ['b'], style: P.style, box: P.box, voxel, cells: 20 }), { geometry } = await form(P.voxel), { geometry: plain } = await form(P.voxel * 2);   // from afar a quarter of the triangles is enough, and most of them lie far off
       const data = new Float32Array(room * 16), attr = new THREE.StorageBufferAttribute(data, 16), mats = storage(attr, 'mat4', room).toReadOnly();
       const look = new Float32Array(room * 4), lattr = new THREE.StorageBufferAttribute(look, 4), looks = storage(lattr, 'vec4', room).toReadOnly();   // glow, fresh, pale, id
       const old = P.style.flute !== undefined;
       const mat = stoneMaterial({
         skin: new Skin(1), ...this.mat, mossy: old ? 0.45 : 0.62, grew: [0, 1, 0], tone: old ? [1.36, 1.27, 1.12] : [0.95, 0.95, 0.95], skinned: false,
         rigid: (m, rest) => {
-          const M = mats.element(instanceIndex), L = varying(looks.element(instanceIndex));
+          const at = attribute('slot', 'uint'), M = mats.element(at), L = varying(looks.element(at));
           m.positionNode = M.mul(vec4(rest, 1)).xyz;
           return { c0: varying(M.element(0).xyz), c1: varying(M.element(1).xyz), c2: varying(M.element(2).xyz), broke: L.y, glow: L.x };
         },
       });
-      const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; for (const k of ['position', 'normal', 'aInfo']) g.setAttribute(k, geometry.getAttribute(k)); g.instanceCount = 0;
-      const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.name = name; this.group.add(mesh);
-      this.kinds[name] = { name, room, data, attr, look, lattr, g, half: P.half, count: 0, list: [], dirty: true };
+      const body = (from) => { const g = new THREE.InstancedBufferGeometry(); g.index = from.index; for (const k of ['position', 'normal', 'aInfo']) g.setAttribute(k, from.getAttribute(k)); g.instanceCount = 0; const slot = new THREE.InstancedBufferAttribute(new Uint32Array(room), 1); slot.setUsage(THREE.DynamicDrawUsage); g.setAttribute('slot', slot);
+        const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.name = name; this.group.add(mesh); return g; }, g = body(geometry), far = body(plain);
+      this.kinds[name] = { name, room, data, attr, look, lattr, g, far, away: new Uint8Array(room), shown: -1, half: P.half, count: 0, list: [], dirty: true };
     }
   }
   /** Puts a piece in the world. moving: it falls. loose: may be reused when there is no room. */
@@ -74,7 +74,12 @@ export class Rubble {
     for (const B of this.bodies) if (B.tick === this.tick && !B.gone) { a.copy(B.p); q1.copy(B.q); if (B.p0.distanceToSquared(a) < 1) { B.p.lerpVectors(B.p0, a, k); B.q.copy(B.q0).slerp(q1, k); this.put(B); B.p.copy(a); B.q.copy(q1); } else this.put(B); this.late.push(B); }
     this.flush();
   }
-  flush() { for (const K of Object.values(this.kinds)) if (K.dirty) { K.attr.needsUpdate = K.lattr.needsUpdate = true; K.g.instanceCount = K.count; K.dirty = false; } }
+  flush() { for (const K of Object.values(this.kinds)) if (K.dirty) { K.attr.needsUpdate = K.lattr.needsUpdate = true; K.dirty = false; } }
+  /** Which are close enough to the eye to be drawn in full. A stone that has changed over stays so for a few metres. */
+  sort(eye) {
+    for (const K of Object.values(this.kinds)) { let news = K.shown !== K.count; for (let i = 0; i < K.count; i++) { const B = K.list[i], d = Math.hypot(B.p.x - eye.x, B.p.y - eye.y, B.p.z - eye.z), w = 20 + 20 * B.size, x = this.all ?? (d > w + 3 ? 1 : d < w ? 0 : K.away[B.id]); if (x !== K.away[B.id]) { K.away[B.id] = x; news = true; } }
+      if (!news) continue; const A = K.g.attributes.slot, Z = K.far.attributes.slot; let n = 0, m = 0; for (let i = 0; i < K.count; i++) if (K.away[i]) Z.array[m++] = i; else A.array[n++] = i; K.g.instanceCount = n; K.far.instanceCount = m; K.shown = K.count; A.needsUpdate = Z.needsUpdate = true; }
+  }
   /** The valley as it was before the first blow, to come back to. */
   remember() { this.kept = this.bodies.map((B) => ({ B, p: B.p.clone(), q: B.q.clone(), size: B.size, glow: B.glow, fresh: B.fresh, loose: B.loose, born: B.born })); this.rooms = Object.values(this.kinds).map((K) => [K, K.count]); }
   restore() {

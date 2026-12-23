@@ -92,7 +92,7 @@ async function main() {
   /** Draws one of everything behind the loader, so that no picture has to wait for a shader later. */
   async function warm() {
     begin({ intro: true }); const F = play.fight, V = THREE.Vector3; for (let i = 0; i < 3; i++) { step(1 / 60); await done(); } begin({ intro: false }); world.growth.bloom.value = 1; const up = new V(0, 1, 0), p = new V(0, 2, 4);
-    for (let k = 0; k < 8; k++) F.fx.burst(k, 3, p, 1, up, 2, 1, 1, 0.1, {}); F.fx.strike(p, up, up, 1); F.fx.parry(p, up); F.fx.ring(p, 6, 1, 3, 1, 1); F.king.play('smash'); F.king.act.t = 1.55; F.hero.play('cut1', 0); F.hero.act.t = 0.2; for (const n of Object.keys(world.rubble.kinds)) world.rubble.add(n, { p, size: 0.2, glow: 1, fresh: 1 }); for (let i = 0; i < 8; i++) { step(1 / 60); await done(); } F.shedArmour(); for (let i = 0; i < 4; i++) { step(1 / 60); await done(); }
+    for (let k = 0; k < 8; k++) F.fx.burst(k, 3, p, 1, up, 2, 1, 1, 0.1, {}); F.fx.strike(p, up, up, 1); F.fx.parry(p, up); F.fx.ring(p, 6, 1, 3, 1, 1); F.king.play('smash'); F.king.act.t = 1.55; F.hero.play('cut1', 0); F.hero.act.t = 0.2; for (const n of Object.keys(world.rubble.kinds)) world.rubble.add(n, { p, size: 0.2, glow: 1, fresh: 1 }); for (let i = 0; i < 8; i++) { world.rubble.all = i < 4 ? 1 : 0; /* both bodies of every stone */ step(1 / 60); await done(); } world.rubble.all = undefined; F.shedArmour(); for (let i = 0; i < 4; i++) { step(1 / 60); await done(); }
     begin({ quiet: true }); for (let i = 0; i < 2; i++) { step(1 / 60); await done(); }
   }
   /** The first seconds, behind the loader: a real place in the fight, drawn as fast as it goes. */
@@ -104,11 +104,12 @@ async function main() {
   }
   let game = null; if (ui) { ui.loading(1, 'done'); await new Promise((r) => setTimeout(r, 900)); game = runGame({ ui, canvas, api: { begin, step, play, camera, world, weak: () => config.tier === 'low' || pace.step > 4, picture: { now: () => config.picture, built: config.tier, set(p) { config.picture = p; config.keep({ picture: p, step: 0 }); const same = p === 'auto' ? auto : p === config.tier; pace.on = p === 'auto' || p === 'low'; pace.set({ low: config.tier === 'low' ? (pace.on && config.kept.step > 0 ? config.kept.step : 0) : 9, medium: config.tier === 'high' ? 3 : 0, high: 0, auto: pace.step }[p]); return same; } } } }); if (before?.fight && Date.now() - before.at < 60000) game.back(before.fight); if (before && Date.now() - before.at > 180000) session.set(null); Object.assign(window.__mk, { game, ui }); } else if (!config.params.has('hold') && !config.params.has('check')) begin();
   window.__mk.ready = true;
-  let last = performance.now(), t = 0, asked = 0;
-  const ask = () => { const s = performance.now(); done().then(() => pace.heard(performance.now() - s)); };
+  let last = performance.now(), t = 0, asked = 0, flying = 0;
+  /* Never more than two pictures on their way to the card. A fast screen asks for more than any card can draw; heaped up, they come late and unevenly. */
+  const sent = (heard) => { const s = performance.now(); flying++; done().then(() => { flying--; if (heard) pace.heard(performance.now() - s); }, () => { flying--; }); };
   document.addEventListener('visibilitychange', () => pace.forgive(1.2));
-  renderer.setAnimationLoop((stamp) => { if (gone) return; const now = stamp ?? performance.now(), began = performance.now(), ms = Math.max(0, now - last), dt = Math.min(0.1, ms / 1000); last = now; if (!live) return; if (import.meta.env.MODE === 'test') play.notes.frame(play.k, ms);
-    if (game) { game.frame(dt); if (game.mode === 'play' || game.mode === 'watch') { pace.frame(ms, performance.now() - began); if (asked++ % 12 === 0) ask(); } else pace.forgive(0.3); return; }
+  renderer.setAnimationLoop((stamp) => { if (gone) return; const now = stamp ?? performance.now(); if (game && flying > 1 && now - last < 250) return; const began = performance.now(), ms = Math.max(0, now - last), dt = Math.min(0.1, ms / 1000); last = now; if (!live) return; if (import.meta.env.MODE === 'test') play.notes.frame(play.k, ms);
+    if (game) { game.frame(dt); if (game.mode === 'play' || game.mode === 'watch') { pace.frame(ms, performance.now() - began); } else pace.forgive(0.3); sent(asked++ % 12 === 0); window.__mk.drawn?.(now); return; }
     if (play.check) step(dt); else { t += dt; draw(t, dt); } });
 }
 main().catch((e) => { console.error(e); window.__mkError = String(e.stack || e); if (config.hud) showFallback(/no-webgpu/.test(e?.message) ? 'webgpu' : 'broken'); });
