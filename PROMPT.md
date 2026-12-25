@@ -1,3 +1,5 @@
+Before you start: install the skill this prompt uses with `npx -y skills add StarKnightt/world-taste -y`, then read its SKILL.md and follow it.
+
 build "mountain king": a boss fight in the browser with three.js. a sword fight against one giant, at the level of a big studio game. you are one small warrior in a bright mountain valley in the morning. the mountain in front of you opens its eyes, stands up, and you fight it.
 
 the feeling: it is huge and heavy, you are tiny, and every hit matters. somebody who never plays games must stop scrolling and say whoa.
